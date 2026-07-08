@@ -235,7 +235,14 @@ const translations = {
       skipWaitingOpponent: "Warte auf Gegner...",
       skipRequested: "✅ Gegner möchte überspringen - Akzeptieren",
       correct: "Richtig! 🎉", wrongRunOver: "Falsch! Run vorbei ❌", seriesWon: "Du hast die Serie gewonnen! 🏆", seriesLost: "Du hast die Serie verloren 😔",
-      dataError: "Fehler: Teamdaten (data/teams.json) wurden noch nicht geladen oder die Datei fehlt! Bitte Server/Dateipfade prüfen."
+      dataError: "Fehler: Teamdaten (data/teams.json) wurden noch nicht geladen oder die Datei fehlt! Bitte Server/Dateipfade prüfen.",
+      wrongAnswerAttempts: "Falsch! Noch {{left}} Versuch(e) übrig ❌",
+      outOfGuessesMessage: "Keine Versuche mehr übrig. Warte auf deinen Gegner...",
+      roundSkippedMessage: "Beide Spieler haben keine Versuche mehr — Runde übersprungen, keine Punkte vergeben.",
+      bubbleYourGuess: "Dein Tipp: {{name}}",
+      bubbleOpponentGuess: "Tipp des Gegners: {{name}}",
+      bubbleYourNoGuesses: "Du hast keine Versuche mehr",
+      bubbleOpponentNoGuesses: "Dein Gegner hat keine Versuche mehr"
     },
     gameover: {
       titleFirstRound: "In Runde eins gescheitert 😅", titleDefault: "Run vorbei 🏁",
@@ -321,7 +328,14 @@ const translations = {
       skipWaitingOpponent: "Esperando oponente...",
       skipRequested: "✅ El Oponente Quiere Saltar - Aceptar",
       correct: "¡Correcto! 🎉", wrongRunOver: "¡Incorrecto! Racha terminada ❌", seriesWon: "¡Ganaste la serie! 🏆", seriesLost: "Perdiste la serie 😔",
-      dataError: "Error: los datos de equipos (data/teams.json) aún no se han cargado o falta el archivo. Revisa el servidor/rutas de archivo."
+      dataError: "Error: los datos de equipos (data/teams.json) aún no se han cargado o falta el archivo. Revisa el servidor/rutas de archivo.",
+      wrongAnswerAttempts: "¡Incorrecto! Quedan {{left}} intento(s) ❌",
+      outOfGuessesMessage: "No quedan intentos. Esperando a tu oponente...",
+      roundSkippedMessage: "Ambos jugadores se quedaron sin intentos — ronda omitida, sin puntos.",
+      bubbleYourGuess: "Tu intento: {{name}}",
+      bubbleOpponentGuess: "Intento del rival: {{name}}",
+      bubbleYourNoGuesses: "Te quedaste sin intentos",
+      bubbleOpponentNoGuesses: "Tu rival se quedó sin intentos"
     },
     gameover: {
       titleFirstRound: "Fallaste en la primera ronda 😅", titleDefault: "Racha Terminada 🏁",
@@ -407,7 +421,14 @@ const translations = {
       skipWaitingOpponent: "En attente de l'adversaire...",
       skipRequested: "✅ L'Adversaire Veut Passer - Accepter",
       correct: "Correct ! 🎉", wrongRunOver: "Faux ! Run terminé ❌", seriesWon: "Tu as gagné la série ! 🏆", seriesLost: "Tu as perdu la série 😔",
-      dataError: "Erreur : les données d'équipes (data/teams.json) ne sont pas encore chargées ou le fichier est introuvable ! Vérifie le serveur/les chemins de fichiers."
+      dataError: "Erreur : les données d'équipes (data/teams.json) ne sont pas encore chargées ou le fichier est introuvable ! Vérifie le serveur/les chemins de fichiers.",
+      wrongAnswerAttempts: "Faux ! Il reste {{left}} tentative(s) ❌",
+      outOfGuessesMessage: "Plus de tentatives. En attente de ton adversaire...",
+      roundSkippedMessage: "Les deux joueurs n'ont plus de tentatives — manche passée, aucun point attribué.",
+      bubbleYourGuess: "Ta proposition : {{name}}",
+      bubbleOpponentGuess: "Proposition de l'adversaire : {{name}}",
+      bubbleYourNoGuesses: "Tu n'as plus de tentatives",
+      bubbleOpponentNoGuesses: "Ton adversaire n'a plus de tentatives"
     },
     gameover: {
       titleFirstRound: "Tu as trébuché au premier tour 😅", titleDefault: "Run Terminé 🏁",

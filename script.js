@@ -543,6 +543,14 @@ function renderGuessHistoryList(listEl, guesses) {
   });
 }
 
+function refreshOnlineGameoverLocalizedTexts() {
+  onlineShareRunBtn.textContent = t("onlineGameover.shareBtn");
+  onlineRestartBtn.textContent = t("onlineGameover.backToMenuBtn");
+  document.querySelectorAll("#online-gameover-screen [data-i18n]").forEach((el) => {
+    el.innerHTML = t(el.getAttribute("data-i18n"));
+  });
+}
+
 function showOnlineGameoverScreen(iWon, scores) {
   const myScore = scores[socket.id] || 0;
   const opponentId = Object.keys(scores).find((id) => id !== socket.id);
@@ -558,6 +566,7 @@ function showOnlineGameoverScreen(iWon, scores) {
   renderGuessHistoryList(opponentGuessHistoryList, oppGuesses);
 
   onlineMatchResult = { iWon, myScore, oppScore };
+  refreshOnlineGameoverLocalizedTexts();
   changeScreen("online-gameover-screen");
 }
 
@@ -913,6 +922,7 @@ document.addEventListener("langchange", () => {
 
   if (document.getElementById("online-gameover-screen").classList.contains("active") && onlineMatchResult) {
     const { iWon, myScore, oppScore } = onlineMatchResult;
+    refreshOnlineGameoverLocalizedTexts();
     onlineGameoverTitle.textContent = iWon ? t("onlineGameover.titleWon") : t("onlineGameover.titleLost");
     onlineFinalSeries.textContent = `${myScore} - ${oppScore}`;
 
