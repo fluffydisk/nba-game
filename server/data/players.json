@@ -37163,5 +37163,20 @@
     "teams": [
       "ORL"
     ]
+  },
+  {
+    "name": "LeBron James",
+    "teams": [
+      "CLE",
+      "MIA",
+      "LAL"
+    ]
+  },
+  {
+    "name": "Luka Doncic",
+    "teams": [
+      "DAL",
+      "LAL"
+    ]
   }
 ]
