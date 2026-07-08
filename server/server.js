@@ -1,0 +1,505 @@
+const express = require("express");
+const http = require("http");
+const { Server } = require("socket.io");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const sharp = require("sharp"); // npm install sharp
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: { origin: "*" }
+});
+
+app.use(express.json());
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type");
+  next();
+});
+
+// ==========================================
+// VERİ YÜKLEME
+// ==========================================
+const playersData = JSON.parse(fs.readFileSync(path.join(__dirname, "data/players.json")));
+const teamsData = JSON.parse(fs.readFileSync(path.join(__dirname, "data/teams.json")));
+
+// ==========================================
+// PAYLAŞIM (SHARE) KAYITLARI
+// ==========================================
+const SHARES_FILE = path.join(__dirname, "data/shares.json");
+
+function loadShares() {
+  try {
+    return JSON.parse(fs.readFileSync(SHARES_FILE, "utf-8"));
+  } catch (err) {
+    return {};
+  }
+}
+
+function saveShares(shares) {
+  fs.writeFileSync(SHARES_FILE, JSON.stringify(shares, null, 2));
+}
+
+let sharesCache = loadShares();
+
+function escapeXml(str) {
+  return String(str).replace(/[<>&'"]/g, (c) => {
+    switch (c) {
+      case "<": return "&lt;";
+      case ">": return "&gt;";
+      case "&": return "&amp;";
+      case "'": return "&apos;";
+      case '"': return "&quot;";
+      default: return c;
+    }
+  });
+}
+
+function normalizeText(text) {
+  return text
+    .toLowerCase()
+    .replace(/ı/g, "i").replace(/i̇/g, "i")
+    .replace(/ş/g, "s").replace(/ğ/g, "g")
+    .replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function getRandomTeamPair() {
+  const shuffled = [...teamsData].sort(() => 0.5 - Math.random());
+  return [shuffled[0], shuffled[1]];
+}
+
+// ==========================================
+// LOBİ VE HAVUZ YÖNETİMİ
+// ==========================================
+let waitingPlayer = null;
+const rooms = {};
+const lobbies = {};
+
+const LOBBY_TIMEOUT_MS = 10 * 60 * 1000; // 10 dakika sonra terk edilmiş sayılır
+const DEFAULT_WIN_TARGET = 4; // BO7 varsayılan: 4 kazanan seriyi alır
+const ALLOWED_SERIES_LENGTHS = [1, 3, 5, 7];
+
+function computeWinTarget(seriesLength) {
+  const len = ALLOWED_SERIES_LENGTHS.includes(parseInt(seriesLength, 10))
+    ? parseInt(seriesLength, 10)
+    : 7;
+  return Math.ceil(len / 2);
+}
+
+function generateRoomCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code;
+  do {
+    code = Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  } while (lobbies[code]);
+  return code;
+}
+
+function getPublicRoomsList() {
+  return Object.values(lobbies)
+    .filter((room) => !room.isPrivate && room.status === "waiting")
+    .map((room) => ({ id: room.id, name: room.name, playerCount: room.players.length, maxPlayers: room.maxPlayers }));
+}
+
+function broadcastPublicRooms() {
+  io.emit("publicRoomsList", getPublicRoomsList());
+}
+
+function destroyLobby(lobbyId) {
+  delete lobbies[lobbyId];
+  broadcastPublicRooms();
+}
+
+function launchMatchFromLobby(lobbyId) {
+  const lobby = lobbies[lobbyId];
+  lobby.status = "playing";
+
+  const initialScores = {};
+  lobby.players.forEach((id) => { initialScores[id] = 0; });
+
+  rooms[lobbyId] = {
+    players: lobby.players,
+    roundLocked: false,
+    scores: initialScores,
+    skipVotes: new Set(),
+    winTarget: lobby.winTarget || DEFAULT_WIN_TARGET
+  };
+
+  io.to(lobbyId).emit("matchFound", { roomId: lobbyId, winTarget: rooms[lobbyId].winTarget });
+  broadcastPublicRooms();
+  startCountdown(lobbyId);
+}
+
+// Terk edilmiş (stale) lobileri periyodik temizle
+setInterval(() => {
+  const now = Date.now();
+  let changed = false;
+  for (const id in lobbies) {
+    const lobby = lobbies[id];
+    if (lobby.status === "waiting" && now - lobby.createdAt > LOBBY_TIMEOUT_MS) {
+      delete lobbies[id];
+      changed = true;
+    }
+  }
+  if (changed) broadcastPublicRooms();
+}, 60 * 1000); // her 1 dakikada bir kontrol
+
+io.on("connection", (socket) => {
+  console.log("Bağlandı:", socket.id);
+
+  // ---- 1. Hızlı Eşleş ----
+  socket.on("findMatch", () => {
+    if (waitingPlayer && waitingPlayer.id === socket.id) {
+      socket.emit("waitingForOpponent"); 
+      return;
+    }
+
+    if (waitingPlayer && waitingPlayer.connected) {
+      const roomId = `room_${waitingPlayer.id}_${socket.id}`;
+      socket.join(roomId);
+      waitingPlayer.join(roomId);
+
+      rooms[roomId] = {
+        players: [waitingPlayer.id, socket.id],
+        roundLocked: false,
+        scores: { [waitingPlayer.id]: 0, [socket.id]: 0 },
+        skipVotes: new Set(),
+        winTarget: DEFAULT_WIN_TARGET
+      };
+
+      waitingPlayer.roomId = roomId;
+      socket.roomId = roomId;
+
+      io.to(roomId).emit("matchFound", { roomId, winTarget: DEFAULT_WIN_TARGET });
+      waitingPlayer = null;
+      startCountdown(roomId);
+    } else {
+      waitingPlayer = socket;
+      socket.emit("waitingForOpponent");
+    }
+  });
+
+  // ---- Rakip Aramayı İptal Et ----
+  socket.on("cancelFindMatch", () => {
+    if (waitingPlayer === socket) waitingPlayer = null;
+  });
+
+  // ---- 2. Oda Kur ----
+  socket.on("createRoom", ({ name, password, isPrivate, seriesLength }) => {
+    const roomCode = generateRoomCode();
+    const maxPlayers = 2; // Şimdilik sadece 1v1 destekleniyor
+    const winTarget = computeWinTarget(seriesLength);
+
+    lobbies[roomCode] = {
+      id: roomCode,
+      name: name?.trim() || roomCode,
+      password: isPrivate ? (password || "").trim() : null,
+      isPrivate: !!isPrivate,
+      hostId: socket.id,
+      players: [socket.id],
+      maxPlayers,
+      winTarget,
+      status: "waiting",
+      createdAt: Date.now()
+    };
+
+    socket.join(roomCode);
+    socket.roomId = roomCode;
+
+    socket.emit("roomCreated", { roomId: roomCode, name: lobbies[roomCode].name });
+    socket.emit("lobbyPlayersUpdate", { count: 1, maxPlayers });
+    if (!isPrivate) broadcastPublicRooms();
+  });
+
+  // ---- Lobiyi Terk Et / İptal Et ----
+  socket.on("cancelRoom", () => {
+    const roomId = socket.roomId;
+    const lobby = lobbies[roomId];
+    if (!lobby || lobby.status !== "waiting") return;
+
+    if (lobby.hostId === socket.id) {
+      socket.to(roomId).emit("lobbyClosedByHost");
+      destroyLobby(roomId);
+    } else {
+      lobby.players = lobby.players.filter((id) => id !== socket.id);
+      io.to(roomId).emit("lobbyPlayersUpdate", { count: lobby.players.length, maxPlayers: lobby.maxPlayers });
+      broadcastPublicRooms();
+    }
+
+    socket.leave(roomId);
+    socket.roomId = null;
+  });
+
+  // ---- 3. Public Oda Listesi İste ----
+  socket.on("listPublicRooms", () => {
+    socket.emit("publicRoomsList", getPublicRoomsList());
+  });
+
+  // ---- 4. Odaya Katıl ----
+  socket.on("joinRoom", ({ roomId, password }) => {
+    const lobby = lobbies[roomId?.toUpperCase()];
+
+    if (!lobby) {
+      socket.emit("joinError", "ROOM_NOT_FOUND");
+      return;
+    }
+    if (lobby.hostId === socket.id) {
+      socket.emit("joinError", "CANNOT_JOIN_OWN_ROOM");
+      return;
+    }
+    if (lobby.status !== "waiting") {
+      socket.emit("joinError", "ROOM_NOT_WAITING");
+      return;
+    }
+    if (lobby.isPrivate && lobby.password !== (password || "").trim()) {
+      socket.emit("joinError", "WRONG_PASSWORD");
+      return;
+    }
+
+    if (lobby.players.length >= lobby.maxPlayers) {
+      socket.emit("joinError", "ROOM_FULL");
+      return;
+    }
+
+    lobby.players.push(socket.id);
+    socket.join(lobby.id);
+    socket.roomId = lobby.id;
+
+    socket.emit("joinedRoom", { roomId: lobby.id, name: lobby.name });
+    io.to(lobby.id).emit("lobbyPlayersUpdate", { count: lobby.players.length, maxPlayers: lobby.maxPlayers });
+    broadcastPublicRooms();
+  });
+
+  // ---- Host Oyunu Başlatır ----
+  socket.on("startLobbyMatch", () => {
+    const roomId = socket.roomId;
+    const lobby = lobbies[roomId];
+    if (!lobby || lobby.hostId !== socket.id) return;
+    if (lobby.players.length < 2) return;
+    launchMatchFromLobby(roomId);
+  });
+
+  // ---- 5. Cevap Gönderme ----
+  socket.on("submitAnswer", ({ answer }) => {
+    const roomId = socket.roomId;
+    const room = rooms[roomId];
+    if (!room || room.roundLocked) return;
+
+    const normalizedGuess = normalizeText(answer);
+    const foundPlayer = playersData.find((p) => normalizeText(p.name) === normalizedGuess);
+
+    const isCorrect =
+      foundPlayer &&
+      foundPlayer.teams.includes(room.teamA.abbr) &&
+      foundPlayer.teams.includes(room.teamB.abbr);
+
+    if (isCorrect) {
+      room.roundLocked = true;
+      room.scores[socket.id]++;
+      room.skipVotes.clear();
+
+      if (room.scores[socket.id] >= room.winTarget) {
+        io.to(roomId).emit("seriesOver", { winnerId: socket.id, scores: room.scores });
+        delete rooms[roomId];
+        delete lobbies[roomId];
+        broadcastPublicRooms();
+      } else {
+        io.to(roomId).emit("roundResult", { winnerId: socket.id, scores: room.scores });
+        setTimeout(() => startCountdown(roomId), 2000);
+      }
+    } else {
+      socket.emit("wrongAnswer");
+    }
+  });
+
+  // ---- 6. Takımı Atla Oylaması ----
+  socket.on("voteSkip", () => {
+    const roomId = socket.roomId;
+    const room = rooms[roomId];
+    if (!room) return;
+
+    room.skipVotes.add(socket.id);
+
+    if (room.skipVotes.size >= room.players.length) {
+      room.skipVotes.clear();
+      startCountdown(roomId);
+    } else {
+      room.players
+        .filter((id) => id !== socket.id)
+        .forEach((id) => io.to(id).emit("skipRequested"));
+      socket.emit("skipVoteRegistered");
+    }
+  });
+
+  // ---- 7. Maçı Terk Et ----
+  socket.on("leaveMatch", () => {
+    const roomId = socket.roomId;
+    const room = rooms[roomId];
+    if (!room) return;
+
+    room.players = room.players.filter((id) => id !== socket.id);
+    socket.to(roomId).emit("opponentLeft");
+
+    if (room.players.length <= 1) delete rooms[roomId];
+
+    socket.leave(roomId);
+    socket.roomId = null;
+  });
+
+  // ---- 8. Bağlantı Koptuğunda ----
+  socket.on("disconnect", () => {
+    if (waitingPlayer === socket) waitingPlayer = null;
+    const roomId = socket.roomId;
+
+    if (roomId && lobbies[roomId] && lobbies[roomId].status === "waiting") {
+      const lobby = lobbies[roomId];
+      if (lobby.hostId === socket.id) {
+        socket.to(roomId).emit("lobbyClosedByHost");
+        destroyLobby(roomId);
+      } else {
+        lobby.players = lobby.players.filter((id) => id !== socket.id);
+        io.to(roomId).emit("lobbyPlayersUpdate", { count: lobby.players.length, maxPlayers: lobby.maxPlayers });
+        broadcastPublicRooms();
+      }
+    }
+
+    if (roomId && rooms[roomId]) {
+      socket.to(roomId).emit("opponentDisconnected");
+      delete rooms[roomId];
+      delete lobbies[roomId];
+    }
+  });
+});
+
+// ==========================================
+// SENKRONİZE GERİ SAYIM
+// ==========================================
+function startCountdown(roomId) {
+  const room = rooms[roomId];
+  if (!room) return;
+
+  const [teamA, teamB] = getRandomTeamPair();
+  room.teamA = teamA;
+  room.teamB = teamB;
+  room.roundLocked = false;
+
+  io.to(roomId).emit("newRound", { teamA, teamB });
+
+  let count = 3;
+  io.to(roomId).emit("countdownTick", count);
+
+  const interval = setInterval(() => {
+    count--;
+    if (count <= 0) {
+      clearInterval(interval);
+      io.to(roomId).emit("countdownDone");
+    } else {
+      io.to(roomId).emit("countdownTick", count);
+    }
+  }, 1000);
+}
+
+// ==========================================
+// PAYLAŞIM ENDPOINT'LERİ
+// ==========================================
+
+// Not: Deploy ederken bu iki ortam değişkenini ayarla:
+// PUBLIC_URL   -> sunucunun kendi adresi (ör: https://nba-baglanti.onrender.com)
+// FRONTEND_URL -> oyunun oynandığı GitHub Pages adresi (ör: https://kullanici.github.io/nba-baglanti)
+app.post("/api/share", (req, res) => {
+  const { streak, taunt } = req.body || {};
+  if (typeof streak !== "number" || streak < 0) {
+    return res.status(400).json({ error: "invalid_streak" });
+  }
+
+  const id = crypto.randomUUID();
+  sharesCache[id] = {
+    streak: Math.floor(streak),
+    taunt: (taunt || "").toString().slice(0, 140),
+    createdAt: Date.now()
+  };
+  saveShares(sharesCache);
+
+  const baseUrl = process.env.PUBLIC_URL || `${req.protocol}://${req.get("host")}`;
+  res.json({ id, url: `${baseUrl}/share/${id}` });
+});
+
+app.get("/share/:id/image.png", async (req, res) => {
+  const record = sharesCache[req.params.id];
+  if (!record) return res.status(404).end();
+
+  const svg = `
+<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#161a22"/>
+      <stop offset="100%" stop-color="#0a0c10"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <rect x="20" y="20" width="1160" height="590" rx="24" fill="none" stroke="#e8590c" stroke-opacity="0.4" stroke-width="3"/>
+  <text x="600" y="150" font-size="32" font-weight="800" fill="#9a9fab" text-anchor="middle" font-family="Segoe UI, sans-serif" letter-spacing="4">NBA CONNECT</text>
+  <text x="600" y="220" font-size="28" font-weight="800" fill="#e8590c" text-anchor="middle" font-family="Segoe UI, sans-serif" letter-spacing="6">STREAK</text>
+  <text x="600" y="380" font-size="180" font-weight="800" fill="#f2f3f5" text-anchor="middle" font-family="Segoe UI, sans-serif">${record.streak}</text>
+  <text x="600" y="440" font-size="26" font-weight="700" fill="#9a9fab" text-anchor="middle" font-family="Segoe UI, sans-serif" letter-spacing="3">CORRECT IN A ROW</text>
+  <text x="600" y="520" font-size="28" font-weight="700" fill="#ff7b1f" text-anchor="middle" font-family="Segoe UI, sans-serif">${escapeXml(record.taunt || "")}</text>
+</svg>`;
+
+  try {
+    const buffer = await sharp(Buffer.from(svg)).png().toBuffer();
+    res.set("Content-Type", "image/png");
+    res.set("Cache-Control", "public, max-age=86400");
+    res.send(buffer);
+  } catch (err) {
+    console.error("OG görsel oluşturma hatası:", err);
+    res.status(500).end();
+  }
+});
+
+app.get("/share/:id", (req, res) => {
+  const record = sharesCache[req.params.id];
+  const baseUrl = process.env.PUBLIC_URL || `${req.protocol}://${req.get("host")}`;
+  const frontendUrl = process.env.FRONTEND_URL || "https://your-username.github.io/nba-baglanti";
+
+  if (!record) return res.redirect(frontendUrl);
+
+  const title = `${record.streak} Streak on NBA Connect 🏀`;
+  const description = record.taunt || "Can you beat this streak?";
+  const imageUrl = `${baseUrl}/share/${req.params.id}/image.png`;
+
+  res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>${title}</title>
+  <meta name="description" content="${description}">
+  <meta property="og:title" content="${title}">
+  <meta property="og:description" content="${description}">
+  <meta property="og:image" content="${imageUrl}">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${title}">
+  <meta name="twitter:description" content="${description}">
+  <meta name="twitter:image" content="${imageUrl}">
+  <meta http-equiv="refresh" content="0; url=${frontendUrl}">
+  <style>
+    body { background:#0f1115; color:#f2f3f5; font-family: system-ui, sans-serif; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; text-align:center; }
+    a { color:#e8590c; }
+  </style>
+</head>
+<body>
+  <div>
+    <img src="${imageUrl}" alt="${title}" style="max-width:360px;width:100%;border-radius:14px;">
+    <p>${description}</p>
+    <p><a href="${frontendUrl}">NBA Bağlantı'yı oyna →</a></p>
+  </div>
+</body>
+</html>`);
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => console.log(`Sunucu ${PORT} portunda çalışıyor`));

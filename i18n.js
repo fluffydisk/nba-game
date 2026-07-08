@@ -1,0 +1,453 @@
+// ==========================================
+// i18n.js - Çoklu Dil Desteği (EN/TR/DE/ES/FR)
+// ==========================================
+const SUPPORTED_LANGS = ["en", "tr", "de", "es", "fr"];
+const DEFAULT_LANG = "en";
+const LANG_STORAGE_KEY = "nba-connect-lang";
+
+const translations = {
+  en: {
+    nav: { title: "NBA Connect" },
+    matchmaking: { searching: "Searching for opponent..." },
+    hero: {
+      title: "Can you find the <span>player</span> who played for both teams?",
+      subtitle: "Pick a mode, find the player who played for both teams, and test your memory."
+    },
+    modes: {
+      offline: { title: "Offline", desc: "Play at your own pace, no opponent." },
+      quick: { title: "1v1 Quick Match", desc: "Get matched instantly with a random opponent." },
+      lobby: { title: "Join Lobby", desc: "Create a room or join a friend's room." }
+    },
+    common: { play: "PLAY", enter: "ENTER" },
+    lobby: {
+      tabJoin: "Open Lobbies", tabCreate: "Create Room", defaultRoomName: "Room",
+      roomCodePlaceholder: "Room Code (e.g. AB3X9)", passwordOptionalPlaceholder: "Password (if any)",
+      joinWithCodeBtn: "Join with Code", roomNamePlaceholder: "Room name (optional)",
+      max2: "2 Players (1v1)", max3: "3 Players (1v1v1)", max4: "4 Players (1v1v1v1)", bo1: "Single Game (BO1)", bo3: "Best of 3", bo5: "Best of 5", bo7: "Best of 7 (Default)",
+      privateCheckbox: "Private room (password-protected)", passwordPlaceholder: "Password",
+      createRoomBtn: "Create Room", waitingTitle: "Waiting for Opponent",
+      sendCodeHint: "Send this code to your friend!", startMatchBtn: "Start Match",
+      cancelRoomBtn: "Cancel Room", quitRoomBtn: "Quit Room", playersCount: "{{count}} / {{max}} players",
+      noOpenRooms: "No open rooms. Create one!",
+      roomListItem: "{{name}} ({{count}}/{{max}}) — Code: {{code}}",
+      hostClosedAlert: "The host closed the room."
+    },
+    game: {
+      scoreLabel: "Score", streakLabel: "Streak", scoreLabelOnline: "Score (You - Opp.)",
+      teamALogoAlt: "Team A logo", teamBLogoAlt: "Team B logo",
+      skipTeamBtn: "🔄 Skip Team", swapTeamsBtn: "Swap Teams ({{count}} left)",
+      inputPlaceholder: "Type player name...",
+      opponentFoundPreparing: "Opponent found! Preparing match...",
+      startingIn: "Starting in: {{count}}", goType: "Type now!",
+      youWon: "You made it just in time, point's yours! 🎉",
+      opponentWon: "Your opponent typed it first! 😔",
+      wrongAnswer: "Wrong player, or they didn't play for both teams! ❌",
+      opponentFled: "Your opponent fled the game! Match cancelled.",
+      opponentLeftWon: "Opponent left the match, you win! 🏆",
+      leaveConfirm: "Are you sure you want to leave the match? Your opponent will win automatically.",
+      skipWaitingOpponent: "Waiting for opponent...",
+      skipRequested: "✅ Opponent Wants to Skip - Accept",
+      correct: "Correct! 🎉", wrongRunOver: "Wrong! Run over ❌", seriesWon: "You won the series! 🏆", seriesLost: "You lost the series 😔",
+      dataError: "Error: Team data (data/teams.json) hasn't loaded yet or the file is missing! Please check the server/file paths."
+    },
+    gameover: {
+      titleFirstRound: "You stumbled on round one 😅", titleDefault: "Run Over 🏁",
+      finalScoreLabel: "Your streak:", shareBtn: "📤 Share Your Run", restartBtn: "Play Again"
+    },
+    share: {
+      logo: "🏀 NBA CONNECT", champion: "STREAK", label: "CORRECT IN A ROW",
+      actionsLabel: "SHARE", downloadBtn: "📥 Download / Share Image", preparing: "Preparing...",
+      copyTextBtn: "Copy Text", copied: "Copied! ✅",
+      copyFailed: "Couldn't copy, you can select the text manually.",
+      copyLink: "Copy Link", linkCopied: "Link copied! ✅", closeBtn: "Close", linkError: "Couldn't create link, try again.",
+      text: "I got {{streak}} correct in a row on NBA Connect! Can you beat me? 🏀",
+      taunts: [
+        "Think you can beat me? 😏",
+        "Not easy to break, give it a try!",
+        "Challenge your friends 👇",
+        "Is your NBA memory good enough? Prove it!"
+      ]
+    },
+    errors: {
+      ROOM_NOT_FOUND: "Room not found. Check the code.",
+      CANNOT_JOIN_OWN_ROOM: "You can't join your own room, wait for another player.",
+      ROOM_NOT_WAITING: "This room is full or the game has already started.",
+      WRONG_PASSWORD: "Wrong password.",
+      ROOM_FULL: "Room is full."
+    }
+  },
+
+  tr: {
+    nav: { title: "NBA Bağlantı" },
+    matchmaking: { searching: "Rakip aranıyor..." },
+    hero: {
+      title: "İki takımda oynamış <span>oyuncuyu</span> bulabilir misin?",
+      subtitle: "Modunu seç, iki takımda da oynamış oyuncuyu bul, hafızanı test et."
+    },
+    modes: {
+      offline: { title: "Offline", desc: "Kendi hızında oyna, rakip yok." },
+      quick: { title: "1v1 Hızlı Oyun", desc: "Rastgele rakiple anında eşleş." },
+      lobby: { title: "Lobiye Katıl", desc: "Oda kur veya arkadaşının odasına katıl." }
+    },
+    common: { play: "OYNA", enter: "GİR" },
+    lobby: {
+      tabJoin: "Açık Lobiler", tabCreate: "Oda Kur", defaultRoomName: "Oda",
+      roomCodePlaceholder: "Oda Kodu (örn: AB3X9)", passwordOptionalPlaceholder: "Şifre (varsa)",
+      joinWithCodeBtn: "Kod İle Katıl", roomNamePlaceholder: "Oda adı (opsiyonel)",
+      max2: "2 Kişi (1v1)", max3: "3 Kişi (1v1v1)", max4: "4 Kişi (1v1v1v1)", bo1: "Tek Maç (BO1)", bo3: "BO3", bo5: "BO5", bo7: "BO7 (Varsayılan)",
+      privateCheckbox: "Özel oda (şifreli)", passwordPlaceholder: "Şifre",
+      createRoomBtn: "Odayı Oluştur", waitingTitle: "Rakip Bekleniyor",
+      sendCodeHint: "Bu kodu arkadaşına gönder!", startMatchBtn: "Oyunu Başlat",
+      cancelRoomBtn: "Odayı İptal Et", quitRoomBtn: "Odadan Çık", playersCount: "{{count}} / {{max}} oyuncu",
+      noOpenRooms: "Açık oda yok. Sen bir tane kur!",
+      roomListItem: "{{name}} ({{count}}/{{max}}) — Kod: {{code}}",
+      hostClosedAlert: "Host odayı kapattı."
+    },
+    game: {
+      scoreLabel: "Skor", streakLabel: "Seri", scoreLabelOnline: "Skor (Sen - Rakip)",
+      teamALogoAlt: "Takım A logosu", teamBLogoAlt: "Takım B logosu",
+      skipTeamBtn: "🔄 Takımı Atla", swapTeamsBtn: "Takımları Değiştir ({{count}} hak)",
+      inputPlaceholder: "Oyuncu adı yazın...",
+      opponentFoundPreparing: "Rakip bulundu! Maç hazırlanıyor...",
+      startingIn: "Başlıyor: {{count}}", goType: "Yazın!",
+      youWon: "Hızır gibi yetiştin, puan senin! 🎉",
+      opponentWon: "Rakip senden önce yazdı! 😔",
+      wrongAnswer: "Yanlış oyuncu veya bu takımlarda oynamamış! ❌",
+      opponentFled: "Rakip oyundan kaçtı! Maç iptal edildi.",
+      opponentLeftWon: "Rakip maçı terk etti, kazandın! 🏆",
+      leaveConfirm: "Maçı terk etmek istediğine emin misin? Rakibin otomatik kazanacak.",
+      skipWaitingOpponent: "Rakip bekleniyor...",
+      skipRequested: "✅ Rakip Atlamak İstiyor - Kabul Et",
+      correct: "Doğru! 🎉", wrongRunOver: "Yanlış! Run bitti ❌", seriesWon: "Seriyi kazandın! 🏆", seriesLost: "Seriyi kaybettin 😔",
+      dataError: "Hata: Takım verileri (data/teams.json) henüz yüklenmedi veya dosya bulunamadı! Lütfen sunucuyu/dosya yollarını kontrol edin."
+    },
+    gameover: {
+      titleFirstRound: "İlk turda takıldın 😅", titleDefault: "Run Bitti 🏁",
+      finalScoreLabel: "Serin:", shareBtn: "📤 Run'ı Paylaş", restartBtn: "Yeniden Oyna"
+    },
+    share: {
+      logo: "🏀 NBA BAĞLANTI", champion: "SERİ", label: "ART ARDA DOĞRU BİLDİ",
+      actionsLabel: "PAYLAŞ", downloadBtn: "📥 Görseli İndir / Paylaş", preparing: "Hazırlanıyor...",
+      copyTextBtn: "Metni Kopyala", copied: "Kopyalandı! ✅",
+      copyFailed: "Kopyalanamadı, metni elle seçebilirsin.",
+      copyLink: "Bağlantıyı Kopyala", linkCopied: "Bağlantı kopyalandı! ✅", closeBtn: "Kapat", linkError: "Bağlantı oluşturulamadı, tekrar dene.",
+      text: "NBA Bağlantı'da art arda {{streak}} doğru bildim! Beni geçebilir misin? 🏀",
+      taunts: [
+        "Beni geçebilir misin? 😏",
+        "Bunu kırmak kolay değil, denesene!",
+        "Arkadaşlarına meydan oku 👇",
+        "NBA hafızan yeterli mi, kanıtla!"
+      ]
+    },
+    errors: {
+      ROOM_NOT_FOUND: "Oda bulunamadı. Kodu kontrol et.",
+      CANNOT_JOIN_OWN_ROOM: "Kendi odana katılamazsın, başka bir oyuncu beklemelisin.",
+      ROOM_NOT_WAITING: "Bu oda dolu veya oyun çoktan başlamış.",
+      WRONG_PASSWORD: "Şifre yanlış.",
+      ROOM_FULL: "Oda dolu."
+    }
+  },
+
+  de: {
+    nav: { title: "NBA Verbindung" },
+    matchmaking: { searching: "Gegner wird gesucht..." },
+    hero: {
+      title: "Kannst du den <span>Spieler</span> finden, der für beide Teams gespielt hat?",
+      subtitle: "Wähle einen Modus, finde den Spieler, der für beide Teams gespielt hat, und teste dein Gedächtnis."
+    },
+    modes: {
+      offline: { title: "Offline", desc: "Spiele in deinem eigenen Tempo, kein Gegner." },
+      quick: { title: "1v1-Schnellspiel", desc: "Werde sofort mit einem zufälligen Gegner gematcht." },
+      lobby: { title: "Lobby beitreten", desc: "Erstelle einen Raum oder tritt dem Raum eines Freundes bei." }
+    },
+    common: { play: "SPIELEN", enter: "BETRETEN" },
+    lobby: {
+      tabJoin: "Offene Lobbys", tabCreate: "Raum erstellen", defaultRoomName: "Raum",
+      roomCodePlaceholder: "Raumcode (z. B. AB3X9)", passwordOptionalPlaceholder: "Passwort (falls vorhanden)",
+      joinWithCodeBtn: "Mit Code beitreten", roomNamePlaceholder: "Raumname (optional)",
+      max2: "2 Spieler (1v1)", max3: "3 Spieler (1v1v1)", max4: "4 Spieler (1v1v1v1)", bo1: "Einzelspiel (BO1)", bo3: "Best of 3", bo5: "Best of 5", bo7: "Best of 7 (Standard)",
+      privateCheckbox: "Privater Raum (passwortgeschützt)", passwordPlaceholder: "Passwort",
+      createRoomBtn: "Raum erstellen", waitingTitle: "Warte auf Gegner",
+      sendCodeHint: "Sende diesen Code an deinen Freund!", startMatchBtn: "Spiel starten",
+      cancelRoomBtn: "Raum abbrechen", quitRoomBtn: "Raum verlassen", playersCount: "{{count}} / {{max}} Spieler",
+      noOpenRooms: "Keine offenen Räume. Erstelle einen!",
+      roomListItem: "{{name}} ({{count}}/{{max}}) — Code: {{code}}",
+      hostClosedAlert: "Der Host hat den Raum geschlossen."
+    },
+    game: {
+      scoreLabel: "Punktzahl", streakLabel: "Serie", scoreLabelOnline: "Punktzahl (Du - Gegner)",
+      teamALogoAlt: "Team-A-Logo", teamBLogoAlt: "Team-B-Logo",
+      skipTeamBtn: "🔄 Team überspringen", swapTeamsBtn: "Teams tauschen ({{count}} übrig)",
+      inputPlaceholder: "Spielernamen eingeben...",
+      opponentFoundPreparing: "Gegner gefunden! Spiel wird vorbereitet...",
+      startingIn: "Start in: {{count}}", goType: "Jetzt tippen!",
+      youWon: "Gerade noch geschafft, der Punkt gehört dir! 🎉",
+      opponentWon: "Dein Gegner war schneller! 😔",
+      wrongAnswer: "Falscher Spieler oder er hat nicht für beide Teams gespielt! ❌",
+      opponentFled: "Dein Gegner ist geflohen! Spiel abgebrochen.",
+      opponentLeftWon: "Gegner hat das Match verlassen, du gewinnst! 🏆",
+      leaveConfirm: "Bist du sicher, dass du das Match verlassen willst? Dein Gegner gewinnt automatisch.",
+      skipWaitingOpponent: "Warte auf Gegner...",
+      skipRequested: "✅ Gegner möchte überspringen - Akzeptieren",
+      correct: "Richtig! 🎉", wrongRunOver: "Falsch! Run vorbei ❌", seriesWon: "Du hast die Serie gewonnen! 🏆", seriesLost: "Du hast die Serie verloren 😔",
+      dataError: "Fehler: Teamdaten (data/teams.json) wurden noch nicht geladen oder die Datei fehlt! Bitte Server/Dateipfade prüfen."
+    },
+    gameover: {
+      titleFirstRound: "In Runde eins gescheitert 😅", titleDefault: "Run vorbei 🏁",
+      finalScoreLabel: "Deine Serie:", shareBtn: "📤 Run teilen", restartBtn: "Nochmal spielen"
+    },
+    share: {
+      logo: "🏀 NBA VERBINDUNG", champion: "SERIE", label: "IN FOLGE RICHTIG",
+      actionsLabel: "TEILEN", downloadBtn: "📥 Bild herunterladen / teilen", preparing: "Wird vorbereitet...",
+      copyTextBtn: "Text kopieren", copied: "Kopiert! ✅",
+      copyFailed: "Konnte nicht kopiert werden, du kannst den Text manuell auswählen.",
+      copyLink: "Link kopieren", linkCopied: "Link kopiert! ✅", closeBtn: "Schließen", linkError: "Link konnte nicht erstellt werden, versuch es erneut.",
+      text: "Ich habe bei NBA Verbindung {{streak}} in Folge richtig! Schaffst du mehr? 🏀",
+      taunts: [
+        "Glaubst du, du kannst mich schlagen? 😏",
+        "Nicht leicht zu knacken, versuch's mal!",
+        "Fordere deine Freunde heraus 👇",
+        "Reicht dein NBA-Gedächtnis? Beweis es!"
+      ]
+    },
+    errors: {
+      ROOM_NOT_FOUND: "Raum nicht gefunden. Code überprüfen.",
+      CANNOT_JOIN_OWN_ROOM: "Du kannst deinem eigenen Raum nicht beitreten, warte auf einen anderen Spieler.",
+      ROOM_NOT_WAITING: "Dieser Raum ist voll oder das Spiel hat bereits begonnen.",
+      WRONG_PASSWORD: "Falsches Passwort.",
+      ROOM_FULL: "Raum ist voll."
+    }
+  },
+
+  es: {
+    nav: { title: "NBA Conexión" },
+    matchmaking: { searching: "Buscando oponente..." },
+    hero: {
+      title: "¿Puedes encontrar al <span>jugador</span> que jugó en ambos equipos?",
+      subtitle: "Elige un modo, encuentra al jugador que jugó en ambos equipos y pon a prueba tu memoria."
+    },
+    modes: {
+      offline: { title: "Offline", desc: "Juega a tu ritmo, sin oponente." },
+      quick: { title: "1v1 Partida Rápida", desc: "Emparéjate al instante con un oponente aleatorio." },
+      lobby: { title: "Unirse al Lobby", desc: "Crea una sala o únete a la sala de un amigo." }
+    },
+    common: { play: "JUGAR", enter: "ENTRAR" },
+    lobby: {
+      tabJoin: "Lobbies Abiertos", tabCreate: "Crear Sala", defaultRoomName: "Sala",
+      roomCodePlaceholder: "Código de Sala (ej: AB3X9)", passwordOptionalPlaceholder: "Contraseña (si tiene)",
+      joinWithCodeBtn: "Unirse con Código", roomNamePlaceholder: "Nombre de la sala (opcional)",
+      max2: "2 Jugadores (1v1)", max3: "3 Jugadores (1v1v1)", max4: "4 Jugadores (1v1v1v1)", bo1: "Partida Única (BO1)", bo3: "Al Mejor de 3", bo5: "Al Mejor de 5", bo7: "Al Mejor de 7 (Predeterminado)",
+      privateCheckbox: "Sala privada (con contraseña)", passwordPlaceholder: "Contraseña",
+      createRoomBtn: "Crear Sala", waitingTitle: "Esperando Oponente",
+      sendCodeHint: "¡Envía este código a tu amigo!", startMatchBtn: "Iniciar Partida",
+      cancelRoomBtn: "Cancelar Sala", quitRoomBtn: "Salir de la Sala", playersCount: "{{count}} / {{max}} jugadores",
+      noOpenRooms: "No hay salas abiertas. ¡Crea una!",
+      roomListItem: "{{name}} ({{count}}/{{max}}) — Código: {{code}}",
+      hostClosedAlert: "El anfitrión cerró la sala."
+    },
+    game: {
+      scoreLabel: "Puntuación", streakLabel: "Racha", scoreLabelOnline: "Puntuación (Tú - Rival)",
+      teamALogoAlt: "Logo del Equipo A", teamBLogoAlt: "Logo del Equipo B",
+      skipTeamBtn: "🔄 Saltar Equipo", swapTeamsBtn: "Cambiar Equipos ({{count}} restantes)",
+      inputPlaceholder: "Escribe el nombre del jugador...",
+      opponentFoundPreparing: "¡Oponente encontrado! Preparando partida...",
+      startingIn: "Empieza en: {{count}}", goType: "¡Escribe ya!",
+      youWon: "¡Llegaste justo a tiempo, el punto es tuyo! 🎉",
+      opponentWon: "¡Tu oponente escribió primero! 😔",
+      wrongAnswer: "¡Jugador incorrecto o no jugó en ambos equipos! ❌",
+      opponentFled: "¡Tu oponente huyó del juego! Partida cancelada.",
+      opponentLeftWon: "¡El oponente abandonó la partida, ganaste! 🏆",
+      leaveConfirm: "¿Seguro que quieres abandonar la partida? Tu oponente ganará automáticamente.",
+      skipWaitingOpponent: "Esperando oponente...",
+      skipRequested: "✅ El Oponente Quiere Saltar - Aceptar",
+      correct: "¡Correcto! 🎉", wrongRunOver: "¡Incorrecto! Racha terminada ❌", seriesWon: "¡Ganaste la serie! 🏆", seriesLost: "Perdiste la serie 😔",
+      dataError: "Error: los datos de equipos (data/teams.json) aún no se han cargado o falta el archivo. Revisa el servidor/rutas de archivo."
+    },
+    gameover: {
+      titleFirstRound: "Fallaste en la primera ronda 😅", titleDefault: "Racha Terminada 🏁",
+      finalScoreLabel: "Tu racha:", shareBtn: "📤 Compartir Racha", restartBtn: "Jugar de Nuevo"
+    },
+    share: {
+      logo: "🏀 NBA CONEXIÓN", champion: "RACHA", label: "CORRECTAS SEGUIDAS",
+      actionsLabel: "COMPARTIR", downloadBtn: "📥 Descargar / Compartir Imagen", preparing: "Preparando...",
+      copyTextBtn: "Copiar Texto", copied: "¡Copiado! ✅",
+      copyFailed: "No se pudo copiar, puedes seleccionar el texto manualmente.",
+      copyLink: "Copiar Enlace", linkCopied: "¡Enlace copiado! ✅", closeBtn: "Cerrar", linkError: "No se pudo crear el enlace, inténtalo de nuevo.",
+      text: "¡Acerté {{streak}} seguidas en NBA Conexión! ¿Puedes superarme? 🏀",
+      taunts: [
+        "¿Crees que puedes superarme? 😏",
+        "No es fácil de romper, ¡inténtalo!",
+        "Reta a tus amigos 👇",
+        "¿Tu memoria de la NBA es suficiente? ¡Demuéstralo!"
+      ]
+    },
+    errors: {
+      ROOM_NOT_FOUND: "Sala no encontrada. Revisa el código.",
+      CANNOT_JOIN_OWN_ROOM: "No puedes unirte a tu propia sala, espera a otro jugador.",
+      ROOM_NOT_WAITING: "Esta sala está llena o el juego ya comenzó.",
+      WRONG_PASSWORD: "Contraseña incorrecta.",
+      ROOM_FULL: "Sala llena."
+    }
+  },
+
+  fr: {
+    nav: { title: "NBA Connexion" },
+    matchmaking: { searching: "Recherche d'un adversaire..." },
+    hero: {
+      title: "Peux-tu trouver le <span>joueur</span> qui a joué dans les deux équipes ?",
+      subtitle: "Choisis un mode, trouve le joueur qui a joué dans les deux équipes et teste ta mémoire."
+    },
+    modes: {
+      offline: { title: "Offline", desc: "Joue à ton rythme, sans adversaire." },
+      quick: { title: "1v1 Match Rapide", desc: "Sois mis en relation instantanément avec un adversaire aléatoire." },
+      lobby: { title: "Rejoindre un Lobby", desc: "Crée une salle ou rejoins celle d'un ami." }
+    },
+    common: { play: "JOUER", enter: "ENTRER" },
+    lobby: {
+      tabJoin: "Lobbies Ouverts", tabCreate: "Créer une Salle", defaultRoomName: "Salle",
+      roomCodePlaceholder: "Code de Salle (ex : AB3X9)", passwordOptionalPlaceholder: "Mot de passe (le cas échéant)",
+      joinWithCodeBtn: "Rejoindre avec un Code", roomNamePlaceholder: "Nom de la salle (facultatif)",
+      max2: "2 Joueurs (1v1)", max3: "3 Joueurs (1v1v1)", max4: "4 Joueurs (1v1v1v1)", bo1: "Match Unique (BO1)", bo3: "Meilleur des 3", bo5: "Meilleur des 5", bo7: "Meilleur des 7 (Défaut)",
+      privateCheckbox: "Salle privée (protégée par mot de passe)", passwordPlaceholder: "Mot de passe",
+      createRoomBtn: "Créer une Salle", waitingTitle: "En Attente d'un Adversaire",
+      sendCodeHint: "Envoie ce code à ton ami !", startMatchBtn: "Démarrer la Partie",
+      cancelRoomBtn: "Annuler la Salle", quitRoomBtn: "Quitter la Salle", playersCount: "{{count}} / {{max}} joueurs",
+      noOpenRooms: "Aucune salle ouverte. Crée-en une !",
+      roomListItem: "{{name}} ({{count}}/{{max}}) — Code : {{code}}",
+      hostClosedAlert: "L'hôte a fermé la salle."
+    },
+    game: {
+      scoreLabel: "Score", streakLabel: "Série", scoreLabelOnline: "Score (Toi - Adv.)",
+      teamALogoAlt: "Logo de l'équipe A", teamBLogoAlt: "Logo de l'équipe B",
+      skipTeamBtn: "🔄 Passer l'Équipe", swapTeamsBtn: "Changer d'Équipes ({{count}} restants)",
+      inputPlaceholder: "Tape le nom du joueur...",
+      opponentFoundPreparing: "Adversaire trouvé ! Préparation du match...",
+      startingIn: "Ça commence dans : {{count}}", goType: "Tape maintenant !",
+      youWon: "Pile à temps, le point est pour toi ! 🎉",
+      opponentWon: "Ton adversaire a tapé en premier ! 😔",
+      wrongAnswer: "Mauvais joueur, ou il n'a pas joué dans les deux équipes ! ❌",
+      opponentFled: "Ton adversaire a fui la partie ! Match annulé.",
+      opponentLeftWon: "L'adversaire a quitté le match, tu gagnes ! 🏆",
+      leaveConfirm: "Es-tu sûr de vouloir quitter le match ? Ton adversaire gagnera automatiquement.",
+      skipWaitingOpponent: "En attente de l'adversaire...",
+      skipRequested: "✅ L'Adversaire Veut Passer - Accepter",
+      correct: "Correct ! 🎉", wrongRunOver: "Faux ! Run terminé ❌", seriesWon: "Tu as gagné la série ! 🏆", seriesLost: "Tu as perdu la série 😔",
+      dataError: "Erreur : les données d'équipes (data/teams.json) ne sont pas encore chargées ou le fichier est introuvable ! Vérifie le serveur/les chemins de fichiers."
+    },
+    gameover: {
+      titleFirstRound: "Tu as trébuché au premier tour 😅", titleDefault: "Run Terminé 🏁",
+      finalScoreLabel: "Ta série :", shareBtn: "📤 Partager ton Run", restartBtn: "Rejouer"
+    },
+    share: {
+      logo: "🏀 NBA CONNEXION", champion: "SÉRIE", label: "BONNES RÉPONSES D'AFFILÉE",
+      actionsLabel: "PARTAGER", downloadBtn: "📥 Télécharger / Partager l'Image", preparing: "Préparation...",
+      copyTextBtn: "Copier le Texte", copied: "Copié ! ✅",
+      copyFailed: "Impossible de copier, tu peux sélectionner le texte manuellement.",
+      copyLink: "Copier le Lien", linkCopied: "Lien copié ! ✅", closeBtn: "Fermer", linkError: "Impossible de créer le lien, réessaie.",
+      text: "J'ai {{streak}} bonnes réponses d'affilée sur NBA Connexion ! Peux-tu me battre ? 🏀",
+      taunts: [
+        "Tu crois pouvoir me battre ? 😏",
+        "Pas facile à battre, essaie voir !",
+        "Défie tes amis 👇",
+        "Ta mémoire NBA est-elle à la hauteur ? Prouve-le !"
+      ]
+    },
+    errors: {
+      ROOM_NOT_FOUND: "Salle introuvable. Vérifie le code.",
+      CANNOT_JOIN_OWN_ROOM: "Tu ne peux pas rejoindre ta propre salle, attends un autre joueur.",
+      ROOM_NOT_WAITING: "Cette salle est pleine ou la partie a déjà commencé.",
+      WRONG_PASSWORD: "Mot de passe incorrect.",
+      ROOM_FULL: "Salle pleine."
+    }
+  }
+};
+
+let currentLang = DEFAULT_LANG;
+
+function detectLang() {
+  const saved = localStorage.getItem(LANG_STORAGE_KEY);
+  if (saved && SUPPORTED_LANGS.includes(saved)) return saved;
+
+  const browserLangs = navigator.languages || [navigator.language || navigator.userLanguage];
+  for (const bl of browserLangs) {
+    if (!bl) continue;
+    const short = bl.slice(0, 2).toLowerCase();
+    if (SUPPORTED_LANGS.includes(short)) return short;
+  }
+  return DEFAULT_LANG;
+}
+
+function t(key, vars) {
+  const parts = key.split(".");
+  let node = translations[currentLang];
+  for (const p of parts) node = node && node[p];
+
+  if (node === undefined) {
+    node = translations[DEFAULT_LANG];
+    for (const p of parts) node = node && node[p];
+  }
+  if (typeof node !== "string") return node ?? key;
+  if (!vars) return node;
+  return node.replace(/\{\{(\w+)\}\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : `{{${k}}}`));
+}
+
+function i18nGetTaunts() {
+  return (translations[currentLang].share && translations[currentLang].share.taunts)
+    || translations[DEFAULT_LANG].share.taunts;
+}
+
+function i18nGetLang() {
+  return currentLang;
+}
+
+function applyStaticTranslations() {
+  document.documentElement.lang = currentLang;
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.innerHTML = t(el.getAttribute("data-i18n"));
+  });
+
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    el.placeholder = t(el.getAttribute("data-i18n-placeholder"));
+  });
+
+  document.querySelectorAll("[data-i18n-alt]").forEach((el) => {
+    el.alt = t(el.getAttribute("data-i18n-alt"));
+  });
+
+  const btn = document.getElementById("lang-toggle-btn");
+  if (btn) btn.textContent = `🌐 ${currentLang.toUpperCase()}`;
+}
+
+function i18nSetLang(lang) {
+  if (!SUPPORTED_LANGS.includes(lang)) return;
+  currentLang = lang;
+  localStorage.setItem(LANG_STORAGE_KEY, lang);
+  applyStaticTranslations();
+  document.dispatchEvent(new CustomEvent("langchange", { detail: { lang } }));
+}
+
+function setupLangSwitcher() {
+  const btn = document.getElementById("lang-toggle-btn");
+  const dropdown = document.getElementById("lang-dropdown");
+  if (!btn || !dropdown) return;
+
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    dropdown.classList.toggle("active");
+  });
+
+  dropdown.querySelectorAll(".lang-option").forEach((opt) => {
+    opt.addEventListener("click", () => {
+      i18nSetLang(opt.getAttribute("data-lang"));
+      dropdown.classList.remove("active");
+    });
+  });
+
+  document.addEventListener("click", () => dropdown.classList.remove("active"));
+}
+
+// Sayfa yüklendiğinde çalıştır (script.js'ten önce, body sonunda olduğu için DOM zaten hazır)
+currentLang = detectLang();
+applyStaticTranslations();
+setupLangSwitcher();

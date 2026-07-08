@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NBA Ortak Oyuncu | Hafıza Oyunu</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav class="top-nav">
+    <div class="nav-logo" id="home-logo">🏀 <span data-i18n="nav.title">NBA Bağlantı</span></div>
+    <div class="lang-switcher">
+      <button id="lang-toggle-btn" class="lang-toggle-btn" type="button">🌐 EN</button>
+      <ul id="lang-dropdown" class="lang-dropdown">
+        <li class="lang-option" data-lang="en">English</li>
+        <li class="lang-option" data-lang="tr">Türkçe</li>
+        <li class="lang-option" data-lang="de">Deutsch</li>
+        <li class="lang-option" data-lang="es">Español</li>
+        <li class="lang-option" data-lang="fr">Français</li>
+      </ul>
+    </div>
+  </nav>
+
+  <div id="matchmaking-overlay" class="modal-overlay">
+    <div class="modal-card">
+      <div class="spinner"></div>
+      <p class="modal-title" data-i18n="matchmaking.searching">Rakip aranıyor...</p>
+    </div>
+  </div>
+
+  <div class="app">
+
+    <section id="start-screen" class="screen screen-wide active">
+      <div class="hero">
+        <h1 class="hero-title" data-i18n="hero.title">İki takımda oynamış <span>oyuncuyu</span> bulabilir misin?</h1>
+        <p class="hero-subtitle" data-i18n="hero.subtitle">Modunu seç, iki takımda da oynamış oyuncuyu bul, hafızanı test et.</p>
+      </div>
+
+      <div class="mode-grid">
+        <div class="mode-card">
+          <div class="mode-icon">🧠</div>
+          <h3 class="mode-title" data-i18n="modes.offline.title">Offline</h3>
+          <p class="mode-desc" data-i18n="modes.offline.desc">Kendi hızında oyna, rakip yok.</p>
+          <button id="offline-play-btn" class="btn btn-primary btn-pill" data-i18n="common.play">OYNA</button>
+        </div>
+
+        <div class="mode-card mode-card-featured">
+          <div class="mode-icon">⚔️</div>
+          <h3 class="mode-title" data-i18n="modes.quick.title">1v1 Hızlı Oyun</h3>
+          <p class="mode-desc" data-i18n="modes.quick.desc">Rastgele rakiple anında eşleş.</p>
+          <button id="quick-play-btn" class="btn btn-primary btn-pill" data-i18n="common.play">OYNA</button>
+        </div>
+
+        <div class="mode-card">
+          <div class="mode-icon">🚪</div>
+          <h3 class="mode-title" data-i18n="modes.lobby.title">Lobiye Katıl</h3>
+          <p class="mode-desc" data-i18n="modes.lobby.desc">Oda kur veya arkadaşının odasına katıl.</p>
+          <button id="open-lobby-hub-btn" class="btn btn-primary btn-pill" data-i18n="common.enter">GİR</button>
+        </div>
+      </div>
+
+      <div id="start-feedback" class="feedback-message"></div>
+    </section>
+
+    <section id="lobby-hub-screen" class="screen screen-wide">
+      <div class="lobby-tabs">
+        <button id="tab-join-room" class="lobby-tab active" data-i18n="lobby.tabJoin">Açık Lobiler</button>
+        <button id="tab-create-room" class="lobby-tab" data-i18n="lobby.tabCreate">Oda Kur</button>
+      </div>
+
+      <div id="join-room-panel" class="lobby-panel active">
+        <input type="text" id="join-room-code-input" class="player-input" data-i18n-placeholder="lobby.roomCodePlaceholder" placeholder="Oda Kodu (örn: AB3X9)">
+        <input type="password" id="join-room-password-input" class="player-input" data-i18n-placeholder="lobby.passwordOptionalPlaceholder" placeholder="Şifre (varsa)">
+        <button id="confirm-join-room-btn" class="btn btn-primary" data-i18n="lobby.joinWithCodeBtn">Kod İle Katıl</button>
+
+        <h3 class="panel-subheading" data-i18n="lobby.tabJoin">Açık Lobiler</h3>
+        <ul id="public-rooms-list" class="rooms-list"></ul>
+
+        <div id="join-feedback-message" class="feedback-message"></div>
+      </div>
+
+      <div id="create-room-panel" class="lobby-panel">
+        <input type="text" id="room-name-input" class="player-input" data-i18n-placeholder="lobby.roomNamePlaceholder" placeholder="Oda adı (opsiyonel)">
+
+        <select id="room-series-length" class="player-input">
+          <option value="1" data-i18n="lobby.bo1">Tek Maç (BO1)</option>
+          <option value="3" data-i18n="lobby.bo3">BO3</option>
+          <option value="5" data-i18n="lobby.bo5">BO5</option>
+          <option value="7" selected data-i18n="lobby.bo7">BO7 (Varsayılan)</option>
+        </select>
+
+        <label class="checkbox-label">
+          <input type="checkbox" id="room-private-checkbox"> <span data-i18n="lobby.privateCheckbox">Özel oda (şifreli)</span>
+        </label>
+
+        <input type="password" id="room-password-input" class="player-input" data-i18n-placeholder="lobby.passwordPlaceholder" placeholder="Şifre" style="display:none;">
+
+        <button id="confirm-create-room-btn" class="btn btn-primary" data-i18n="lobby.createRoomBtn">Odayı Oluştur</button>
+      </div>
+    </section>
+
+    <section id="lobby-waiting-screen" class="screen">
+      <h2 data-i18n="lobby.waitingTitle">Rakip Bekleniyor</h2>
+      <p class="subtitle" id="lobby-waiting-name">-</p>
+      <div style="font-size: 2rem; font-weight: 800; letter-spacing: 4px; color: var(--accent);" id="lobby-waiting-code">-----</div>
+      <p id="lobby-player-count" class="subtitle">1 / 2</p>
+      <button id="start-lobby-match-btn" class="btn btn-primary" style="display:none;" data-i18n="lobby.startMatchBtn">Oyunu Başlat</button>
+      <p class="subtitle" data-i18n="lobby.sendCodeHint">Bu kodu arkadaşına gönder!</p>
+      <button id="cancel-lobby-btn" class="btn btn-secondary" data-i18n="lobby.cancelRoomBtn">Odayı İptal Et</button>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="top-bar">
+        <div class="lives" id="lives-display">❤️❤️❤️</div>
+        <div class="score"><span id="score-label" data-i18n="game.scoreLabel">Skor</span>: <span id="score-display">0</span></div>
+      </div>
+
+      <div class="teams-container">
+        <div class="team-card" id="team-a">
+          <img id="team-a-logo" src="" alt="Takım A logosu" data-i18n-alt="game.teamALogoAlt" class="team-logo">
+          <span id="team-a-name" class="team-name">-</span>
+        </div>
+        <div class="vs-badge">VS</div>
+        <div class="team-card" id="team-b">
+          <img id="team-b-logo" src="" alt="Takım B logosu" data-i18n-alt="game.teamBLogoAlt" class="team-logo">
+          <span id="team-b-name" class="team-name">-</span>
+        </div>
+      </div>
+
+      <button id="skip-team-btn" class="btn btn-secondary" style="font-size: 0.85rem; padding: 8px 16px; margin-bottom: 12px; width: 100%;" data-i18n="game.skipTeamBtn">🔄 Takımı Atla</button>
+
+      <div class="input-area">
+        <input
+          type="text"
+          id="player-input"
+          class="player-input"
+          data-i18n-placeholder="game.inputPlaceholder" placeholder="Oyuncu adı yazın..."
+          autocomplete="off"
+        >
+        <ul id="suggestions-list" class="suggestions-list"></ul>
+      </div>
+
+      <div id="game-feedback-message" class="feedback-message"></div>
+    </section>
+
+    <section id="gameover-screen" class="screen">
+      <h2 id="gameover-title">Run Bitti 😔</h2>
+      <p class="final-score"><span data-i18n="gameover.finalScoreLabel">Serin:</span> <span id="final-score-display">0</span></p>
+      <button id="share-run-btn" class="btn btn-primary" data-i18n="gameover.shareBtn">📤 Run'ı Paylaş</button>
+      <button id="restart-btn" class="btn btn-secondary" data-i18n="gameover.restartBtn">Yeniden Oyna</button>
+    </section>
+  </div>
+
+  <div id="share-overlay" class="modal-overlay">
+    <div class="share-wrapper">
+
+      <!-- Bu kart html2canvas ile görsele çevrilecek -->
+      <div id="share-card-capture" class="share-card">
+        <div class="share-card-logo" data-i18n="share.logo">🏀 NBA BAĞLANTI</div>
+        <div class="share-card-champion" data-i18n="share.champion">SERİ</div>
+        <div class="share-card-score" id="share-card-score">0</div>
+        <div class="share-card-label" data-i18n="share.label">ART ARDA DOĞRU BİLDİ</div>
+        <p class="share-card-taunt" id="share-card-taunt">-</p>
+      </div>
+
+      <div class="share-actions-label" data-i18n="share.actionsLabel">PAYLAŞ</div>
+      <div class="share-platform-row">
+        <button class="share-platform-btn" id="share-x-btn">X</button>
+        <button class="share-platform-btn" id="share-facebook-btn">Facebook</button>
+        <button class="share-platform-btn" id="share-whatsapp-btn">WhatsApp</button>
+        <button class="share-platform-btn" id="share-reddit-btn">Reddit</button>
+      </div>
+
+      <button id="copy-share-link-btn" class="btn btn-secondary" style="width:100%; margin-top:12px;" data-i18n="share.copyLink">Bağlantıyı Kopyala</button>
+      <button id="download-share-image-btn" class="btn btn-primary" style="width:100%; margin-top:8px;" data-i18n="share.downloadBtn">📥 Görseli İndir / Paylaş</button>
+      <button id="close-share-btn" class="btn btn-secondary" style="width:100%; margin-top:8px;" data-i18n="share.closeBtn">Kapat</button>
+      <p id="copy-confirm-msg" class="modal-hint" style="margin-top:4px;"></p>
+    </div>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0"></script>
+  <script src="i18n.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
