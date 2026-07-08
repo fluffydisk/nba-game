@@ -164,8 +164,10 @@ body {
 
 .vs-badge {
   font-weight: 800;
-  color: var(--text-secondary);
-  font-size: 0.85rem;
+  color: var(--accent);
+  font-size: 0.72rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
 }
 
 /* ---------- INPUT & AUTOCOMPLETE ---------- */
@@ -814,12 +816,24 @@ body {
 }
 
 .guess-history-list li {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   padding: 8px 10px;
   background: rgba(255,255,255,0.03);
   border-radius: 8px;
+}
+
+.guess-history-player {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.guess-history-teams {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .guess-history-empty {

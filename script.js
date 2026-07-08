@@ -529,7 +529,16 @@ function renderGuessHistoryList(listEl, guesses) {
 
   guesses.forEach((g) => {
     const li = document.createElement("li");
-    li.textContent = t("onlineGameover.guessItem", { name: g.playerName, teamA: g.teamAName, teamB: g.teamBName });
+    const playerName = document.createElement("span");
+    playerName.className = "guess-history-player";
+    playerName.textContent = g.playerName;
+
+    const teamMatchup = document.createElement("span");
+    teamMatchup.className = "guess-history-teams";
+    teamMatchup.textContent = `${g.teamAName} - ${g.teamBName}`;
+
+    li.appendChild(playerName);
+    li.appendChild(teamMatchup);
     listEl.appendChild(li);
   });
 }
@@ -900,6 +909,17 @@ shareRedditBtn.addEventListener("click", () => {
 document.addEventListener("langchange", () => {
   if (document.getElementById("game-screen").classList.contains("active")) {
     scoreLabel.textContent = t("game.streakLabel");
+  }
+
+  if (document.getElementById("online-gameover-screen").classList.contains("active") && onlineMatchResult) {
+    const { iWon, myScore, oppScore } = onlineMatchResult;
+    onlineGameoverTitle.textContent = iWon ? t("onlineGameover.titleWon") : t("onlineGameover.titleLost");
+    onlineFinalSeries.textContent = `${myScore} - ${oppScore}`;
+
+    const myGuesses = onlineGuessHistory.filter((g) => g.playerId === socket.id);
+    const oppGuesses = onlineGuessHistory.filter((g) => g.playerId !== socket.id);
+    renderGuessHistoryList(myGuessHistoryList, myGuesses);
+    renderGuessHistoryList(opponentGuessHistoryList, oppGuesses);
   }
 });
 

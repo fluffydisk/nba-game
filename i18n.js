@@ -35,6 +35,7 @@ const translations = {
     game: {
       scoreLabel: "Score", streakLabel: "Streak", scoreLabelOnline: "Score (You - Opp.)",
       teamALogoAlt: "Team A logo", teamBLogoAlt: "Team B logo",
+      teamsLinkBadge: "LINK",
       skipTeamBtn: "🔄 Skip Team", swapTeamsBtn: "Swap Teams ({{count}} left)",
       inputPlaceholder: "Type player name...",
       opponentFoundPreparing: "Opponent found! Preparing match...",
@@ -67,7 +68,7 @@ const translations = {
       yourGuesses: "Your Correct Guesses",
       opponentGuesses: "Opponent's Correct Guesses",
       noGuesses: "No correct guesses",
-      guessItem: "{{name}} — {{teamA}} vs {{teamB}}",
+      guessItem: "{{name}} — {{teamA}} - {{teamB}}",
       shareBtn: "📤 Share the Match",
       backToMenuBtn: "Back to Menu"
     },
@@ -127,6 +128,7 @@ const translations = {
     game: {
       scoreLabel: "Skor", streakLabel: "Seri", scoreLabelOnline: "Skor (Sen - Rakip)",
       teamALogoAlt: "Takım A logosu", teamBLogoAlt: "Takım B logosu",
+      teamsLinkBadge: "BAĞLANTI",
       skipTeamBtn: "🔄 Takımı Atla", swapTeamsBtn: "Takımları Değiştir ({{count}} hak)",
       inputPlaceholder: "Oyuncu adı yazın...",
       opponentFoundPreparing: "Rakip bulundu! Maç hazırlanıyor...",
@@ -159,7 +161,7 @@ const translations = {
       yourGuesses: "Senin Doğru Bildiklerin",
       opponentGuesses: "Rakibin Doğru Bildikleri",
       noGuesses: "Doğru tahmin yok",
-      guessItem: "{{name}} — {{teamA}} vs {{teamB}}",
+      guessItem: "{{name}} — {{teamA}} - {{teamB}}",
       shareBtn: "📤 Maçı Paylaş",
       backToMenuBtn: "Ana Menüye Dön"
     },
@@ -219,6 +221,7 @@ const translations = {
     game: {
       scoreLabel: "Punktzahl", streakLabel: "Serie", scoreLabelOnline: "Punktzahl (Du - Gegner)",
       teamALogoAlt: "Team-A-Logo", teamBLogoAlt: "Team-B-Logo",
+      teamsLinkBadge: "VERBINDUNG",
       skipTeamBtn: "🔄 Team überspringen", swapTeamsBtn: "Teams tauschen ({{count}} übrig)",
       inputPlaceholder: "Spielernamen eingeben...",
       opponentFoundPreparing: "Gegner gefunden! Spiel wird vorbereitet...",
@@ -238,6 +241,16 @@ const translations = {
       titleFirstRound: "In Runde eins gescheitert 😅", titleDefault: "Run vorbei 🏁",
       finalScoreLabel: "Deine Serie:", shareBtn: "📤 Run teilen", restartBtn: "Nochmal spielen"
     },
+    onlineGameover: {
+      titleWon: "Du hast die Serie gewonnen! 🏆",
+      titleLost: "Du hast die Serie verloren 😔",
+      yourGuesses: "Deine richtigen Antworten",
+      opponentGuesses: "Richtige Antworten des Gegners",
+      noGuesses: "Keine richtigen Antworten",
+      guessItem: "{{name}} — {{teamA}} - {{teamB}}",
+      shareBtn: "📤 Match teilen",
+      backToMenuBtn: "Zurück zum Menü"
+    },
     share: {
       logo: "🏀 NBA VERBINDUNG", champion: "SERIE", label: "IN FOLGE RICHTIG",
       actionsLabel: "TEILEN", downloadBtn: "📥 Bild herunterladen / teilen", preparing: "Wird vorbereitet...",
@@ -245,6 +258,10 @@ const translations = {
       copyFailed: "Konnte nicht kopiert werden, du kannst den Text manuell auswählen.",
       copyLink: "Link kopieren", linkCopied: "Link kopiert! ✅", closeBtn: "Schließen", linkError: "Link konnte nicht erstellt werden, versuch es erneut.",
       text: "Ich habe bei NBA Verbindung {{streak}} in Folge richtig! Schaffst du mehr? 🏀",
+      matchChampion: "MATCHERGEBNIS",
+      matchLabel: "ENDSTAND DER SERIE",
+      matchTextWin: "Ich habe die Serie bei NBA Verbindung mit {{score}} gewonnen! 🏆🏀 Schaffst du das auch?",
+      matchTextLose: "Ich habe die Serie bei NBA Verbindung mit {{score}} verloren 😤🏀 Kannst du es besser?",
       taunts: [
         "Glaubst du, du kannst mich schlagen? 😏",
         "Nicht leicht zu knacken, versuch's mal!",
@@ -290,6 +307,7 @@ const translations = {
     game: {
       scoreLabel: "Puntuación", streakLabel: "Racha", scoreLabelOnline: "Puntuación (Tú - Rival)",
       teamALogoAlt: "Logo del Equipo A", teamBLogoAlt: "Logo del Equipo B",
+      teamsLinkBadge: "CONEXIÓN",
       skipTeamBtn: "🔄 Saltar Equipo", swapTeamsBtn: "Cambiar Equipos ({{count}} restantes)",
       inputPlaceholder: "Escribe el nombre del jugador...",
       opponentFoundPreparing: "¡Oponente encontrado! Preparando partida...",
@@ -309,6 +327,16 @@ const translations = {
       titleFirstRound: "Fallaste en la primera ronda 😅", titleDefault: "Racha Terminada 🏁",
       finalScoreLabel: "Tu racha:", shareBtn: "📤 Compartir Racha", restartBtn: "Jugar de Nuevo"
     },
+    onlineGameover: {
+      titleWon: "¡Ganaste la serie! 🏆",
+      titleLost: "Perdiste la serie 😔",
+      yourGuesses: "Tus aciertos",
+      opponentGuesses: "Aciertos del rival",
+      noGuesses: "Sin aciertos",
+      guessItem: "{{name}} — {{teamA}} - {{teamB}}",
+      shareBtn: "📤 Compartir partido",
+      backToMenuBtn: "Volver al menú"
+    },
     share: {
       logo: "🏀 NBA CONEXIÓN", champion: "RACHA", label: "CORRECTAS SEGUIDAS",
       actionsLabel: "COMPARTIR", downloadBtn: "📥 Descargar / Compartir Imagen", preparing: "Preparando...",
@@ -316,6 +344,10 @@ const translations = {
       copyFailed: "No se pudo copiar, puedes seleccionar el texto manualmente.",
       copyLink: "Copiar Enlace", linkCopied: "¡Enlace copiado! ✅", closeBtn: "Cerrar", linkError: "No se pudo crear el enlace, inténtalo de nuevo.",
       text: "¡Acerté {{streak}} seguidas en NBA Conexión! ¿Puedes superarme? 🏀",
+      matchChampion: "RESULTADO DEL PARTIDO",
+      matchLabel: "MARCADOR FINAL DE LA SERIE",
+      matchTextWin: "¡Gané la serie {{score}} en NBA Conexión! 🏆🏀 ¿Puedes superarme?",
+      matchTextLose: "Perdí la serie {{score}} en NBA Conexión 😤🏀 ¿Puedes hacerlo mejor?",
       taunts: [
         "¿Crees que puedes superarme? 😏",
         "No es fácil de romper, ¡inténtalo!",
@@ -361,6 +393,7 @@ const translations = {
     game: {
       scoreLabel: "Score", streakLabel: "Série", scoreLabelOnline: "Score (Toi - Adv.)",
       teamALogoAlt: "Logo de l'équipe A", teamBLogoAlt: "Logo de l'équipe B",
+      teamsLinkBadge: "CONNEXION",
       skipTeamBtn: "🔄 Passer l'Équipe", swapTeamsBtn: "Changer d'Équipes ({{count}} restants)",
       inputPlaceholder: "Tape le nom du joueur...",
       opponentFoundPreparing: "Adversaire trouvé ! Préparation du match...",
@@ -380,6 +413,16 @@ const translations = {
       titleFirstRound: "Tu as trébuché au premier tour 😅", titleDefault: "Run Terminé 🏁",
       finalScoreLabel: "Ta série :", shareBtn: "📤 Partager ton Run", restartBtn: "Rejouer"
     },
+    onlineGameover: {
+      titleWon: "Tu as gagné la série ! 🏆",
+      titleLost: "Tu as perdu la série 😔",
+      yourGuesses: "Tes bonnes réponses",
+      opponentGuesses: "Bonnes réponses de l'adversaire",
+      noGuesses: "Aucune bonne réponse",
+      guessItem: "{{name}} — {{teamA}} - {{teamB}}",
+      shareBtn: "📤 Partager le match",
+      backToMenuBtn: "Retour au menu"
+    },
     share: {
       logo: "🏀 NBA CONNEXION", champion: "SÉRIE", label: "BONNES RÉPONSES D'AFFILÉE",
       actionsLabel: "PARTAGER", downloadBtn: "📥 Télécharger / Partager l'Image", preparing: "Préparation...",
@@ -387,6 +430,10 @@ const translations = {
       copyFailed: "Impossible de copier, tu peux sélectionner le texte manuellement.",
       copyLink: "Copier le Lien", linkCopied: "Lien copié ! ✅", closeBtn: "Fermer", linkError: "Impossible de créer le lien, réessaie.",
       text: "J'ai {{streak}} bonnes réponses d'affilée sur NBA Connexion ! Peux-tu me battre ? 🏀",
+      matchChampion: "RÉSULTAT DU MATCH",
+      matchLabel: "SCORE FINAL DE LA SÉRIE",
+      matchTextWin: "J'ai gagné la série {{score}} sur NBA Connexion ! 🏆🏀 Peux-tu me battre ?",
+      matchTextLose: "J'ai perdu la série {{score}} sur NBA Connexion 😤🏀 Tu peux faire mieux ?",
       taunts: [
         "Tu crois pouvoir me battre ? 😏",
         "Pas facile à battre, essaie voir !",
