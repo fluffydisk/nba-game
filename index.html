@@ -116,6 +116,8 @@
         <div class="score"><span id="score-label" data-i18n="game.scoreLabel">Skor</span>: <span id="score-display">0</span></div>
       </div>
 
+      <div id="guess-bubble-track" class="guess-bubble-track"></div>
+
       <div class="teams-container">
         <div class="team-card" id="team-a">
           <img id="team-a-logo" src="" alt="Takım A logosu" data-i18n-alt="game.teamALogoAlt" class="team-logo">
@@ -150,6 +152,25 @@
       <button id="share-run-btn" class="btn btn-primary" data-i18n="gameover.shareBtn">📤 Run'ı Paylaş</button>
       <button id="restart-btn" class="btn btn-secondary" data-i18n="gameover.restartBtn">Yeniden Oyna</button>
     </section>
+
+    <section id="online-gameover-screen" class="screen">
+      <h2 id="online-gameover-title">-</h2>
+      <p class="online-final-series" id="online-final-series">0 - 0</p>
+
+      <div class="guess-history-columns">
+        <div class="guess-history-col">
+          <h4 class="guess-history-heading" data-i18n="onlineGameover.yourGuesses">Senin Doğru Bildiklerin</h4>
+          <ul class="guess-history-list" id="my-guess-history"></ul>
+        </div>
+        <div class="guess-history-col">
+          <h4 class="guess-history-heading" data-i18n="onlineGameover.opponentGuesses">Rakibin Doğru Bildikleri</h4>
+          <ul class="guess-history-list" id="opponent-guess-history"></ul>
+        </div>
+      </div>
+
+      <button id="online-share-run-btn" class="btn btn-primary" data-i18n="onlineGameover.shareBtn">📤 Maçı Paylaş</button>
+      <button id="online-restart-btn" class="btn btn-secondary" data-i18n="onlineGameover.backToMenuBtn">Ana Menüye Dön</button>
+    </section>
   </div>
 
   <div id="share-overlay" class="modal-overlay">
@@ -158,9 +179,9 @@
       <!-- Bu kart html2canvas ile görsele çevrilecek -->
       <div id="share-card-capture" class="share-card">
         <div class="share-card-logo" data-i18n="share.logo">🏀 NBA BAĞLANTI</div>
-        <div class="share-card-champion" data-i18n="share.champion">SERİ</div>
+        <div class="share-card-champion" id="share-card-champion" data-i18n="share.champion">SERİ</div>
         <div class="share-card-score" id="share-card-score">0</div>
-        <div class="share-card-label" data-i18n="share.label">ART ARDA DOĞRU BİLDİ</div>
+        <div class="share-card-label" id="share-card-label" data-i18n="share.label">ART ARDA DOĞRU BİLDİ</div>
         <p class="share-card-taunt" id="share-card-taunt">-</p>
       </div>
 

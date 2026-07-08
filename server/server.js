@@ -82,6 +82,7 @@ const lobbies = {};
 const LOBBY_TIMEOUT_MS = 10 * 60 * 1000; // 10 dakika sonra terk edilmiş sayılır
 const DEFAULT_WIN_TARGET = 4; // BO7 varsayılan: 4 kazanan seriyi alır
 const ALLOWED_SERIES_LENGTHS = [1, 3, 5, 7];
+const MAX_WRONG_GUESSES = 2; // Bir oyuncunun tur içinde hakkı olan yanlış tahmin sayısı
 
 function computeWinTarget(seriesLength) {
   const len = ALLOWED_SERIES_LENGTHS.includes(parseInt(seriesLength, 10))
@@ -126,6 +127,7 @@ function launchMatchFromLobby(lobbyId) {
     roundLocked: false,
     scores: initialScores,
     skipVotes: new Set(),
+    wrongGuesses: {},
     winTarget: lobby.winTarget || DEFAULT_WIN_TARGET
   };
 
@@ -168,6 +170,7 @@ io.on("connection", (socket) => {
         roundLocked: false,
         scores: { [waitingPlayer.id]: 0, [socket.id]: 0 },
         skipVotes: new Set(),
+        wrongGuesses: {},
         winTarget: DEFAULT_WIN_TARGET
       };
 
@@ -289,6 +292,9 @@ io.on("connection", (socket) => {
     const room = rooms[roomId];
     if (!room || room.roundLocked) return;
 
+    const myWrongCount = room.wrongGuesses[socket.id] || 0;
+    if (myWrongCount >= MAX_WRONG_GUESSES) return; // hakkı bitmiş oyuncudan gelen cevabı yok say
+
     const normalizedGuess = normalizeText(answer);
     const foundPlayer = playersData.find((p) => normalizeText(p.name) === normalizedGuess);
 
@@ -302,17 +308,40 @@ io.on("connection", (socket) => {
       room.scores[socket.id]++;
       room.skipVotes.clear();
 
+      const guessPayload = {
+        winnerId: socket.id,
+        scores: room.scores,
+        playerName: foundPlayer.name,
+        teamA: room.teamA,
+        teamB: room.teamB
+      };
+
       if (room.scores[socket.id] >= room.winTarget) {
-        io.to(roomId).emit("seriesOver", { winnerId: socket.id, scores: room.scores });
+        io.to(roomId).emit("seriesOver", guessPayload);
         delete rooms[roomId];
         delete lobbies[roomId];
         broadcastPublicRooms();
       } else {
-        io.to(roomId).emit("roundResult", { winnerId: socket.id, scores: room.scores });
+        io.to(roomId).emit("roundResult", guessPayload);
         setTimeout(() => startCountdown(roomId), 2000);
       }
     } else {
-      socket.emit("wrongAnswer");
+      room.wrongGuesses[socket.id] = myWrongCount + 1;
+      const attemptsLeft = Math.max(0, MAX_WRONG_GUESSES - room.wrongGuesses[socket.id]);
+
+      socket.emit("wrongAnswer", { attemptsLeft });
+
+      if (attemptsLeft <= 0) {
+        socket.emit("outOfGuesses");
+        socket.to(roomId).emit("opponentOutOfGuesses");
+
+        const allOut = room.players.every((id) => (room.wrongGuesses[id] || 0) >= MAX_WRONG_GUESSES);
+        if (allOut && !room.roundLocked) {
+          room.roundLocked = true;
+          io.to(roomId).emit("roundSkipped", { scores: room.scores });
+          setTimeout(() => startCountdown(roomId), 2000);
+        }
+      }
     }
   });
 
@@ -386,6 +415,7 @@ function startCountdown(roomId) {
   room.teamA = teamA;
   room.teamB = teamB;
   room.roundLocked = false;
+  room.wrongGuesses = {};
 
   io.to(roomId).emit("newRound", { teamA, teamB });
 
@@ -411,14 +441,16 @@ function startCountdown(roomId) {
 // PUBLIC_URL   -> sunucunun kendi adresi (ör: https://nba-baglanti.onrender.com)
 // FRONTEND_URL -> oyunun oynandığı GitHub Pages adresi (ör: https://kullanici.github.io/nba-baglanti)
 app.post("/api/share", (req, res) => {
-  const { streak, taunt } = req.body || {};
-  if (typeof streak !== "number" || streak < 0) {
-    return res.status(400).json({ error: "invalid_streak" });
+  const { scoreValue, champion, scoreLabel, taunt } = req.body || {};
+  if (scoreValue === undefined || scoreValue === null || String(scoreValue).trim() === "") {
+    return res.status(400).json({ error: "invalid_score_value" });
   }
 
   const id = crypto.randomUUID();
   sharesCache[id] = {
-    streak: Math.floor(streak),
+    scoreValue: String(scoreValue).slice(0, 20),
+    champion: (champion || "STREAK").toString().slice(0, 40),
+    scoreLabel: (scoreLabel || "CORRECT IN A ROW").toString().slice(0, 60),
     taunt: (taunt || "").toString().slice(0, 140),
     createdAt: Date.now()
   };
@@ -443,9 +475,9 @@ app.get("/share/:id/image.png", async (req, res) => {
   <rect width="1200" height="630" fill="url(#bg)" />
   <rect x="20" y="20" width="1160" height="590" rx="24" fill="none" stroke="#e8590c" stroke-opacity="0.4" stroke-width="3"/>
   <text x="600" y="150" font-size="32" font-weight="800" fill="#9a9fab" text-anchor="middle" font-family="Segoe UI, sans-serif" letter-spacing="4">NBA CONNECT</text>
-  <text x="600" y="220" font-size="28" font-weight="800" fill="#e8590c" text-anchor="middle" font-family="Segoe UI, sans-serif" letter-spacing="6">STREAK</text>
-  <text x="600" y="380" font-size="180" font-weight="800" fill="#f2f3f5" text-anchor="middle" font-family="Segoe UI, sans-serif">${record.streak}</text>
-  <text x="600" y="440" font-size="26" font-weight="700" fill="#9a9fab" text-anchor="middle" font-family="Segoe UI, sans-serif" letter-spacing="3">CORRECT IN A ROW</text>
+  <text x="600" y="220" font-size="28" font-weight="800" fill="#e8590c" text-anchor="middle" font-family="Segoe UI, sans-serif" letter-spacing="6">${escapeXml(record.champion)}</text>
+  <text x="600" y="380" font-size="150" font-weight="800" fill="#f2f3f5" text-anchor="middle" font-family="Segoe UI, sans-serif">${escapeXml(record.scoreValue)}</text>
+  <text x="600" y="440" font-size="26" font-weight="700" fill="#9a9fab" text-anchor="middle" font-family="Segoe UI, sans-serif" letter-spacing="3">${escapeXml(record.scoreLabel)}</text>
   <text x="600" y="520" font-size="28" font-weight="700" fill="#ff7b1f" text-anchor="middle" font-family="Segoe UI, sans-serif">${escapeXml(record.taunt || "")}</text>
 </svg>`;
 
@@ -467,8 +499,8 @@ app.get("/share/:id", (req, res) => {
 
   if (!record) return res.redirect(frontendUrl);
 
-  const title = `${record.streak} Streak on NBA Connect 🏀`;
-  const description = record.taunt || "Can you beat this streak?";
+  const title = `${record.scoreValue} ${record.champion} — NBA Connect 🏀`;
+  const description = record.taunt || "Can you beat this?";
   const imageUrl = `${baseUrl}/share/${req.params.id}/image.png`;
 
   res.send(`<!DOCTYPE html>

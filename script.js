@@ -70,6 +70,20 @@ function updateSeriesTracker(scores) {
   const oppScore = opponentId ? scores[opponentId] : 0;
   renderSeriesTracker(myScore, oppScore, currentWinTarget);
 }
+
+// ==========================================
+// TAHMİN BUBBLE'LARI (kim ne tahmin etti / hakkı bitti bildirimi)
+// ==========================================
+const guessBubbleTrack = document.getElementById("guess-bubble-track");
+
+function showGuessBubble(text, variant = "default") {
+  if (!guessBubbleTrack) return;
+  const bubble = document.createElement("div");
+  bubble.className = "guess-bubble" + (variant === "mine" ? " guess-bubble-mine" : "") + (variant === "warning" ? " guess-bubble-warning" : "");
+  bubble.textContent = text;
+  guessBubbleTrack.appendChild(bubble);
+  bubble.addEventListener("animationend", () => bubble.remove());
+}
 const startLobbyMatchBtn = document.getElementById("start-lobby-match-btn");
 
 const homeLogo = document.getElementById("home-logo");
@@ -96,6 +110,14 @@ let isCurrentHost = false;
 let offlineTeamA = null, offlineTeamB = null;
 let offlineStreak = 0;
 
+// Online mod: doğru bilinen oyuncuların geçmişi (oyun bitiş ekranında gösterilecek)
+let onlineGuessHistory = [];
+let onlineMatchResult = null;
+
+// Paylaşım ekranı: o an hangi çeviri key/değişkenlerinin kullanılacağı
+let currentShareTextKey = "share.text";
+let currentShareTextVars = {};
+
 const OFFLINE_SWAP_COUNT = 2;
 let offlineSwapsLeft = OFFLINE_SWAP_COUNT;
 
@@ -105,8 +127,18 @@ const shareRunBtn = document.getElementById("share-run-btn");
 const shareOverlay = document.getElementById("share-overlay");
 const shareCardScore = document.getElementById("share-card-score");
 const shareCardTaunt = document.getElementById("share-card-taunt");
+const shareCardChampion = document.getElementById("share-card-champion");
+const shareCardLabel = document.getElementById("share-card-label");
 const copyShareTextBtn = document.getElementById("copy-share-text-btn");
 const copyConfirmMsg = document.getElementById("copy-confirm-msg");
+
+// Online oyun bitiş ekranı referansları
+const onlineGameoverTitle = document.getElementById("online-gameover-title");
+const onlineFinalSeries = document.getElementById("online-final-series");
+const myGuessHistoryList = document.getElementById("my-guess-history");
+const opponentGuessHistoryList = document.getElementById("opponent-guess-history");
+const onlineShareRunBtn = document.getElementById("online-share-run-btn");
+const onlineRestartBtn = document.getElementById("online-restart-btn");
 
 function getRandomTaunt() {
   const taunts = i18nGetTaunts();
@@ -164,6 +196,8 @@ socket.on("matchFound", ({ winTarget } = {}) => {
   hideMatchmakingOverlay();
   gameMode = "online";
   currentWinTarget = winTarget || 4;
+  onlineGuessHistory = [];
+  onlineMatchResult = null;
   scoreContainer.style.display = "none";
   renderSeriesTracker(0, 0, currentWinTarget);
   skipTeamBtn.textContent = t("game.skipTeamBtn");
@@ -194,27 +228,70 @@ socket.on("countdownDone", () => {
   playerInput.focus();
 });
 
-socket.on("roundResult", ({ winnerId, scores }) => {
+socket.on("roundResult", ({ winnerId, scores, playerName, teamA, teamB }) => {
   const iWon = winnerId === socket.id;
   gameFeedbackMessage.textContent = iWon ? t("game.youWon") : t("game.opponentWon");
   gameFeedbackMessage.className = iWon ? "feedback-message correct" : "feedback-message wrong";
   playerInput.disabled = true;
   playerInput.value = "";
+  suggestionsList.classList.remove("active");
   updateSeriesTracker(scores);
+
+  if (playerName) {
+    onlineGuessHistory.push({ playerId: winnerId, playerName, teamAName: teamA.name, teamBName: teamB.name });
+    showGuessBubble(
+      iWon ? t("game.bubbleYourGuess", { name: playerName }) : t("game.bubbleOpponentGuess", { name: playerName }),
+      iWon ? "mine" : "default"
+    );
+  }
 });
 
-socket.on("seriesOver", ({ winnerId, scores }) => {
+socket.on("seriesOver", ({ winnerId, scores, playerName, teamA, teamB }) => {
   const iWon = winnerId === socket.id;
   updateSeriesTracker(scores);
   gameFeedbackMessage.textContent = iWon ? t("game.seriesWon") : t("game.seriesLost");
   gameFeedbackMessage.className = iWon ? "feedback-message correct" : "feedback-message wrong";
   playerInput.disabled = true;
-  setTimeout(() => changeScreen("start-screen"), 3500);
+  suggestionsList.classList.remove("active");
+
+  if (playerName) {
+    onlineGuessHistory.push({ playerId: winnerId, playerName, teamAName: teamA.name, teamBName: teamB.name });
+    showGuessBubble(
+      iWon ? t("game.bubbleYourGuess", { name: playerName }) : t("game.bubbleOpponentGuess", { name: playerName }),
+      iWon ? "mine" : "default"
+    );
+  }
+
+  setTimeout(() => showOnlineGameoverScreen(iWon, scores), 1800);
 });
 
-socket.on("wrongAnswer", () => {
-  gameFeedbackMessage.textContent = t("game.wrongAnswer");
+socket.on("wrongAnswer", ({ attemptsLeft } = {}) => {
+  gameFeedbackMessage.textContent = attemptsLeft > 0
+    ? t("game.wrongAnswerAttempts", { left: attemptsLeft })
+    : t("game.wrongAnswer");
   gameFeedbackMessage.className = "feedback-message wrong";
+});
+
+socket.on("outOfGuesses", () => {
+  playerInput.disabled = true;
+  playerInput.value = "";
+  suggestionsList.classList.remove("active");
+  gameFeedbackMessage.textContent = t("game.outOfGuessesMessage");
+  gameFeedbackMessage.className = "feedback-message wrong";
+  showGuessBubble(t("game.bubbleYourNoGuesses"), "warning");
+});
+
+socket.on("opponentOutOfGuesses", () => {
+  showGuessBubble(t("game.bubbleOpponentNoGuesses"), "warning");
+});
+
+socket.on("roundSkipped", ({ scores }) => {
+  updateSeriesTracker(scores);
+  gameFeedbackMessage.textContent = t("game.roundSkippedMessage");
+  gameFeedbackMessage.className = "feedback-message";
+  playerInput.disabled = true;
+  playerInput.value = "";
+  suggestionsList.classList.remove("active");
 });
 
 socket.on("opponentDisconnected", () => {
@@ -437,6 +514,72 @@ socket.on("opponentLeft", () => {
 });
 
 // ==========================================
+// ONLINE MOD - OYUN BİTİŞ EKRANI
+// ==========================================
+function renderGuessHistoryList(listEl, guesses) {
+  listEl.innerHTML = "";
+
+  if (guesses.length === 0) {
+    const li = document.createElement("li");
+    li.textContent = t("onlineGameover.noGuesses");
+    li.className = "guess-history-empty";
+    listEl.appendChild(li);
+    return;
+  }
+
+  guesses.forEach((g) => {
+    const li = document.createElement("li");
+    li.textContent = t("onlineGameover.guessItem", { name: g.playerName, teamA: g.teamAName, teamB: g.teamBName });
+    listEl.appendChild(li);
+  });
+}
+
+function showOnlineGameoverScreen(iWon, scores) {
+  const myScore = scores[socket.id] || 0;
+  const opponentId = Object.keys(scores).find((id) => id !== socket.id);
+  const oppScore = opponentId ? scores[opponentId] : 0;
+
+  onlineGameoverTitle.textContent = iWon ? t("onlineGameover.titleWon") : t("onlineGameover.titleLost");
+  onlineFinalSeries.textContent = `${myScore} - ${oppScore}`;
+
+  const myGuesses = onlineGuessHistory.filter((g) => g.playerId === socket.id);
+  const oppGuesses = onlineGuessHistory.filter((g) => g.playerId !== socket.id);
+
+  renderGuessHistoryList(myGuessHistoryList, myGuesses);
+  renderGuessHistoryList(opponentGuessHistoryList, oppGuesses);
+
+  onlineMatchResult = { iWon, myScore, oppScore };
+  changeScreen("online-gameover-screen");
+}
+
+onlineRestartBtn.addEventListener("click", () => {
+  shareOverlay.classList.remove("active");
+  changeScreen("start-screen");
+});
+
+onlineShareRunBtn.addEventListener("click", async () => {
+  if (!onlineMatchResult) return;
+  const { iWon, myScore, oppScore } = onlineMatchResult;
+  const scoreText = `${myScore} - ${oppScore}`;
+  const champion = t("share.matchChampion");
+  const scoreLabel = t("share.matchLabel");
+  const textKey = iWon ? "share.matchTextWin" : "share.matchTextLose";
+  const taunt = t(textKey, { score: scoreText });
+
+  shareCardChampion.textContent = champion;
+  shareCardLabel.textContent = scoreLabel;
+  shareCardScore.textContent = scoreText;
+  shareCardTaunt.textContent = taunt;
+  copyConfirmMsg.textContent = "";
+  currentShareUrl = null;
+  currentShareTextKey = textKey;
+  currentShareTextVars = { score: scoreText };
+  shareOverlay.classList.add("active");
+
+  currentShareUrl = await createShareLink(scoreText, champion, scoreLabel, taunt);
+});
+
+// ==========================================
 // ARAMA VE VERİ YÜKLEME 
 // ==========================================
 async function loadData() {
@@ -633,12 +776,12 @@ const closeShareBtn = document.getElementById("close-share-btn");
 
 let currentShareUrl = null;
 
-async function createShareLink(streak, taunt) {
+async function createShareLink(scoreValue, champion, scoreLabel, taunt) {
   try {
     const res = await fetch(`${SERVER_URL}/api/share`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ streak, taunt })
+      body: JSON.stringify({ scoreValue, champion, scoreLabel, taunt })
     });
     if (!res.ok) throw new Error("share_create_failed");
     const data = await res.json();
@@ -650,19 +793,25 @@ async function createShareLink(streak, taunt) {
 }
 
 function getShareText() {
-  const base = t("share.text", { streak: offlineStreak });
+  const base = t(currentShareTextKey, currentShareTextVars);
   return currentShareUrl ? `${base}\n${currentShareUrl}` : base;
 }
 
 shareRunBtn.addEventListener("click", async () => {
   const taunt = getRandomTaunt();
+  const champion = t("share.champion");
+  const scoreLabel = t("share.label");
+  shareCardChampion.textContent = champion;
+  shareCardLabel.textContent = scoreLabel;
   shareCardScore.textContent = offlineStreak;
   shareCardTaunt.textContent = taunt;
   copyConfirmMsg.textContent = "";
   currentShareUrl = null;
+  currentShareTextKey = "share.text";
+  currentShareTextVars = { streak: offlineStreak };
   shareOverlay.classList.add("active");
 
-  currentShareUrl = await createShareLink(offlineStreak, taunt);
+  currentShareUrl = await createShareLink(offlineStreak, champion, scoreLabel, taunt);
 });
 
 closeShareBtn.addEventListener("click", () => {
@@ -724,7 +873,7 @@ downloadShareImageBtn.addEventListener("click", async () => {
 
 // Platforma özel hızlı paylaşım (link + kısa metin)
 shareXBtn.addEventListener("click", () => {
-  const text = encodeURIComponent(t("share.text", { streak: offlineStreak }));
+  const text = encodeURIComponent(t(currentShareTextKey, currentShareTextVars));
   const url = encodeURIComponent(currentShareUrl || "");
   window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, "_blank");
 });
@@ -740,7 +889,7 @@ shareWhatsappBtn.addEventListener("click", () => {
 });
 
 shareRedditBtn.addEventListener("click", () => {
-  const title = encodeURIComponent(t("share.text", { streak: offlineStreak }));
+  const title = encodeURIComponent(t(currentShareTextKey, currentShareTextVars));
   const url = encodeURIComponent(currentShareUrl || "");
   window.open(`https://reddit.com/submit?title=${title}&url=${url}`, "_blank");
 });

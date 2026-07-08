@@ -48,11 +48,28 @@ const translations = {
       skipWaitingOpponent: "Waiting for opponent...",
       skipRequested: "✅ Opponent Wants to Skip - Accept",
       correct: "Correct! 🎉", wrongRunOver: "Wrong! Run over ❌", seriesWon: "You won the series! 🏆", seriesLost: "You lost the series 😔",
-      dataError: "Error: Team data (data/teams.json) hasn't loaded yet or the file is missing! Please check the server/file paths."
+      dataError: "Error: Team data (data/teams.json) hasn't loaded yet or the file is missing! Please check the server/file paths.",
+      wrongAnswerAttempts: "Wrong! {{left}} attempt(s) left ❌",
+      outOfGuessesMessage: "No attempts left. Waiting for your opponent...",
+      roundSkippedMessage: "Both players ran out of attempts — round skipped, no points awarded.",
+      bubbleYourGuess: "You guessed: {{name}}",
+      bubbleOpponentGuess: "Opponent guessed: {{name}}",
+      bubbleYourNoGuesses: "You're out of attempts",
+      bubbleOpponentNoGuesses: "Opponent is out of attempts"
     },
     gameover: {
       titleFirstRound: "You stumbled on round one 😅", titleDefault: "Run Over 🏁",
       finalScoreLabel: "Your streak:", shareBtn: "📤 Share Your Run", restartBtn: "Play Again"
+    },
+    onlineGameover: {
+      titleWon: "You Won the Series! 🏆",
+      titleLost: "You Lost the Series 😔",
+      yourGuesses: "Your Correct Guesses",
+      opponentGuesses: "Opponent's Correct Guesses",
+      noGuesses: "No correct guesses",
+      guessItem: "{{name}} — {{teamA}} vs {{teamB}}",
+      shareBtn: "📤 Share the Match",
+      backToMenuBtn: "Back to Menu"
     },
     share: {
       logo: "🏀 NBA CONNECT", champion: "STREAK", label: "CORRECT IN A ROW",
@@ -61,6 +78,10 @@ const translations = {
       copyFailed: "Couldn't copy, you can select the text manually.",
       copyLink: "Copy Link", linkCopied: "Link copied! ✅", closeBtn: "Close", linkError: "Couldn't create link, try again.",
       text: "I got {{streak}} correct in a row on NBA Connect! Can you beat me? 🏀",
+      matchChampion: "MATCH RESULT",
+      matchLabel: "FINAL SERIES SCORE",
+      matchTextWin: "I won the series {{score}} on NBA Connect! 🏆🏀 Can you beat me?",
+      matchTextLose: "Lost the series {{score}} on NBA Connect 😤🏀 Think you can do better?",
       taunts: [
         "Think you can beat me? 😏",
         "Not easy to break, give it a try!",
@@ -119,11 +140,28 @@ const translations = {
       skipWaitingOpponent: "Rakip bekleniyor...",
       skipRequested: "✅ Rakip Atlamak İstiyor - Kabul Et",
       correct: "Doğru! 🎉", wrongRunOver: "Yanlış! Run bitti ❌", seriesWon: "Seriyi kazandın! 🏆", seriesLost: "Seriyi kaybettin 😔",
-      dataError: "Hata: Takım verileri (data/teams.json) henüz yüklenmedi veya dosya bulunamadı! Lütfen sunucuyu/dosya yollarını kontrol edin."
+      dataError: "Hata: Takım verileri (data/teams.json) henüz yüklenmedi veya dosya bulunamadı! Lütfen sunucuyu/dosya yollarını kontrol edin.",
+      wrongAnswerAttempts: "Yanlış! {{left}} hakkın kaldı ❌",
+      outOfGuessesMessage: "Tahmin hakkın kalmadı. Rakibi bekle...",
+      roundSkippedMessage: "İkiniz de tahmin hakkınızı kullandı — tur atlandı, puan verilmedi.",
+      bubbleYourGuess: "Doğru bildin: {{name}}",
+      bubbleOpponentGuess: "Rakip tahmini: {{name}}",
+      bubbleYourNoGuesses: "Tahmin hakkın kalmadı",
+      bubbleOpponentNoGuesses: "Rakibin tahmin hakkı kalmadı"
     },
     gameover: {
       titleFirstRound: "İlk turda takıldın 😅", titleDefault: "Run Bitti 🏁",
       finalScoreLabel: "Serin:", shareBtn: "📤 Run'ı Paylaş", restartBtn: "Yeniden Oyna"
+    },
+    onlineGameover: {
+      titleWon: "Seriyi Kazandın! 🏆",
+      titleLost: "Seriyi Kaybettin 😔",
+      yourGuesses: "Senin Doğru Bildiklerin",
+      opponentGuesses: "Rakibin Doğru Bildikleri",
+      noGuesses: "Doğru tahmin yok",
+      guessItem: "{{name}} — {{teamA}} vs {{teamB}}",
+      shareBtn: "📤 Maçı Paylaş",
+      backToMenuBtn: "Ana Menüye Dön"
     },
     share: {
       logo: "🏀 NBA BAĞLANTI", champion: "SERİ", label: "ART ARDA DOĞRU BİLDİ",
@@ -132,6 +170,10 @@ const translations = {
       copyFailed: "Kopyalanamadı, metni elle seçebilirsin.",
       copyLink: "Bağlantıyı Kopyala", linkCopied: "Bağlantı kopyalandı! ✅", closeBtn: "Kapat", linkError: "Bağlantı oluşturulamadı, tekrar dene.",
       text: "NBA Bağlantı'da art arda {{streak}} doğru bildim! Beni geçebilir misin? 🏀",
+      matchChampion: "MAÇ SONUCU",
+      matchLabel: "SERİ SKORU",
+      matchTextWin: "NBA Bağlantı'da seriyi {{score}} kazandım! 🏆🏀 Beni yenebilir misin?",
+      matchTextLose: "NBA Bağlantı'da seriyi {{score}} kaybettim 😤🏀 Sen daha iyisini yapabilir misin?",
       taunts: [
         "Beni geçebilir misin? 😏",
         "Bunu kırmak kolay değil, denesene!",

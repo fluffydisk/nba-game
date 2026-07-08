@@ -731,3 +731,110 @@ body {
   font-size: 0.7rem;
   margin: 0 2px;
 }
+
+/* ---------- TAHMİN BUBBLE'LARI ---------- */
+.guess-bubble-track {
+  position: relative;
+  width: 100%;
+  height: 6px;
+}
+
+.guess-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 100px;
+  padding: 8px 16px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text-primary);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+  animation: bubble-float 2.4s ease forwards;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.guess-bubble-mine {
+  border-color: var(--accent);
+  color: var(--accent-hover);
+}
+
+.guess-bubble-warning {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+@keyframes bubble-float {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.9); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  75% { opacity: 1; transform: translate(-50%, -60px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -90px) scale(0.95); }
+}
+
+/* ---------- ONLINE OYUN BİTİŞ EKRANI ---------- */
+.online-final-series {
+  font-size: 2.4rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.guess-history-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: 100%;
+}
+
+.guess-history-col {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: left;
+}
+
+.guess-history-heading {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+
+.guess-history-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guess-history-list li {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 8px 10px;
+  background: rgba(255,255,255,0.03);
+  border-radius: 8px;
+}
+
+.guess-history-empty {
+  color: var(--text-secondary) !important;
+  font-weight: 500 !important;
+  font-style: italic;
+}
+
+#online-gameover-screen .btn {
+  width: 100%;
+  max-width: 320px;
+}
+
+@media (max-width: 480px) {
+  .guess-history-columns {
+    grid-template-columns: 1fr;
+  }
+}
