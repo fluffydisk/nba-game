@@ -153,7 +153,7 @@ function playTeamRouletteAnimation(finalTeamA, finalTeamB, onComplete) {
 // ==========================================
 // ONLINE MOD - SOCKET.IO BAĞLANTISI
 // ==========================================
-const SERVER_URL = "http://localhost:3000"; // Deploy edince sunucu adresinle değiştir
+const SERVER_URL = "https://nba-game-backend-u3a6.onrender.com"; // Deploy edince sunucu adresinle değiştir
 const socket = io(SERVER_URL); 
 
 socket.on("waitingForOpponent", () => {

@@ -463,7 +463,7 @@ app.get("/share/:id/image.png", async (req, res) => {
 app.get("/share/:id", (req, res) => {
   const record = sharesCache[req.params.id];
   const baseUrl = process.env.PUBLIC_URL || `${req.protocol}://${req.get("host")}`;
-  const frontendUrl = process.env.FRONTEND_URL || "https://your-username.github.io/nba-baglanti";
+  const frontendUrl = process.env.FRONTEND_URL || "https://fluffydisk.github.io/nba-game/";
 
   if (!record) return res.redirect(frontendUrl);
 
