@@ -84,6 +84,14 @@ const DEFAULT_WIN_TARGET = 4; // BO7 varsayılan: 4 kazanan seriyi alır
 const ALLOWED_SERIES_LENGTHS = [1, 3, 5, 7];
 const MAX_WRONG_GUESSES = 2; // Bir oyuncunun tur içinde hakkı olan yanlış tahmin sayısı
 
+function hasNoGuessesLeft(room, playerId) {
+  return (room.wrongGuesses[playerId] || 0) >= MAX_WRONG_GUESSES;
+}
+
+function canRoundSkipBeApproved(room) {
+  return room.players.every((id) => room.skipVotes.has(id) || hasNoGuessesLeft(room, id));
+}
+
 function computeWinTarget(seriesLength) {
   const len = ALLOWED_SERIES_LENGTHS.includes(parseInt(seriesLength, 10))
     ? parseInt(seriesLength, 10)
@@ -295,7 +303,10 @@ io.on("connection", (socket) => {
     const myWrongCount = room.wrongGuesses[socket.id] || 0;
     if (myWrongCount >= MAX_WRONG_GUESSES) return; // hakkı bitmiş oyuncudan gelen cevabı yok say
 
-    const normalizedGuess = normalizeText(answer);
+    const submittedGuess = String(answer || "").trim().slice(0, 80);
+    io.to(roomId).emit("guessSubmitted", { playerId: socket.id, playerName: submittedGuess });
+
+    const normalizedGuess = normalizeText(submittedGuess);
     const foundPlayer = playersData.find((p) => normalizeText(p.name) === normalizedGuess);
 
     const isCorrect =
@@ -349,11 +360,12 @@ io.on("connection", (socket) => {
   socket.on("voteSkip", () => {
     const roomId = socket.roomId;
     const room = rooms[roomId];
-    if (!room) return;
+    if (!room || room.roundLocked) return;
 
     room.skipVotes.add(socket.id);
+    io.to(roomId).emit("skipVoteActivity", { playerId: socket.id });
 
-    if (room.skipVotes.size >= room.players.length) {
+    if (canRoundSkipBeApproved(room)) {
       room.skipVotes.clear();
       startCountdown(roomId);
     } else {

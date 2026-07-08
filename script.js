@@ -239,10 +239,6 @@ socket.on("roundResult", ({ winnerId, scores, playerName, teamA, teamB }) => {
 
   if (playerName) {
     onlineGuessHistory.push({ playerId: winnerId, playerName, teamAName: teamA.name, teamBName: teamB.name });
-    showGuessBubble(
-      iWon ? t("game.bubbleYourGuess", { name: playerName }) : t("game.bubbleOpponentGuess", { name: playerName }),
-      iWon ? "mine" : "default"
-    );
   }
 });
 
@@ -256,13 +252,20 @@ socket.on("seriesOver", ({ winnerId, scores, playerName, teamA, teamB }) => {
 
   if (playerName) {
     onlineGuessHistory.push({ playerId: winnerId, playerName, teamAName: teamA.name, teamBName: teamB.name });
-    showGuessBubble(
-      iWon ? t("game.bubbleYourGuess", { name: playerName }) : t("game.bubbleOpponentGuess", { name: playerName }),
-      iWon ? "mine" : "default"
-    );
   }
 
   setTimeout(() => showOnlineGameoverScreen(iWon, scores), 1800);
+});
+
+socket.on("guessSubmitted", ({ playerId, playerName } = {}) => {
+  if (!playerName) return;
+  const iGuessed = playerId === socket.id;
+  showGuessBubble(
+    iGuessed
+      ? t("game.bubbleYourGuessed", { name: playerName })
+      : t("game.bubbleOpponentGuessed", { name: playerName }),
+    iGuessed ? "mine" : "default"
+  );
 });
 
 socket.on("wrongAnswer", ({ attemptsLeft } = {}) => {
@@ -476,6 +479,14 @@ skipTeamBtn.addEventListener("click", () => {
 socket.on("skipRequested", () => {
   skipTeamBtn.textContent = t("game.skipRequested");
   skipTeamBtn.disabled = false;
+});
+
+socket.on("skipVoteActivity", ({ playerId } = {}) => {
+  const iRequestedSkip = playerId === socket.id;
+  showGuessBubble(
+    iRequestedSkip ? t("game.bubbleYourSkipRequest") : t("game.bubbleOpponentSkipRequest"),
+    iRequestedSkip ? "mine" : "default"
+  );
 });
 
 socket.on("skipVoteRegistered", () => {

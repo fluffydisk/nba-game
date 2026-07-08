@@ -55,8 +55,12 @@ const translations = {
       roundSkippedMessage: "Both players ran out of attempts — round skipped, no points awarded.",
       bubbleYourGuess: "You guessed: {{name}}",
       bubbleOpponentGuess: "Opponent guessed: {{name}}",
+      bubbleYourGuessed: "You guessed: {{name}}",
+      bubbleOpponentGuessed: "Opponent guessed: {{name}}",
       bubbleYourNoGuesses: "You're out of attempts",
-      bubbleOpponentNoGuesses: "Opponent is out of attempts"
+      bubbleOpponentNoGuesses: "Opponent is out of attempts",
+      bubbleYourSkipRequest: "You requested to skip this matchup",
+      bubbleOpponentSkipRequest: "Opponent requested to skip this matchup"
     },
     gameover: {
       titleFirstRound: "You stumbled on round one 😅", titleDefault: "Run Over 🏁",
@@ -148,8 +152,12 @@ const translations = {
       roundSkippedMessage: "İkiniz de tahmin hakkınızı kullandı — tur atlandı, puan verilmedi.",
       bubbleYourGuess: "Doğru bildin: {{name}}",
       bubbleOpponentGuess: "Rakip tahmini: {{name}}",
+      bubbleYourGuessed: "Tahminin: {{name}}",
+      bubbleOpponentGuessed: "Rakip tahmini: {{name}}",
       bubbleYourNoGuesses: "Tahmin hakkın kalmadı",
-      bubbleOpponentNoGuesses: "Rakibin tahmin hakkı kalmadı"
+      bubbleOpponentNoGuesses: "Rakibin tahmin hakkı kalmadı",
+      bubbleYourSkipRequest: "Bu eşleşmeyi atlama isteği gönderdin",
+      bubbleOpponentSkipRequest: "Rakip bu eşleşmeyi atlamak istiyor"
     },
     gameover: {
       titleFirstRound: "İlk turda takıldın 😅", titleDefault: "Run Bitti 🏁",
@@ -241,8 +249,12 @@ const translations = {
       roundSkippedMessage: "Beide Spieler haben keine Versuche mehr — Runde übersprungen, keine Punkte vergeben.",
       bubbleYourGuess: "Dein Tipp: {{name}}",
       bubbleOpponentGuess: "Tipp des Gegners: {{name}}",
+      bubbleYourGuessed: "Dein Tipp: {{name}}",
+      bubbleOpponentGuessed: "Tipp des Gegners: {{name}}",
       bubbleYourNoGuesses: "Du hast keine Versuche mehr",
-      bubbleOpponentNoGuesses: "Dein Gegner hat keine Versuche mehr"
+      bubbleOpponentNoGuesses: "Dein Gegner hat keine Versuche mehr",
+      bubbleYourSkipRequest: "Du hast das Uberspringen angefragt",
+      bubbleOpponentSkipRequest: "Dein Gegner mochte diese Paarung uberspringen"
     },
     gameover: {
       titleFirstRound: "In Runde eins gescheitert 😅", titleDefault: "Run vorbei 🏁",
@@ -334,8 +346,12 @@ const translations = {
       roundSkippedMessage: "Ambos jugadores se quedaron sin intentos — ronda omitida, sin puntos.",
       bubbleYourGuess: "Tu intento: {{name}}",
       bubbleOpponentGuess: "Intento del rival: {{name}}",
+      bubbleYourGuessed: "Tu intento: {{name}}",
+      bubbleOpponentGuessed: "Intento del rival: {{name}}",
       bubbleYourNoGuesses: "Te quedaste sin intentos",
-      bubbleOpponentNoGuesses: "Tu rival se quedó sin intentos"
+      bubbleOpponentNoGuesses: "Tu rival se quedó sin intentos",
+      bubbleYourSkipRequest: "Pediste saltar este enfrentamiento",
+      bubbleOpponentSkipRequest: "Tu rival quiere saltar este enfrentamiento"
     },
     gameover: {
       titleFirstRound: "Fallaste en la primera ronda 😅", titleDefault: "Racha Terminada 🏁",
@@ -427,8 +443,12 @@ const translations = {
       roundSkippedMessage: "Les deux joueurs n'ont plus de tentatives — manche passée, aucun point attribué.",
       bubbleYourGuess: "Ta proposition : {{name}}",
       bubbleOpponentGuess: "Proposition de l'adversaire : {{name}}",
+      bubbleYourGuessed: "Ta proposition : {{name}}",
+      bubbleOpponentGuessed: "Proposition de l'adversaire : {{name}}",
       bubbleYourNoGuesses: "Tu n'as plus de tentatives",
-      bubbleOpponentNoGuesses: "Ton adversaire n'a plus de tentatives"
+      bubbleOpponentNoGuesses: "Ton adversaire n'a plus de tentatives",
+      bubbleYourSkipRequest: "Tu as demande de passer cette manche",
+      bubbleOpponentSkipRequest: "Ton adversaire veut passer cette manche"
     },
     gameover: {
       titleFirstRound: "Tu as trébuché au premier tour 😅", titleDefault: "Run Terminé 🏁",
