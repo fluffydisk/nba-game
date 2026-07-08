@@ -75,6 +75,43 @@ function updateSeriesTracker(scores) {
 // TAHMİN BUBBLE'LARI (kim ne tahmin etti / hakkı bitti bildirimi)
 // ==========================================
 const guessBubbleTrack = document.getElementById("guess-bubble-track");
+const recentGuessBubbleAt = new Map();
+let recentSkipBubbleMineAt = 0;
+let recentSkipBubbleOpponentAt = 0;
+
+function normalizeBubbleKeyName(name) {
+  return String(name || "").trim().toLowerCase();
+}
+
+function showGuessBubbleOnce(playerId, playerName) {
+  if (!playerName) return;
+  const key = `${playerId || "unknown"}:${normalizeBubbleKeyName(playerName)}`;
+  const now = Date.now();
+  const lastAt = recentGuessBubbleAt.get(key) || 0;
+  if (now - lastAt < 1500) return;
+  recentGuessBubbleAt.set(key, now);
+
+  const iGuessed = playerId === socket.id;
+  showGuessBubble(
+    iGuessed
+      ? t("game.bubbleYourGuessed", { name: playerName })
+      : t("game.bubbleOpponentGuessed", { name: playerName }),
+    iGuessed ? "mine" : "default"
+  );
+}
+
+function showSkipBubbleOnce(isMine) {
+  const now = Date.now();
+  const lastAt = isMine ? recentSkipBubbleMineAt : recentSkipBubbleOpponentAt;
+  if (now - lastAt < 1200) return;
+  if (isMine) recentSkipBubbleMineAt = now;
+  else recentSkipBubbleOpponentAt = now;
+
+  showGuessBubble(
+    isMine ? t("game.bubbleYourSkipRequest") : t("game.bubbleOpponentSkipRequest"),
+    isMine ? "mine" : "default"
+  );
+}
 
 function showGuessBubble(text, variant = "default") {
   if (!guessBubbleTrack) return;
@@ -239,6 +276,8 @@ socket.on("roundResult", ({ winnerId, scores, playerName, teamA, teamB }) => {
 
   if (playerName) {
     onlineGuessHistory.push({ playerId: winnerId, playerName, teamAName: teamA.name, teamBName: teamB.name });
+    // Fallback: Eski backend'lerde guessSubmitted yoksa doğru tahminde yine bubble göster.
+    showGuessBubbleOnce(winnerId, playerName);
   }
 });
 
@@ -252,20 +291,15 @@ socket.on("seriesOver", ({ winnerId, scores, playerName, teamA, teamB }) => {
 
   if (playerName) {
     onlineGuessHistory.push({ playerId: winnerId, playerName, teamAName: teamA.name, teamBName: teamB.name });
+    // Fallback: Eski backend'lerde guessSubmitted yoksa doğru tahminde yine bubble göster.
+    showGuessBubbleOnce(winnerId, playerName);
   }
 
   setTimeout(() => showOnlineGameoverScreen(iWon, scores), 1800);
 });
 
 socket.on("guessSubmitted", ({ playerId, playerName } = {}) => {
-  if (!playerName) return;
-  const iGuessed = playerId === socket.id;
-  showGuessBubble(
-    iGuessed
-      ? t("game.bubbleYourGuessed", { name: playerName })
-      : t("game.bubbleOpponentGuessed", { name: playerName }),
-    iGuessed ? "mine" : "default"
-  );
+  showGuessBubbleOnce(playerId, playerName);
 });
 
 socket.on("wrongAnswer", ({ attemptsLeft } = {}) => {
@@ -470,6 +504,7 @@ skipTeamBtn.addEventListener("click", () => {
     skipTeamBtn.textContent = t("game.swapTeamsBtn", { count: offlineSwapsLeft });
     startOfflineRound();
   } else {
+    showSkipBubbleOnce(true);
     socket.emit("voteSkip");
     skipTeamBtn.textContent = t("game.skipWaitingOpponent");
     skipTeamBtn.disabled = true;
@@ -477,16 +512,14 @@ skipTeamBtn.addEventListener("click", () => {
 });
 
 socket.on("skipRequested", () => {
+  // Fallback: Eski backend'lerde skipVoteActivity yoksa yine rakip isteğini bubble olarak göster.
+  showSkipBubbleOnce(false);
   skipTeamBtn.textContent = t("game.skipRequested");
   skipTeamBtn.disabled = false;
 });
 
 socket.on("skipVoteActivity", ({ playerId } = {}) => {
-  const iRequestedSkip = playerId === socket.id;
-  showGuessBubble(
-    iRequestedSkip ? t("game.bubbleYourSkipRequest") : t("game.bubbleOpponentSkipRequest"),
-    iRequestedSkip ? "mine" : "default"
-  );
+  showSkipBubbleOnce(playerId === socket.id);
 });
 
 socket.on("skipVoteRegistered", () => {
@@ -690,6 +723,7 @@ function showSuggestions(inputValue) {
       if (gameMode === "offline") {
         checkOfflineAnswer(player.name);
       } else {
+        showGuessBubbleOnce(socket.id, player.name);
         socket.emit("submitAnswer", { answer: player.name });
       }
     });
@@ -712,7 +746,9 @@ playerInput.addEventListener("keydown", (event) => {
       if (gameMode === "offline") {
         checkOfflineAnswer(playerInput.value.trim());
       } else {
-        socket.emit("submitAnswer", { answer: playerInput.value.trim() });
+        const submittedName = playerInput.value.trim();
+        showGuessBubbleOnce(socket.id, submittedName);
+        socket.emit("submitAnswer", { answer: submittedName });
       }
       suggestionsList.classList.remove("active");
     }
