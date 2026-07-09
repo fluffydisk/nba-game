@@ -224,7 +224,28 @@
       <button id="close-share-btn" class="btn btn-secondary" style="width:100%; margin-top:8px;" data-i18n="share.closeBtn">Kapat</button>
       <p id="copy-confirm-msg" class="modal-hint" style="margin-top:4px;"></p>
     </div>
-
+  </div>
+  <nav class="bottom-nav">
+  <button class="bottom-nav-item active" data-nav="games">
+    <span class="bn-icon">🎮</span>
+    <span data-i18n="nav.games">Games</span>
+  </button>
+  <button class="bottom-nav-item" data-nav="leaderboards">
+    <span class="bn-icon">🏆</span>
+    <span data-i18n="nav.leaderboards">Leaderboards</span>
+  </button>
+  <button class="bottom-nav-item bottom-nav-play" id="bottom-nav-play-btn" data-nav="play">
+    <span class="bn-icon">▶️</span>
+  </button>
+  <button class="bottom-nav-item" data-nav="challenges">
+    <span class="bn-icon">🎯</span>
+    <span data-i18n="nav.challenges">Challenges</span>
+  </button>
+  <button class="bottom-nav-item" data-nav="mystats">
+    <span class="bn-icon">📊</span>
+    <span data-i18n="nav.mystats">My Stats</span>
+  </button>
+</nav>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0"></script>

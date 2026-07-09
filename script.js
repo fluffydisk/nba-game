@@ -1275,5 +1275,20 @@ document.addEventListener("langchange", () => {
   }
 });
 
+// ---------- ALT MENÜ (BOTTOM NAV) ----------
+document.querySelectorAll(".bottom-nav-item").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".bottom-nav-item").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+
+    if (btn.dataset.nav === "play") {
+      document.getElementById("quick-play-btn")?.click();
+      return;
+    }
+    // Henüz ayrı ekranı olmayan sekmeler mode-grid'e kaydırsın
+    document.querySelector(".mode-grid")?.scrollIntoView({ behavior: "smooth" });
+  });
+});
+
 // BAŞLANGIÇ TETİKLEMESİ
 loadData();

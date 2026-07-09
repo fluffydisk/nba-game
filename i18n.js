@@ -7,7 +7,7 @@ const LANG_STORAGE_KEY = "nba-connect-lang";
 
 const translations = {
   en: {
-    nav: { title: "NBA Connect" },
+    nav: { title: "NBA Connect", games: "Games", leaderboards: "Leaderboards", challenges: "Challenges", mystats: "My Stats" },
     matchmaking: { searching: "Searching for opponent..." },
     hero: {
       title: "Can you find the <span>player</span> who played for both teams?",
@@ -105,7 +105,7 @@ const translations = {
   },
 
   tr: {
-    nav: { title: "NBA Bağlantı" },
+    nav: { title: "NBA Bağlantı", games: "Oyunlar", leaderboards: "Liderlik", challenges: "Görevler", mystats: "İstatistik" },
     matchmaking: { searching: "Rakip aranıyor..." },
     hero: {
       title: "İki takımda oynamış <span>oyuncuyu</span> bulabilir misin?",
@@ -203,7 +203,7 @@ const translations = {
   },
 
   de: {
-    nav: { title: "NBA Verbindung" },
+    nav: { title: "NBA Verbindung", games: "Spiele", leaderboards: "Bestenliste", challenges: "Herausforderungen", mystats: "Statistik" },
     matchmaking: { searching: "Gegner wird gesucht..." },
     hero: {
       title: "Kannst du den <span>Spieler</span> finden, der für beide Teams gespielt hat?",
@@ -301,7 +301,7 @@ const translations = {
   },
 
   es: {
-    nav: { title: "NBA Conexión" },
+    nav: { title: "NBA Conexión", games: "Juegos", leaderboards: "Clasificación", challenges: "Retos", mystats: "Mis Stats" },
     matchmaking: { searching: "Buscando oponente..." },
     hero: {
       title: "¿Puedes encontrar al <span>jugador</span> que jugó en ambos equipos?",
@@ -399,7 +399,7 @@ const translations = {
   },
 
   fr: {
-    nav: { title: "NBA Connexion" },
+    nav: { title: "NBA Connexion", games: "Jeux", leaderboards: "Classement", challenges: "Défis", mystats: "Mes Stats" },
     matchmaking: { searching: "Recherche d'un adversaire..." },
     hero: {
       title: "Peux-tu trouver le <span>joueur</span> qui a joué dans les deux équipes ?",
