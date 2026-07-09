@@ -48,6 +48,8 @@ const roomSeriesLengthSelect = document.getElementById("room-series-length");
 const lobbyPlayerCount = document.getElementById("lobby-player-count");
 const livesDisplay = document.getElementById("lives-display");
 const scoreContainer = document.querySelector(".score");
+const gameScreen = document.getElementById("game-screen");
+const onlineSeriesTracker = document.getElementById("online-series-tracker");
 let currentWinTarget = 4;
 
 function renderSeriesTracker(myWins, oppWins, winTarget) {
@@ -58,10 +60,15 @@ function renderSeriesTracker(myWins, oppWins, winTarget) {
     }
     return html;
   };
-  livesDisplay.innerHTML =
-    `<span class="series-group">${buildDots(myWins, "series-dot-mine")}</span>` +
-    `<span class="series-vs">–</span>` +
-    `<span class="series-group">${buildDots(oppWins, "series-dot-opp")}</span>`;
+  if (!onlineSeriesTracker) return;
+  onlineSeriesTracker.innerHTML =
+    `<div class="series-finals-tag">NBA FINALS</div>` +
+    `<div class="series-finals-score">${myWins} - ${oppWins}</div>` +
+    `<div class="series-finals-dots">` +
+      `<span class="series-group">${buildDots(myWins, "series-dot-mine")}</span>` +
+      `<span class="series-vs">VS</span>` +
+      `<span class="series-group">${buildDots(oppWins, "series-dot-opp")}</span>` +
+    `</div>`;
 }
 
 function updateSeriesTracker(scores) {
@@ -69,6 +76,15 @@ function updateSeriesTracker(scores) {
   const opponentId = Object.keys(scores).find((id) => id !== socket.id);
   const oppScore = opponentId ? scores[opponentId] : 0;
   renderSeriesTracker(myScore, oppScore, currentWinTarget);
+}
+
+function setHudForMode(mode) {
+  const isOnline = mode === "online";
+  gameScreen.classList.toggle("mode-online", isOnline);
+  gameScreen.classList.toggle("mode-offline", !isOnline);
+  if (onlineSeriesTracker) {
+    onlineSeriesTracker.classList.toggle("active", isOnline);
+  }
 }
 
 // ==========================================
@@ -182,41 +198,69 @@ function getRandomTaunt() {
   return taunts[Math.floor(Math.random() * taunts.length)];
 }
 
-function playTeamRouletteAnimation(finalTeamA, finalTeamB, onComplete) {
-  const spins = 12;
-  let i = 0;
+function pickRandomTeamPair() {
+  if (!teamsData || teamsData.length < 2) return [null, null];
+  const firstIndex = Math.floor(Math.random() * teamsData.length);
+  let secondIndex = Math.floor(Math.random() * teamsData.length);
+  while (secondIndex === firstIndex) {
+    secondIndex = Math.floor(Math.random() * teamsData.length);
+  }
+  return [teamsData[firstIndex], teamsData[secondIndex]];
+}
 
-  teamALogo.parentElement.classList.remove("team-card-landed");
-  teamBLogo.parentElement.classList.remove("team-card-landed");
+function showTeams(teamA, teamB) {
+  teamALogo.src = `${LOGO_BASE_URL}/${teamA.id}/global/L/logo.svg`;
+  teamAName.textContent = teamA.name;
+  teamBLogo.src = `${LOGO_BASE_URL}/${teamB.id}/global/L/logo.svg`;
+  teamBName.textContent = teamB.name;
+}
+
+function triggerRollFrame(card) {
+  card.classList.remove("team-card-rolling");
+  void card.offsetWidth;
+  card.classList.add("team-card-rolling");
+}
+
+function playTeamRouletteAnimation(finalTeamA, finalTeamB, onComplete) {
+  const spins = 14;
+  const intervalMs = 110;
+  let i = 0;
+  const teamACard = teamALogo.parentElement;
+  const teamBCard = teamBLogo.parentElement;
+
+  teamACard.classList.remove("team-card-landed");
+  teamBCard.classList.remove("team-card-landed");
+  teamACard.classList.remove("team-card-rolling");
+  teamBCard.classList.remove("team-card-rolling");
 
   const interval = setInterval(() => {
-    if (teamsData && teamsData.length > 1) {
-      const randomA = teamsData[Math.floor(Math.random() * teamsData.length)];
-      const randomB = teamsData[Math.floor(Math.random() * teamsData.length)];
-      teamALogo.src = `${LOGO_BASE_URL}/${randomA.id}/global/L/logo.svg`;
-      teamAName.textContent = randomA.name;
-      teamBLogo.src = `${LOGO_BASE_URL}/${randomB.id}/global/L/logo.svg`;
-      teamBName.textContent = randomB.name;
-    }
-
     i++;
-    if (i >= spins) {
-      clearInterval(interval);
-      teamALogo.src = `${LOGO_BASE_URL}/${finalTeamA.id}/global/L/logo.svg`;
-      teamAName.textContent = finalTeamA.name;
-      teamBLogo.src = `${LOGO_BASE_URL}/${finalTeamB.id}/global/L/logo.svg`;
-      teamBName.textContent = finalTeamB.name;
+    const isFinalFrame = i >= spins;
+    const [rollingA, rollingB] = isFinalFrame ? [finalTeamA, finalTeamB] : pickRandomTeamPair();
+    if (!rollingA || !rollingB) return;
 
-      teamALogo.parentElement.classList.add("team-card-landed");
-      teamBLogo.parentElement.classList.add("team-card-landed");
+    showTeams(rollingA, rollingB);
+    triggerRollFrame(teamACard);
+    triggerRollFrame(teamBCard);
+
+    if (isFinalFrame) {
+      clearInterval(interval);
+
       setTimeout(() => {
-        teamALogo.parentElement.classList.remove("team-card-landed");
-        teamBLogo.parentElement.classList.remove("team-card-landed");
+        teamACard.classList.remove("team-card-rolling");
+        teamBCard.classList.remove("team-card-rolling");
+      }, intervalMs);
+
+      teamACard.classList.add("team-card-landed");
+      teamBCard.classList.add("team-card-landed");
+      setTimeout(() => {
+        teamACard.classList.remove("team-card-landed");
+        teamBCard.classList.remove("team-card-landed");
       }, 400);
 
-      if (onComplete) onComplete();
+      if (onComplete) setTimeout(onComplete, intervalMs);
     }
-  }, 80);
+  }, intervalMs);
 }
 
 // ==========================================
@@ -232,6 +276,7 @@ socket.on("waitingForOpponent", () => {
 socket.on("matchFound", ({ winTarget } = {}) => {
   hideMatchmakingOverlay();
   gameMode = "online";
+  setHudForMode("online");
   currentWinTarget = winTarget || 4;
   onlineGuessHistory = [];
   onlineMatchResult = null;
@@ -774,6 +819,7 @@ offlinePlayBtn.addEventListener("click", () => {
   hideMatchmakingOverlay();
 
   gameMode = "offline";
+  setHudForMode("offline");
   offlineStreak = 0;
   offlineSwapsLeft = OFFLINE_SWAP_COUNT;
   scoreContainer.style.display = "";
