@@ -46,7 +46,6 @@ const skipTeamBtn = document.getElementById("skip-team-btn");
 const offlinePlayBtn = document.getElementById("offline-play-btn");
 const roomSeriesLengthSelect = document.getElementById("room-series-length");
 const lobbyPlayerCount = document.getElementById("lobby-player-count");
-const livesDisplay = document.getElementById("lives-display");
 const scoreContainer = document.querySelector(".score");
 const gameScreen = document.getElementById("game-screen");
 const onlineSeriesTracker = document.getElementById("online-series-tracker");
@@ -218,55 +217,74 @@ function triggerRollFrame(card) {
   card.classList.add("team-card-rolling");
 }
 
-// Yavaşlayarak duran bir bobin (slot makinesi) hissi için ease-out gecikme takvimi
-function easeOutCubic(t) {
-  return 1 - Math.pow(1 - t, 3);
+function buildTeamReelItem(team) {
+  const item = document.createElement("div");
+  item.className = "team-reel-item";
+
+  const img = document.createElement("img");
+  img.className = "team-logo";
+  img.src = `${LOGO_BASE_URL}/${team.id}/global/L/logo.svg`;
+  img.alt = team.name;
+
+  const name = document.createElement("span");
+  name.className = "team-name";
+  name.textContent = team.name;
+
+  item.appendChild(img);
+  item.appendChild(name);
+  return item;
 }
 
-function buildSpinSchedule(steps, minDelay, maxDelay) {
-  const delays = [];
-  for (let i = 0; i < steps; i++) {
-    const t = steps === 1 ? 1 : i / (steps - 1);
-    delays.push(Math.round(minDelay + (maxDelay - minDelay) * easeOutCubic(t)));
-  }
-  return delays;
-}
-
-// Tek bir kartı (bobini) bağımsız olarak döndürür ve son takımda durdurur
-function spinReel(card, logoEl, nameEl, finalTeam, schedule, onDone) {
-  let step = 0;
-
-  card.classList.remove("team-card-landed");
-
-  function tick() {
-    const isLastStep = step >= schedule.length;
-    const team = isLastStep ? finalTeam : pickRandomTeam(finalTeam.id);
-    if (!team) return;
-
-    // Son birkaç karede blur/hız efektini kapatarak "yavaşlama" hissi ver
-    const isSlowingDown = step >= schedule.length - 3;
-    card.classList.toggle("team-card-fast", !isSlowingDown && !isLastStep);
-
-    setTeamCardContent(logoEl, nameEl, team);
-    triggerRollFrame(card);
-
-    if (isLastStep) {
-      card.classList.remove("team-card-fast");
-      setTimeout(() => {
-        card.classList.remove("team-card-rolling");
-        card.classList.add("team-card-landed");
-        setTimeout(() => card.classList.remove("team-card-landed"), 450);
-        if (onDone) onDone();
-      }, 90);
-      return;
+// Tek bir kartı gerçek bir "rulet bobini" gibi yukarıdan aşağıya kaydırarak döndürür
+function spinReel(card, logoEl, nameEl, finalTeam, { itemCount, duration, startDelay }, onDone) {
+  setTimeout(() => {
+    const randomTeams = [];
+    for (let i = 0; i < itemCount - 1; i++) {
+      randomTeams.push(pickRandomTeam(finalTeam.id));
     }
+    randomTeams.push(finalTeam);
 
-    const delay = schedule[step];
-    step++;
-    setTimeout(tick, delay);
-  }
+    // Şeritte üstte final takım, altta ilk gösterilecek takım olacak şekilde ters sırala.
+    // Şerit aşağı kaydıkça (translateY 0'a yaklaştıkça) her takım üstten girip alttan çıkar,
+    // en son final takım üstte "kilitlenir" -> gerçek yukarıdan-aşağıya rulet hissi.
+    const topToBottom = randomTeams.slice().reverse();
 
-  tick();
+    const reelWindow = document.createElement("div");
+    reelWindow.className = "team-reel-window";
+    const strip = document.createElement("div");
+    strip.className = "team-reel-strip team-reel-strip-spinning";
+    topToBottom.forEach((team) => strip.appendChild(buildTeamReelItem(team)));
+    reelWindow.appendChild(strip);
+
+    card.insertBefore(reelWindow, logoEl);
+    logoEl.style.display = "none";
+    nameEl.style.display = "none";
+
+    const itemHeight = strip.firstChild.offsetHeight;
+    reelWindow.style.height = `${itemHeight}px`;
+
+    const startOffset = itemHeight * (topToBottom.length - 1);
+    strip.style.transform = `translateY(-${startOffset}px)`;
+    void strip.offsetHeight; // reflow
+
+    strip.style.transition = `transform ${duration}ms cubic-bezier(0.13, 0.74, 0.22, 1)`;
+    requestAnimationFrame(() => {
+      strip.style.transform = "translateY(0px)";
+    });
+
+    // Son aşamada bulanıklığı kaldırarak yavaşlama/duruş hissini belirginleştir
+    setTimeout(() => strip.classList.remove("team-reel-strip-spinning"), Math.max(duration - 260, 0));
+
+    setTimeout(() => {
+      reelWindow.remove();
+      logoEl.style.display = "";
+      nameEl.style.display = "";
+      setTeamCardContent(logoEl, nameEl, finalTeam);
+      card.classList.add("team-card-landed");
+      setTimeout(() => card.classList.remove("team-card-landed"), 350);
+      if (onDone) onDone();
+    }, duration + 60);
+  }, startDelay);
 }
 
 function playTeamRouletteAnimation(finalTeamA, finalTeamB, onComplete) {
@@ -274,15 +292,11 @@ function playTeamRouletteAnimation(finalTeamA, finalTeamB, onComplete) {
   const teamBCard = teamBLogo.parentElement;
   const vsBadge = document.querySelector(".vs-badge");
 
-  teamACard.classList.remove("team-card-landed", "team-card-rolling", "team-card-fast");
-  teamBCard.classList.remove("team-card-landed", "team-card-rolling", "team-card-fast");
+  teamACard.classList.remove("team-card-landed");
+  teamBCard.classList.remove("team-card-landed");
   if (vsBadge) vsBadge.classList.add("vs-badge-pulsing");
 
-  // İki kart da bağımsız "bobin" gibi döner; B biraz daha uzun sürer,
-  // böylece ikisi aynı anda değil, art arda "kilitlenir" (gerçek rulet hissi).
-  const scheduleA = buildSpinSchedule(12, 55, 190);
-  const scheduleB = buildSpinSchedule(16, 55, 210);
-
+  // B, A başladıktan hemen (220ms) sonra başlar -> "biri geçerken diğeri hemen arkasından gelir" hissi
   let finishedReels = 0;
   const handleReelDone = () => {
     finishedReels++;
@@ -292,8 +306,8 @@ function playTeamRouletteAnimation(finalTeamA, finalTeamB, onComplete) {
     }
   };
 
-  spinReel(teamACard, teamALogo, teamAName, finalTeamA, scheduleA, handleReelDone);
-  spinReel(teamBCard, teamBLogo, teamBName, finalTeamB, scheduleB, handleReelDone);
+  spinReel(teamACard, teamALogo, teamAName, finalTeamA, { itemCount: 14, duration: 1000, startDelay: 0 }, handleReelDone);
+  spinReel(teamBCard, teamBLogo, teamBName, finalTeamB, { itemCount: 14, duration: 1000, startDelay: 220 }, handleReelDone);
 }
 
 // ==========================================
@@ -465,7 +479,7 @@ restartBtn.addEventListener("click", () => {
     offlineStreak = 0;
     offlineSwapsLeft = OFFLINE_SWAP_COUNT;
     document.getElementById("score-display").textContent = offlineStreak;
-    document.getElementById("lives-display").textContent = "🔄".repeat(offlineSwapsLeft);
+    
     skipTeamBtn.textContent = t("game.swapTeamsBtn", { count: offlineSwapsLeft });
     startOfflineRound();
     changeScreen("game-screen");
@@ -578,7 +592,7 @@ skipTeamBtn.addEventListener("click", () => {
   if (gameMode === "offline") {
     if (offlineSwapsLeft <= 0) return;
     offlineSwapsLeft--;
-    document.getElementById("lives-display").textContent = "🔄".repeat(offlineSwapsLeft);
+    
     skipTeamBtn.textContent = t("game.swapTeamsBtn", { count: offlineSwapsLeft });
     startOfflineRound();
   } else {
@@ -858,7 +872,6 @@ offlinePlayBtn.addEventListener("click", () => {
   scoreContainer.style.display = "";
   scoreLabel.textContent = t("game.streakLabel");
   document.getElementById("score-display").textContent = offlineStreak;
-  document.getElementById("lives-display").textContent = "🔄".repeat(offlineSwapsLeft);
   skipTeamBtn.textContent = t("game.swapTeamsBtn", { count: offlineSwapsLeft });
   startOfflineRound();
   changeScreen("game-screen");
