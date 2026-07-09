@@ -26,8 +26,8 @@ body {
     url('assets/arena-bg.webp');
   background-repeat: no-repeat, no-repeat, no-repeat;
   background-position: center top, center top, center top;
-  background-size: auto, auto, cover;
-  background-attachment: fixed, fixed, fixed;
+  background-size: cover, cover, cover;
+  background-attachment: scroll, scroll, scroll;
   color: var(--text-primary);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
