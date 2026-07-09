@@ -197,21 +197,19 @@ function getRandomTaunt() {
   return taunts[Math.floor(Math.random() * taunts.length)];
 }
 
-function pickRandomTeamPair() {
-  if (!teamsData || teamsData.length < 2) return [null, null];
-  const firstIndex = Math.floor(Math.random() * teamsData.length);
-  let secondIndex = Math.floor(Math.random() * teamsData.length);
-  while (secondIndex === firstIndex) {
-    secondIndex = Math.floor(Math.random() * teamsData.length);
-  }
-  return [teamsData[firstIndex], teamsData[secondIndex]];
+function pickRandomTeam(excludeId) {
+  if (!teamsData || teamsData.length === 0) return null;
+  if (teamsData.length === 1) return teamsData[0];
+  let team;
+  do {
+    team = teamsData[Math.floor(Math.random() * teamsData.length)];
+  } while (team.id === excludeId);
+  return team;
 }
 
-function showTeams(teamA, teamB) {
-  teamALogo.src = `${LOGO_BASE_URL}/${teamA.id}/global/L/logo.svg`;
-  teamAName.textContent = teamA.name;
-  teamBLogo.src = `${LOGO_BASE_URL}/${teamB.id}/global/L/logo.svg`;
-  teamBName.textContent = teamB.name;
+function setTeamCardContent(logoEl, nameEl, team) {
+  logoEl.src = `${LOGO_BASE_URL}/${team.id}/global/L/logo.svg`;
+  nameEl.textContent = team.name;
 }
 
 function triggerRollFrame(card) {
@@ -220,46 +218,82 @@ function triggerRollFrame(card) {
   card.classList.add("team-card-rolling");
 }
 
+// Yavaşlayarak duran bir bobin (slot makinesi) hissi için ease-out gecikme takvimi
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function buildSpinSchedule(steps, minDelay, maxDelay) {
+  const delays = [];
+  for (let i = 0; i < steps; i++) {
+    const t = steps === 1 ? 1 : i / (steps - 1);
+    delays.push(Math.round(minDelay + (maxDelay - minDelay) * easeOutCubic(t)));
+  }
+  return delays;
+}
+
+// Tek bir kartı (bobini) bağımsız olarak döndürür ve son takımda durdurur
+function spinReel(card, logoEl, nameEl, finalTeam, schedule, onDone) {
+  let step = 0;
+
+  card.classList.remove("team-card-landed");
+
+  function tick() {
+    const isLastStep = step >= schedule.length;
+    const team = isLastStep ? finalTeam : pickRandomTeam(finalTeam.id);
+    if (!team) return;
+
+    // Son birkaç karede blur/hız efektini kapatarak "yavaşlama" hissi ver
+    const isSlowingDown = step >= schedule.length - 3;
+    card.classList.toggle("team-card-fast", !isSlowingDown && !isLastStep);
+
+    setTeamCardContent(logoEl, nameEl, team);
+    triggerRollFrame(card);
+
+    if (isLastStep) {
+      card.classList.remove("team-card-fast");
+      setTimeout(() => {
+        card.classList.remove("team-card-rolling");
+        card.classList.add("team-card-landed");
+        setTimeout(() => card.classList.remove("team-card-landed"), 450);
+        if (onDone) onDone();
+      }, 90);
+      return;
+    }
+
+    const delay = schedule[step];
+    step++;
+    setTimeout(tick, delay);
+  }
+
+  tick();
+}
+
 function playTeamRouletteAnimation(finalTeamA, finalTeamB, onComplete) {
-  const spins = 14;
-  const intervalMs = 110;
-  let i = 0;
   const teamACard = teamALogo.parentElement;
   const teamBCard = teamBLogo.parentElement;
+  const vsBadge = document.querySelector(".vs-badge");
 
-  teamACard.classList.remove("team-card-landed");
-  teamBCard.classList.remove("team-card-landed");
-  teamACard.classList.remove("team-card-rolling");
-  teamBCard.classList.remove("team-card-rolling");
+  teamACard.classList.remove("team-card-landed", "team-card-rolling", "team-card-fast");
+  teamBCard.classList.remove("team-card-landed", "team-card-rolling", "team-card-fast");
+  if (vsBadge) vsBadge.classList.add("vs-badge-pulsing");
 
-  const interval = setInterval(() => {
-    i++;
-    const isFinalFrame = i >= spins;
-    const [rollingA, rollingB] = isFinalFrame ? [finalTeamA, finalTeamB] : pickRandomTeamPair();
-    if (!rollingA || !rollingB) return;
+  // İki kart da bağımsız "bobin" gibi döner; B biraz daha uzun sürer,
+  // böylece ikisi aynı anda değil, art arda "kilitlenir" (gerçek rulet hissi).
+  const scheduleA = buildSpinSchedule(12, 55, 190);
+  const scheduleB = buildSpinSchedule(16, 55, 210);
 
-    showTeams(rollingA, rollingB);
-    triggerRollFrame(teamACard);
-    triggerRollFrame(teamBCard);
-
-    if (isFinalFrame) {
-      clearInterval(interval);
-
-      setTimeout(() => {
-        teamACard.classList.remove("team-card-rolling");
-        teamBCard.classList.remove("team-card-rolling");
-      }, intervalMs);
-
-      teamACard.classList.add("team-card-landed");
-      teamBCard.classList.add("team-card-landed");
-      setTimeout(() => {
-        teamACard.classList.remove("team-card-landed");
-        teamBCard.classList.remove("team-card-landed");
-      }, 400);
-
-      if (onComplete) setTimeout(onComplete, intervalMs);
+  let finishedReels = 0;
+  const handleReelDone = () => {
+    finishedReels++;
+    if (finishedReels === 2) {
+      if (vsBadge) vsBadge.classList.remove("vs-badge-pulsing");
+      if (onComplete) setTimeout(onComplete, 100);
     }
-  }, intervalMs);
+  };
+
+  spinReel(teamACard, teamALogo, teamAName, finalTeamA, scheduleA, handleReelDone);
+  spinReel(teamBCard, teamBLogo, teamBName, finalTeamB, scheduleB, handleReelDone);
 }
 
 // ==========================================
