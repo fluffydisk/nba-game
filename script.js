@@ -62,7 +62,6 @@ function renderSeriesTracker(myWins, oppWins, winTarget) {
   };
   if (!onlineSeriesTracker) return;
   onlineSeriesTracker.innerHTML =
-    `<div class="series-finals-tag">NBA FINALS</div>` +
     `<div class="series-finals-score">${myWins} - ${oppWins}</div>` +
     `<div class="series-finals-dots">` +
       `<span class="series-group">${buildDots(myWins, "series-dot-mine")}</span>` +
