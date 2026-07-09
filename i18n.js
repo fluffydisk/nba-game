@@ -14,7 +14,7 @@ const translations = {
       subtitle: "Pick a mode, find the player who played for both teams, and test your memory."
     },
     modes: {
-      offline: { title: "Offline", desc: "Play at your own pace, no opponent." },
+      offline: { title: "Time Attack", desc: "How many links can you find in 60 seconds?" },
       quick: { title: "1v1 Quick Match", desc: "Get matched instantly with a random opponent." },
       lobby: { title: "Join Lobby", desc: "Create a room or join a friend's room." }
     },
@@ -33,10 +33,10 @@ const translations = {
       hostClosedAlert: "The host closed the room."
     },
     game: {
-      scoreLabel: "Score", streakLabel: "Streak", scoreLabelOnline: "Score (You - Opp.)",
+      scoreLabel: "Score", streakLabel: "Streak", foundLabel: "Found", timeLabel: "Time", scoreLabelOnline: "Score (You - Opp.)",
       teamALogoAlt: "Team A logo", teamBLogoAlt: "Team B logo",
       teamsLinkBadge: "LINK",
-      skipTeamBtn: "🔄 Skip Team", swapTeamsBtn: "Swap Teams ({{count}} left)",
+      skipTeamBtn: "🔄 Skip Team", swapTeamsBtn: "Skip Pair ({{count}} left)",
       inputPlaceholder: "Type player name...",
       opponentFoundPreparing: "Opponent found! Preparing match...",
       startingIn: "Starting in: {{count}}", goType: "Type now!",
@@ -48,7 +48,7 @@ const translations = {
       leaveConfirm: "Are you sure you want to leave the match? Your opponent will win automatically.",
       skipWaitingOpponent: "Waiting for opponent...",
       skipRequested: "✅ Opponent Wants to Skip - Accept",
-      correct: "Correct! 🎉", wrongRunOver: "Wrong! Run over ❌", seriesWon: "You won the series! 🏆", seriesLost: "You lost the series 😔",
+      correct: "Correct! +5 seconds 🎉", wrongRunOver: "Wrong! Run over ❌", wrongTimePenalty: "Wrong! -{{seconds}} seconds ❌", timeUp: "Time is up!", seriesWon: "You won the series! 🏆", seriesLost: "You lost the series 😔",
       dataError: "Error: Team data (data/teams.json) hasn't loaded yet or the file is missing! Please check the server/file paths.",
       wrongAnswerAttempts: "Wrong! {{left}} attempt(s) left ❌",
       outOfGuessesMessage: "No attempts left. Waiting for your opponent...",
@@ -64,7 +64,7 @@ const translations = {
     },
     gameover: {
       titleFirstRound: "You stumbled on round one 😅", titleDefault: "Run Over 🏁",
-      finalScoreLabel: "Your streak:", shareBtn: "📤 Share Your Run", restartBtn: "Play Again"
+      timeAttackTitle: "Time's Up 🏁", timeAttackKicker: "FINAL SCORE", finalScoreLabel: "Players found:", shareBtn: "📤 Share Your Run", restartBtn: "Play Again"
     },
     onlineGameover: {
       titleWon: "You Won the Series! 🏆",
@@ -77,12 +77,13 @@ const translations = {
       backToMenuBtn: "Back to Menu"
     },
     share: {
-      logo: "🏀 NBA CONNECT", champion: "STREAK", label: "CORRECT IN A ROW",
+      logo: "🏀 NBA CONNECT", champion: "STREAK", label: "CORRECT IN A ROW", timeAttackChampion: "TIME ATTACK", timeAttackLabel: "PLAYERS FOUND",
       actionsLabel: "SHARE", downloadBtn: "📥 Download / Share Image", preparing: "Preparing...",
       copyTextBtn: "Copy Text", copied: "Copied! ✅",
       copyFailed: "Couldn't copy, you can select the text manually.",
       copyLink: "Copy Link", linkCopied: "Link copied! ✅", closeBtn: "Close", linkError: "Couldn't create link, try again.",
       text: "I got {{streak}} correct in a row on NBA Connect! Can you beat me? 🏀",
+      timeAttackText: "I found {{score}} players in Time Attack on NBA Connect! Can you beat me? 🏀",
       matchChampion: "MATCH RESULT",
       matchLabel: "FINAL SERIES SCORE",
       matchTextWin: "I won the series {{score}} on NBA Connect! 🏆🏀 Can you beat me?",
@@ -111,7 +112,7 @@ const translations = {
       subtitle: "Modunu seç, iki takımda da oynamış oyuncuyu bul, hafızanı test et."
     },
     modes: {
-      offline: { title: "Offline", desc: "Kendi hızında oyna, rakip yok." },
+      offline: { title: "Zamana Karşı", desc: "60 saniyede kaç bağlantı bulabilirsin?" },
       quick: { title: "1v1 Hızlı Oyun", desc: "Rastgele rakiple anında eşleş." },
       lobby: { title: "Lobiye Katıl", desc: "Oda kur veya arkadaşının odasına katıl." }
     },
@@ -130,10 +131,10 @@ const translations = {
       hostClosedAlert: "Host odayı kapattı."
     },
     game: {
-      scoreLabel: "Skor", streakLabel: "Seri", scoreLabelOnline: "Skor (Sen - Rakip)",
+      scoreLabel: "Skor", streakLabel: "Seri", foundLabel: "Bulduğun", timeLabel: "Süre", scoreLabelOnline: "Skor (Sen - Rakip)",
       teamALogoAlt: "Takım A logosu", teamBLogoAlt: "Takım B logosu",
       teamsLinkBadge: "BAĞLANTI",
-      skipTeamBtn: "🔄 Takımı Atla", swapTeamsBtn: "Takımları Değiştir ({{count}} hak)",
+      skipTeamBtn: "🔄 Takımı Atla", swapTeamsBtn: "İkiliyi Geç ({{count}} hak)",
       inputPlaceholder: "Oyuncu adı yazın...",
       opponentFoundPreparing: "Rakip bulundu! Maç hazırlanıyor...",
       startingIn: "Başlıyor: {{count}}", goType: "Yazın!",
@@ -145,7 +146,7 @@ const translations = {
       leaveConfirm: "Maçı terk etmek istediğine emin misin? Rakibin otomatik kazanacak.",
       skipWaitingOpponent: "Rakip bekleniyor...",
       skipRequested: "✅ Rakip Atlamak İstiyor - Kabul Et",
-      correct: "Doğru! 🎉", wrongRunOver: "Yanlış! Run bitti ❌", seriesWon: "Seriyi kazandın! 🏆", seriesLost: "Seriyi kaybettin 😔",
+      correct: "Doğru! +5 saniye 🎉", wrongRunOver: "Yanlış! Run bitti ❌", wrongTimePenalty: "Yanlış! -{{seconds}} saniye ❌", timeUp: "Süre bitti!", seriesWon: "Seriyi kazandın! 🏆", seriesLost: "Seriyi kaybettin 😔",
       dataError: "Hata: Takım verileri (data/teams.json) henüz yüklenmedi veya dosya bulunamadı! Lütfen sunucuyu/dosya yollarını kontrol edin.",
       wrongAnswerAttempts: "Yanlış! {{left}} hakkın kaldı ❌",
       outOfGuessesMessage: "Tahmin hakkın kalmadı. Rakibi bekle...",
@@ -160,8 +161,8 @@ const translations = {
       bubbleOpponentSkipRequest: "Rakip bu eşleşmeyi atlamak istiyor"
     },
     gameover: {
-      titleFirstRound: "İlk turda takıldın 😅", titleDefault: "Run Bitti 🏁",
-      finalScoreLabel: "Serin:", shareBtn: "📤 Run'ı Paylaş", restartBtn: "Yeniden Oyna"
+      titleFirstRound: "İlk turda takıldın 😅", titleDefault: "Run Bitti 🏁", timeAttackTitle: "Süre Bitti 🏁",
+      timeAttackKicker: "FİNAL SKOR", finalScoreLabel: "Bulduğun oyuncu:", shareBtn: "📤 Run'ı Paylaş", restartBtn: "Yeniden Oyna"
     },
     onlineGameover: {
       titleWon: "Seriyi Kazandın! 🏆",
@@ -174,12 +175,13 @@ const translations = {
       backToMenuBtn: "Ana Menüye Dön"
     },
     share: {
-      logo: "🏀 NBA BAĞLANTI", champion: "SERİ", label: "ART ARDA DOĞRU BİLDİ",
+      logo: "🏀 NBA BAĞLANTI", champion: "SERİ", label: "ART ARDA DOĞRU BİLDİ", timeAttackChampion: "ZAMANA KARŞI", timeAttackLabel: "BULUNAN OYUNCU",
       actionsLabel: "PAYLAŞ", downloadBtn: "📥 Görseli İndir / Paylaş", preparing: "Hazırlanıyor...",
       copyTextBtn: "Metni Kopyala", copied: "Kopyalandı! ✅",
       copyFailed: "Kopyalanamadı, metni elle seçebilirsin.",
       copyLink: "Bağlantıyı Kopyala", linkCopied: "Bağlantı kopyalandı! ✅", closeBtn: "Kapat", linkError: "Bağlantı oluşturulamadı, tekrar dene.",
       text: "NBA Bağlantı'da art arda {{streak}} doğru bildim! Beni geçebilir misin? 🏀",
+      timeAttackText: "NBA Bağlantı Zamana Karşı'da {{score}} oyuncu buldum! Beni geçebilir misin? 🏀",
       matchChampion: "MAÇ SONUCU",
       matchLabel: "SERİ SKORU",
       matchTextWin: "NBA Bağlantı'da seriyi {{score}} kazandım! 🏆🏀 Beni yenebilir misin?",
@@ -208,7 +210,7 @@ const translations = {
       subtitle: "Wähle einen Modus, finde den Spieler, der für beide Teams gespielt hat, und teste dein Gedächtnis."
     },
     modes: {
-      offline: { title: "Offline", desc: "Spiele in deinem eigenen Tempo, kein Gegner." },
+      offline: { title: "Zeitangriff", desc: "Wie viele Verbindungen findest du in 60 Sekunden?" },
       quick: { title: "1v1-Schnellspiel", desc: "Werde sofort mit einem zufälligen Gegner gematcht." },
       lobby: { title: "Lobby beitreten", desc: "Erstelle einen Raum oder tritt dem Raum eines Freundes bei." }
     },
@@ -227,10 +229,10 @@ const translations = {
       hostClosedAlert: "Der Host hat den Raum geschlossen."
     },
     game: {
-      scoreLabel: "Punktzahl", streakLabel: "Serie", scoreLabelOnline: "Punktzahl (Du - Gegner)",
+      scoreLabel: "Punktzahl", streakLabel: "Serie", foundLabel: "Gefunden", timeLabel: "Zeit", scoreLabelOnline: "Punktzahl (Du - Gegner)",
       teamALogoAlt: "Team-A-Logo", teamBLogoAlt: "Team-B-Logo",
       teamsLinkBadge: "VERBINDUNG",
-      skipTeamBtn: "🔄 Team überspringen", swapTeamsBtn: "Teams tauschen ({{count}} übrig)",
+      skipTeamBtn: "🔄 Team überspringen", swapTeamsBtn: "Paar überspringen ({{count}} übrig)",
       inputPlaceholder: "Spielernamen eingeben...",
       opponentFoundPreparing: "Gegner gefunden! Spiel wird vorbereitet...",
       startingIn: "Start in: {{count}}", goType: "Jetzt tippen!",
@@ -242,7 +244,7 @@ const translations = {
       leaveConfirm: "Bist du sicher, dass du das Match verlassen willst? Dein Gegner gewinnt automatisch.",
       skipWaitingOpponent: "Warte auf Gegner...",
       skipRequested: "✅ Gegner möchte überspringen - Akzeptieren",
-      correct: "Richtig! 🎉", wrongRunOver: "Falsch! Run vorbei ❌", seriesWon: "Du hast die Serie gewonnen! 🏆", seriesLost: "Du hast die Serie verloren 😔",
+      correct: "Richtig! +5 Sekunden 🎉", wrongRunOver: "Falsch! Run vorbei ❌", wrongTimePenalty: "Falsch! -{{seconds}} Sekunden ❌", timeUp: "Zeit abgelaufen!", seriesWon: "Du hast die Serie gewonnen! 🏆", seriesLost: "Du hast die Serie verloren 😔",
       dataError: "Fehler: Teamdaten (data/teams.json) wurden noch nicht geladen oder die Datei fehlt! Bitte Server/Dateipfade prüfen.",
       wrongAnswerAttempts: "Falsch! Noch {{left}} Versuch(e) übrig ❌",
       outOfGuessesMessage: "Keine Versuche mehr übrig. Warte auf deinen Gegner...",
@@ -257,8 +259,8 @@ const translations = {
       bubbleOpponentSkipRequest: "Dein Gegner mochte diese Paarung uberspringen"
     },
     gameover: {
-      titleFirstRound: "In Runde eins gescheitert 😅", titleDefault: "Run vorbei 🏁",
-      finalScoreLabel: "Deine Serie:", shareBtn: "📤 Run teilen", restartBtn: "Nochmal spielen"
+      titleFirstRound: "In Runde eins gescheitert 😅", titleDefault: "Run vorbei 🏁", timeAttackTitle: "Zeit abgelaufen 🏁",
+      timeAttackKicker: "ENDERGEBNIS", finalScoreLabel: "Gefundene Spieler:", shareBtn: "📤 Run teilen", restartBtn: "Nochmal spielen"
     },
     onlineGameover: {
       titleWon: "Du hast die Serie gewonnen! 🏆",
@@ -271,12 +273,13 @@ const translations = {
       backToMenuBtn: "Zurück zum Menü"
     },
     share: {
-      logo: "🏀 NBA VERBINDUNG", champion: "SERIE", label: "IN FOLGE RICHTIG",
+      logo: "🏀 NBA VERBINDUNG", champion: "SERIE", label: "IN FOLGE RICHTIG", timeAttackChampion: "ZEITANGRIFF", timeAttackLabel: "GEFUNDENE SPIELER",
       actionsLabel: "TEILEN", downloadBtn: "📥 Bild herunterladen / teilen", preparing: "Wird vorbereitet...",
       copyTextBtn: "Text kopieren", copied: "Kopiert! ✅",
       copyFailed: "Konnte nicht kopiert werden, du kannst den Text manuell auswählen.",
       copyLink: "Link kopieren", linkCopied: "Link kopiert! ✅", closeBtn: "Schließen", linkError: "Link konnte nicht erstellt werden, versuch es erneut.",
       text: "Ich habe bei NBA Verbindung {{streak}} in Folge richtig! Schaffst du mehr? 🏀",
+      timeAttackText: "Ich habe im Zeitangriff bei NBA Verbindung {{score}} Spieler gefunden! Schaffst du mehr? 🏀",
       matchChampion: "MATCHERGEBNIS",
       matchLabel: "ENDSTAND DER SERIE",
       matchTextWin: "Ich habe die Serie bei NBA Verbindung mit {{score}} gewonnen! 🏆🏀 Schaffst du das auch?",
@@ -305,7 +308,7 @@ const translations = {
       subtitle: "Elige un modo, encuentra al jugador que jugó en ambos equipos y pon a prueba tu memoria."
     },
     modes: {
-      offline: { title: "Offline", desc: "Juega a tu ritmo, sin oponente." },
+      offline: { title: "Contrarreloj", desc: "¿Cuántas conexiones puedes encontrar en 60 segundos?" },
       quick: { title: "1v1 Partida Rápida", desc: "Emparéjate al instante con un oponente aleatorio." },
       lobby: { title: "Unirse al Lobby", desc: "Crea una sala o únete a la sala de un amigo." }
     },
@@ -324,10 +327,10 @@ const translations = {
       hostClosedAlert: "El anfitrión cerró la sala."
     },
     game: {
-      scoreLabel: "Puntuación", streakLabel: "Racha", scoreLabelOnline: "Puntuación (Tú - Rival)",
+      scoreLabel: "Puntuación", streakLabel: "Racha", foundLabel: "Encontrados", timeLabel: "Tiempo", scoreLabelOnline: "Puntuación (Tú - Rival)",
       teamALogoAlt: "Logo del Equipo A", teamBLogoAlt: "Logo del Equipo B",
       teamsLinkBadge: "CONEXIÓN",
-      skipTeamBtn: "🔄 Saltar Equipo", swapTeamsBtn: "Cambiar Equipos ({{count}} restantes)",
+      skipTeamBtn: "🔄 Saltar Equipo", swapTeamsBtn: "Saltar pareja ({{count}} restantes)",
       inputPlaceholder: "Escribe el nombre del jugador...",
       opponentFoundPreparing: "¡Oponente encontrado! Preparando partida...",
       startingIn: "Empieza en: {{count}}", goType: "¡Escribe ya!",
@@ -339,7 +342,7 @@ const translations = {
       leaveConfirm: "¿Seguro que quieres abandonar la partida? Tu oponente ganará automáticamente.",
       skipWaitingOpponent: "Esperando oponente...",
       skipRequested: "✅ El Oponente Quiere Saltar - Aceptar",
-      correct: "¡Correcto! 🎉", wrongRunOver: "¡Incorrecto! Racha terminada ❌", seriesWon: "¡Ganaste la serie! 🏆", seriesLost: "Perdiste la serie 😔",
+      correct: "¡Correcto! +5 segundos 🎉", wrongRunOver: "¡Incorrecto! Racha terminada ❌", wrongTimePenalty: "¡Incorrecto! -{{seconds}} segundos ❌", timeUp: "¡Se acabó el tiempo!", seriesWon: "¡Ganaste la serie! 🏆", seriesLost: "Perdiste la serie 😔",
       dataError: "Error: los datos de equipos (data/teams.json) aún no se han cargado o falta el archivo. Revisa el servidor/rutas de archivo.",
       wrongAnswerAttempts: "¡Incorrecto! Quedan {{left}} intento(s) ❌",
       outOfGuessesMessage: "No quedan intentos. Esperando a tu oponente...",
@@ -354,8 +357,8 @@ const translations = {
       bubbleOpponentSkipRequest: "Tu rival quiere saltar este enfrentamiento"
     },
     gameover: {
-      titleFirstRound: "Fallaste en la primera ronda 😅", titleDefault: "Racha Terminada 🏁",
-      finalScoreLabel: "Tu racha:", shareBtn: "📤 Compartir Racha", restartBtn: "Jugar de Nuevo"
+      titleFirstRound: "Fallaste en la primera ronda 😅", titleDefault: "Racha Terminada 🏁", timeAttackTitle: "Tiempo Agotado 🏁",
+      timeAttackKicker: "PUNTUACIÓN FINAL", finalScoreLabel: "Jugadores encontrados:", shareBtn: "📤 Compartir Racha", restartBtn: "Jugar de Nuevo"
     },
     onlineGameover: {
       titleWon: "¡Ganaste la serie! 🏆",
@@ -368,12 +371,13 @@ const translations = {
       backToMenuBtn: "Volver al menú"
     },
     share: {
-      logo: "🏀 NBA CONEXIÓN", champion: "RACHA", label: "CORRECTAS SEGUIDAS",
+      logo: "🏀 NBA CONEXIÓN", champion: "RACHA", label: "CORRECTAS SEGUIDAS", timeAttackChampion: "CONTRARRELOJ", timeAttackLabel: "JUGADORES ENCONTRADOS",
       actionsLabel: "COMPARTIR", downloadBtn: "📥 Descargar / Compartir Imagen", preparing: "Preparando...",
       copyTextBtn: "Copiar Texto", copied: "¡Copiado! ✅",
       copyFailed: "No se pudo copiar, puedes seleccionar el texto manualmente.",
       copyLink: "Copiar Enlace", linkCopied: "¡Enlace copiado! ✅", closeBtn: "Cerrar", linkError: "No se pudo crear el enlace, inténtalo de nuevo.",
       text: "¡Acerté {{streak}} seguidas en NBA Conexión! ¿Puedes superarme? 🏀",
+      timeAttackText: "¡Encontré {{score}} jugadores en Contrarreloj de NBA Conexión! ¿Puedes superarme? 🏀",
       matchChampion: "RESULTADO DEL PARTIDO",
       matchLabel: "MARCADOR FINAL DE LA SERIE",
       matchTextWin: "¡Gané la serie {{score}} en NBA Conexión! 🏆🏀 ¿Puedes superarme?",
@@ -402,7 +406,7 @@ const translations = {
       subtitle: "Choisis un mode, trouve le joueur qui a joué dans les deux équipes et teste ta mémoire."
     },
     modes: {
-      offline: { title: "Offline", desc: "Joue à ton rythme, sans adversaire." },
+      offline: { title: "Contre-la-montre", desc: "Combien de connexions peux-tu trouver en 60 secondes ?" },
       quick: { title: "1v1 Match Rapide", desc: "Sois mis en relation instantanément avec un adversaire aléatoire." },
       lobby: { title: "Rejoindre un Lobby", desc: "Crée une salle ou rejoins celle d'un ami." }
     },
@@ -421,10 +425,10 @@ const translations = {
       hostClosedAlert: "L'hôte a fermé la salle."
     },
     game: {
-      scoreLabel: "Score", streakLabel: "Série", scoreLabelOnline: "Score (Toi - Adv.)",
+      scoreLabel: "Score", streakLabel: "Série", foundLabel: "Trouvés", timeLabel: "Temps", scoreLabelOnline: "Score (Toi - Adv.)",
       teamALogoAlt: "Logo de l'équipe A", teamBLogoAlt: "Logo de l'équipe B",
       teamsLinkBadge: "CONNEXION",
-      skipTeamBtn: "🔄 Passer l'Équipe", swapTeamsBtn: "Changer d'Équipes ({{count}} restants)",
+      skipTeamBtn: "🔄 Passer l'Équipe", swapTeamsBtn: "Passer la paire ({{count}} restants)",
       inputPlaceholder: "Tape le nom du joueur...",
       opponentFoundPreparing: "Adversaire trouvé ! Préparation du match...",
       startingIn: "Ça commence dans : {{count}}", goType: "Tape maintenant !",
@@ -436,7 +440,7 @@ const translations = {
       leaveConfirm: "Es-tu sûr de vouloir quitter le match ? Ton adversaire gagnera automatiquement.",
       skipWaitingOpponent: "En attente de l'adversaire...",
       skipRequested: "✅ L'Adversaire Veut Passer - Accepter",
-      correct: "Correct ! 🎉", wrongRunOver: "Faux ! Run terminé ❌", seriesWon: "Tu as gagné la série ! 🏆", seriesLost: "Tu as perdu la série 😔",
+      correct: "Correct ! +5 secondes 🎉", wrongRunOver: "Faux ! Run terminé ❌", wrongTimePenalty: "Faux ! -{{seconds}} secondes ❌", timeUp: "Temps écoulé !", seriesWon: "Tu as gagné la série ! 🏆", seriesLost: "Tu as perdu la série 😔",
       dataError: "Erreur : les données d'équipes (data/teams.json) ne sont pas encore chargées ou le fichier est introuvable ! Vérifie le serveur/les chemins de fichiers.",
       wrongAnswerAttempts: "Faux ! Il reste {{left}} tentative(s) ❌",
       outOfGuessesMessage: "Plus de tentatives. En attente de ton adversaire...",
@@ -451,8 +455,8 @@ const translations = {
       bubbleOpponentSkipRequest: "Ton adversaire veut passer cette manche"
     },
     gameover: {
-      titleFirstRound: "Tu as trébuché au premier tour 😅", titleDefault: "Run Terminé 🏁",
-      finalScoreLabel: "Ta série :", shareBtn: "📤 Partager ton Run", restartBtn: "Rejouer"
+      titleFirstRound: "Tu as trébuché au premier tour 😅", titleDefault: "Run Terminé 🏁", timeAttackTitle: "Temps Écoulé 🏁",
+      timeAttackKicker: "SCORE FINAL", finalScoreLabel: "Joueurs trouvés :", shareBtn: "📤 Partager ton Run", restartBtn: "Rejouer"
     },
     onlineGameover: {
       titleWon: "Tu as gagné la série ! 🏆",
@@ -465,12 +469,13 @@ const translations = {
       backToMenuBtn: "Retour au menu"
     },
     share: {
-      logo: "🏀 NBA CONNEXION", champion: "SÉRIE", label: "BONNES RÉPONSES D'AFFILÉE",
+      logo: "🏀 NBA CONNEXION", champion: "SÉRIE", label: "BONNES RÉPONSES D'AFFILÉE", timeAttackChampion: "CONTRE-LA-MONTRE", timeAttackLabel: "JOUEURS TROUVÉS",
       actionsLabel: "PARTAGER", downloadBtn: "📥 Télécharger / Partager l'Image", preparing: "Préparation...",
       copyTextBtn: "Copier le Texte", copied: "Copié ! ✅",
       copyFailed: "Impossible de copier, tu peux sélectionner le texte manuellement.",
       copyLink: "Copier le Lien", linkCopied: "Lien copié ! ✅", closeBtn: "Fermer", linkError: "Impossible de créer le lien, réessaie.",
       text: "J'ai {{streak}} bonnes réponses d'affilée sur NBA Connexion ! Peux-tu me battre ? 🏀",
+      timeAttackText: "J'ai trouvé {{score}} joueurs en contre-la-montre sur NBA Connexion ! Peux-tu me battre ? 🏀",
       matchChampion: "RÉSULTAT DU MATCH",
       matchLabel: "SCORE FINAL DE LA SÉRIE",
       matchTextWin: "J'ai gagné la série {{score}} sur NBA Connexion ! 🏆🏀 Peux-tu me battre ?",

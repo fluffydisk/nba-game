@@ -47,6 +47,8 @@ const offlinePlayBtn = document.getElementById("offline-play-btn");
 const roomSeriesLengthSelect = document.getElementById("room-series-length");
 const lobbyPlayerCount = document.getElementById("lobby-player-count");
 const scoreContainer = document.querySelector(".score");
+const timeAttackTimer = document.getElementById("time-attack-timer");
+const timeDisplay = document.getElementById("time-display");
 const gameScreen = document.getElementById("game-screen");
 const onlineSeriesTracker = document.getElementById("online-series-tracker");
 let currentWinTarget = 4;
@@ -78,10 +80,17 @@ function updateSeriesTracker(scores) {
 
 function setHudForMode(mode) {
   const isOnline = mode === "online";
+  const isTimeAttack = mode === "timeAttack";
   gameScreen.classList.toggle("mode-online", isOnline);
-  gameScreen.classList.toggle("mode-offline", !isOnline);
+  gameScreen.classList.toggle("mode-time-attack", isTimeAttack);
+  if (!isTimeAttack) {
+    gameScreen.classList.remove("time-warning", "time-critical");
+  }
   if (onlineSeriesTracker) {
     onlineSeriesTracker.classList.toggle("active", isOnline);
+  }
+  if (timeAttackTimer) {
+    timeAttackTimer.style.display = isTimeAttack ? "" : "none";
   }
 }
 
@@ -156,10 +165,14 @@ matchmakingOverlay.addEventListener("click", (e) => {
   }
 });
 
-let gameMode = "online"; // "online" | "offline"
+let gameMode = "online"; // "online" | "timeAttack"
 let isCurrentHost = false;
-let offlineTeamA = null, offlineTeamB = null;
-let offlineStreak = 0;
+let timeAttackTeamA = null, timeAttackTeamB = null;
+let timeAttackScore = 0;
+let timeAttackTimeLeft = 60;
+let timeAttackTimerId = null;
+let timeAttackSkipsLeft = 2;
+let timeAttackFinished = false;
 
 // Online mod: doğru bilinen oyuncuların geçmişi (oyun bitiş ekranında gösterilecek)
 let onlineGuessHistory = [];
@@ -169,19 +182,34 @@ let onlineMatchResult = null;
 let currentShareTextKey = "share.text";
 let currentShareTextVars = {};
 
-const OFFLINE_SWAP_COUNT = 2;
-let offlineSwapsLeft = OFFLINE_SWAP_COUNT;
+const TIME_ATTACK_START_SECONDS = 60;
+const TIME_ATTACK_TIME_DELTA = 5;
+const TIME_ATTACK_SKIP_COUNT = 2;
 
 const scoreLabel = document.getElementById("score-label");
 const gameoverTitle = document.getElementById("gameover-title");
 const shareRunBtn = document.getElementById("share-run-btn");
 const shareOverlay = document.getElementById("share-overlay");
+const timeAttackFeedbackCard = document.getElementById("time-attack-feedback-card");
+const timeAttackFeedbackIcon = document.getElementById("time-attack-feedback-icon");
+const timeAttackFeedbackTitle = document.getElementById("time-attack-feedback-title");
+const timeAttackFeedbackBody = document.getElementById("time-attack-feedback-body");
+const timeAttackFeedbackDelta = document.getElementById("time-attack-feedback-delta");
+const timeAttackGameoverOverlay = document.getElementById("time-attack-gameover-overlay");
+const timeAttackFinalScoreDisplay = document.getElementById("time-attack-final-score-display");
+const timeAttackShareRunBtn = document.getElementById("time-attack-share-run-btn");
+const timeAttackRestartBtn = document.getElementById("time-attack-restart-btn");
+const timeAttackHomeBtn = document.getElementById("time-attack-home-btn");
 const shareCardScore = document.getElementById("share-card-score");
 const shareCardTaunt = document.getElementById("share-card-taunt");
 const shareCardChampion = document.getElementById("share-card-champion");
 const shareCardLabel = document.getElementById("share-card-label");
 const copyShareTextBtn = document.getElementById("copy-share-text-btn");
 const copyConfirmMsg = document.getElementById("copy-confirm-msg");
+
+// Önceden oluşturulmuş paylaşım görseli
+let preRenderedShareImageBlob = null;
+let preRenderedShareImageUrl = null;
 
 // Online oyun bitiş ekranı referansları
 const onlineGameoverTitle = document.getElementById("online-gameover-title");
@@ -474,19 +502,29 @@ quickPlayBtn.addEventListener("click", () => {
 
 restartBtn.addEventListener("click", () => {
   shareOverlay.classList.remove("active");
+  hideTimeAttackGameoverModal();
 
-  if (gameMode === "offline") {
-    offlineStreak = 0;
-    offlineSwapsLeft = OFFLINE_SWAP_COUNT;
-    document.getElementById("score-display").textContent = offlineStreak;
-    
-    skipTeamBtn.textContent = t("game.swapTeamsBtn", { count: offlineSwapsLeft });
-    startOfflineRound();
-    changeScreen("game-screen");
+  if (gameMode === "timeAttack") {
+    startTimeAttackGame();
   } else {
     changeScreen("start-screen");
   }
 });
+
+if (timeAttackRestartBtn) {
+  timeAttackRestartBtn.addEventListener("click", () => {
+    shareOverlay.classList.remove("active");
+    startTimeAttackGame();
+  });
+}
+
+if (timeAttackHomeBtn) {
+  timeAttackHomeBtn.addEventListener("click", () => {
+    shareOverlay.classList.remove("active");
+    hideTimeAttackGameoverModal();
+    changeScreen("start-screen");
+  });
+}
 
 // Şifre alanını gizle/göster
 roomPrivateCheckbox.addEventListener("change", () => {
@@ -589,12 +627,11 @@ socket.on("publicRoomsList", (roomsList) => {
 // TAKIMI ATLA (OYLAMA)
 // ==========================================
 skipTeamBtn.addEventListener("click", () => {
-  if (gameMode === "offline") {
-    if (offlineSwapsLeft <= 0) return;
-    offlineSwapsLeft--;
-    
-    skipTeamBtn.textContent = t("game.swapTeamsBtn", { count: offlineSwapsLeft });
-    startOfflineRound();
+  if (gameMode === "timeAttack") {
+    if (timeAttackSkipsLeft <= 0 || timeAttackTimeLeft <= 0) return;
+    timeAttackSkipsLeft--;
+    updateTimeAttackSkipButton();
+    startTimeAttackRound();
   } else {
     showSkipBubbleOnce(true);
     socket.emit("voteSkip");
@@ -624,6 +661,13 @@ socket.on("skipVoteRegistered", () => {
 // ==========================================
 homeLogo.addEventListener("click", () => {
   const activeScreen = document.querySelector(".screen.active")?.id;
+
+  if (gameMode === "timeAttack") {
+    stopTimeAttackTimer();
+    gameScreen.classList.remove("time-warning", "time-critical");
+    hideTimeAttackGameoverModal();
+    hideTimeAttackFeedbackCard();
+  }
 
   if (activeScreen === "game-screen" && gameMode === "online") {
     const confirmed = confirm(t("game.leaveConfirm"));
@@ -703,6 +747,7 @@ function showOnlineGameoverScreen(iWon, scores) {
 
   onlineMatchResult = { iWon, myScore, oppScore };
   refreshOnlineGameoverLocalizedTexts();
+  prepareAndPreRenderShareImage("online");
   changeScreen("online-gameover-screen");
 }
 
@@ -711,26 +756,8 @@ onlineRestartBtn.addEventListener("click", () => {
   changeScreen("start-screen");
 });
 
-onlineShareRunBtn.addEventListener("click", async () => {
-  if (!onlineMatchResult) return;
-  const { iWon, myScore, oppScore } = onlineMatchResult;
-  const scoreText = `${myScore} - ${oppScore}`;
-  const champion = t("share.matchChampion");
-  const scoreLabel = t("share.matchLabel");
-  const textKey = iWon ? "share.matchTextWin" : "share.matchTextLose";
-  const taunt = t(textKey, { score: scoreText });
-
-  shareCardChampion.textContent = champion;
-  shareCardLabel.textContent = scoreLabel;
-  shareCardScore.textContent = scoreText;
-  shareCardTaunt.textContent = taunt;
-  copyConfirmMsg.textContent = "";
-  currentShareUrl = null;
-  currentShareTextKey = textKey;
-  currentShareTextVars = { score: scoreText };
-  shareOverlay.classList.add("active");
-
-  currentShareUrl = await createShareLink(scoreText, champion, scoreLabel, taunt);
+onlineShareRunBtn.addEventListener("click", () => {
+  openShareOverlay();
 });
 
 // ==========================================
@@ -812,8 +839,8 @@ function showSuggestions(inputValue) {
       playerInput.value = player.name;
       suggestionsList.classList.remove("active");
       suggestionsList.innerHTML = "";
-      if (gameMode === "offline") {
-        checkOfflineAnswer(player.name);
+      if (gameMode === "timeAttack") {
+        checkTimeAttackAnswer(player.name);
       } else {
         showGuessBubbleOnce(socket.id, player.name);
         socket.emit("submitAnswer", { answer: player.name });
@@ -835,8 +862,8 @@ playerInput.addEventListener("keydown", (event) => {
     if (firstSuggestion) {
       firstSuggestion.click();
     } else if (playerInput.value.trim() !== "") {
-      if (gameMode === "offline") {
-        checkOfflineAnswer(playerInput.value.trim());
+      if (gameMode === "timeAttack") {
+        checkTimeAttackAnswer(playerInput.value.trim());
       } else {
         const submittedName = playerInput.value.trim();
         showGuessBubbleOnce(socket.id, submittedName);
@@ -854,7 +881,7 @@ document.addEventListener("click", (e) => {
 });
 
 // ==========================================
-// OFFLINE MOD (TEK KİŞİLİK)
+// ZAMANA KARŞI MODU (TEK KİŞİLİK)
 // ==========================================
 offlinePlayBtn.addEventListener("click", () => {
   if (!teamsData || teamsData.length < 2) {
@@ -865,57 +892,159 @@ offlinePlayBtn.addEventListener("click", () => {
   socket.emit("cancelFindMatch");
   hideMatchmakingOverlay();
 
-  gameMode = "offline";
-  setHudForMode("offline");
-  offlineStreak = 0;
-  offlineSwapsLeft = OFFLINE_SWAP_COUNT;
-  scoreContainer.style.display = "";
-  scoreLabel.textContent = t("game.streakLabel");
-  document.getElementById("score-display").textContent = offlineStreak;
-  skipTeamBtn.textContent = t("game.swapTeamsBtn", { count: offlineSwapsLeft });
-  startOfflineRound();
-  changeScreen("game-screen");
+  startTimeAttackGame();
 });
 
 // ==========================================
-// OFFLINE MOD (TEK KİŞİLİK) FONKSİYONLARI
+// ZAMANA KARŞI MODU FONKSİYONLARI
 // ==========================================
-function startOfflineRound() {
+function hideTimeAttackFeedbackCard() {
+  if (!timeAttackFeedbackCard) return;
+  timeAttackFeedbackCard.hidden = true;
+  timeAttackFeedbackTitle.textContent = "";
+  timeAttackFeedbackBody.textContent = "";
+  timeAttackFeedbackDelta.textContent = "";
+}
+
+function showTimeAttackWrongCard() {
+  if (!timeAttackFeedbackCard) return;
+  timeAttackFeedbackIcon.textContent = "!";
+  timeAttackFeedbackTitle.textContent = t("game.wrongTimePenaltyTitle");
+  timeAttackFeedbackBody.textContent = t("game.wrongTimePenaltyBody");
+  timeAttackFeedbackDelta.textContent = `-${TIME_ATTACK_TIME_DELTA}s`;
+  timeAttackFeedbackCard.hidden = false;
+}
+
+function showTimeAttackGameoverModal() {
+  if (timeAttackFinalScoreDisplay) {
+    timeAttackFinalScoreDisplay.textContent = timeAttackScore;
+  }
+  if (timeAttackGameoverOverlay) {
+    timeAttackGameoverOverlay.classList.add("active");
+    timeAttackGameoverOverlay.setAttribute("aria-hidden", "false");
+  }
+}
+
+function hideTimeAttackGameoverModal() {
+  if (!timeAttackGameoverOverlay) return;
+  timeAttackGameoverOverlay.classList.remove("active");
+  timeAttackGameoverOverlay.setAttribute("aria-hidden", "true");
+}
+
+function startTimeAttackGame() {
+  stopTimeAttackTimer();
+  gameMode = "timeAttack";
+  setHudForMode("timeAttack");
+  timeAttackScore = 0;
+  timeAttackTimeLeft = TIME_ATTACK_START_SECONDS;
+  timeAttackSkipsLeft = TIME_ATTACK_SKIP_COUNT;
+  timeAttackFinished = false;
+  hideTimeAttackGameoverModal();
+  hideTimeAttackFeedbackCard();
+  scoreContainer.style.display = "";
+  scoreLabel.textContent = t("game.foundLabel");
+  document.getElementById("score-display").textContent = timeAttackScore;
+  updateTimeAttackClock();
+  updateTimeAttackSkipButton();
+  gameFeedbackMessage.textContent = "";
+  gameFeedbackMessage.className = "feedback-message";
+  changeScreen("game-screen");
+  startTimeAttackRound();
+  startTimeAttackTimer();
+}
+
+function startTimeAttackTimer() {
+  stopTimeAttackTimer();
+  timeAttackTimerId = setInterval(() => {
+    adjustTimeAttackTime(-1);
+  }, 1000);
+}
+
+function stopTimeAttackTimer() {
+  if (!timeAttackTimerId) return;
+  clearInterval(timeAttackTimerId);
+  timeAttackTimerId = null;
+}
+
+function updateTimeAttackClock() {
+  if (timeDisplay) timeDisplay.textContent = Math.max(0, timeAttackTimeLeft);
+  gameScreen.classList.toggle("time-warning", gameMode === "timeAttack" && timeAttackTimeLeft <= 15 && timeAttackTimeLeft > 5);
+  gameScreen.classList.toggle("time-critical", gameMode === "timeAttack" && timeAttackTimeLeft <= 5);
+}
+
+function adjustTimeAttackTime(delta) {
+  if (gameMode !== "timeAttack") return;
+  timeAttackTimeLeft = Math.max(0, timeAttackTimeLeft + delta);
+  updateTimeAttackClock();
+  if (timeAttackTimeLeft <= 0) finishTimeAttackGame();
+}
+
+function updateTimeAttackSkipButton() {
+  skipTeamBtn.textContent = t("game.swapTeamsBtn", { count: timeAttackSkipsLeft });
+  skipTeamBtn.disabled = timeAttackSkipsLeft <= 0 || timeAttackTimeLeft <= 0;
+}
+
+function finishTimeAttackGame() {
+  if (timeAttackFinished) return;
+  timeAttackFinished = true;
+  stopTimeAttackTimer();
+  playerInput.disabled = true;
+  playerInput.value = "";
+  suggestionsList.classList.remove("active");
+  gameFeedbackMessage.textContent = t("game.timeUp");
+  gameFeedbackMessage.className = "feedback-message wrong";
+  skipTeamBtn.disabled = true;
+
+  // Paylaşım kartını önceden hazırla ve görseli oluştur
+  prepareAndPreRenderShareImage("timeAttack");
+
+  setTimeout(() => {
+    showTimeAttackGameoverModal();
+  }, 650);
+}
+
+function startTimeAttackRound() {
   if (!teamsData || teamsData.length < 2) return;
+  if (timeAttackTimeLeft <= 0) return;
 
   const shuffled = [...teamsData].sort(() => 0.5 - Math.random());
-  offlineTeamA = shuffled[0];
-  offlineTeamB = shuffled[1];
+  timeAttackTeamA = shuffled[0];
+  timeAttackTeamB = shuffled[1];
 
   playerInput.value = "";
   playerInput.disabled = true;
   gameFeedbackMessage.textContent = "";
+  hideTimeAttackFeedbackCard();
 
-  playTeamRouletteAnimation(offlineTeamA, offlineTeamB, () => {
-    playerInput.disabled = false;
+  playTeamRouletteAnimation(timeAttackTeamA, timeAttackTeamB, () => {
+    if (gameMode === "timeAttack" && timeAttackTimeLeft > 0 && !timeAttackFinished) {
+      playerInput.disabled = false;
+      playerInput.focus();
+    }
   });
 }
 
-function checkOfflineAnswer(name) {
+function checkTimeAttackAnswer(name) {
+  if (gameMode !== "timeAttack" || timeAttackTimeLeft <= 0) return;
+
   const normalizedGuess = normalizeText(name);
   const found = playersData.find((p) => normalizeText(p.name) === normalizedGuess);
-  const isCorrect = found && found.teams.includes(offlineTeamA.abbr) && found.teams.includes(offlineTeamB.abbr);
+  const isCorrect = found && found.teams.includes(timeAttackTeamA.abbr) && found.teams.includes(timeAttackTeamB.abbr);
 
   if (isCorrect) {
-    offlineStreak++;
-    document.getElementById("score-display").textContent = offlineStreak;
+    timeAttackScore++;
+    document.getElementById("score-display").textContent = timeAttackScore;
+    adjustTimeAttackTime(TIME_ATTACK_TIME_DELTA);
     gameFeedbackMessage.textContent = t("game.correct");
     gameFeedbackMessage.className = "feedback-message correct";
-    setTimeout(startOfflineRound, 800);
+    setTimeout(startTimeAttackRound, 650);
   } else {
-    gameFeedbackMessage.textContent = t("game.wrongRunOver");
-    gameFeedbackMessage.className = "feedback-message wrong";
-
-    setTimeout(() => {
-      gameoverTitle.textContent = offlineStreak === 0 ? t("gameover.titleFirstRound") : t("gameover.titleDefault");
-      document.getElementById("final-score-display").textContent = offlineStreak;
-      changeScreen("gameover-screen");
-    }, 800);
+    adjustTimeAttackTime(-TIME_ATTACK_TIME_DELTA);
+    if (timeAttackTimeLeft <= 0) return;
+    gameFeedbackMessage.textContent = "";
+    gameFeedbackMessage.className = "feedback-message";
+    showGuessBubble(t("game.wrongTimePenalty", { seconds: TIME_ATTACK_TIME_DELTA }), "warning");
+    setTimeout(startTimeAttackRound, 650);
   }
 }
 
@@ -954,22 +1083,95 @@ function getShareText() {
   return currentShareUrl ? `${base}\n${currentShareUrl}` : base;
 }
 
-shareRunBtn.addEventListener("click", async () => {
-  const taunt = getRandomTaunt();
-  const champion = t("share.champion");
-  const scoreLabel = t("share.label");
-  shareCardChampion.textContent = champion;
-  shareCardLabel.textContent = scoreLabel;
-  shareCardScore.textContent = offlineStreak;
-  shareCardTaunt.textContent = taunt;
-  copyConfirmMsg.textContent = "";
-  currentShareUrl = null;
-  currentShareTextKey = "share.text";
-  currentShareTextVars = { streak: offlineStreak };
-  shareOverlay.classList.add("active");
-
-  currentShareUrl = await createShareLink(offlineStreak, champion, scoreLabel, taunt);
+shareRunBtn.addEventListener("click", () => {
+  openShareOverlay();
 });
+
+// Zamana Karşı gameover modalındaki paylaş butonu
+// Zamana Karşı gameover modalındaki paylaş Grandma/Grandpa/etc butonu
+if (timeAttackShareRunBtn) {
+  timeAttackShareRunBtn.addEventListener("click", () => {
+    openShareOverlay();
+  });
+}
+
+// Paylaşım kartını hazırlayıp görseli önceden oluştur
+async function prepareAndPreRenderShareImage(type = "timeAttack") {
+  let champion, scoreLbl, scoreVal, taunt, textKey, textVars;
+
+  if (type === "timeAttack") {
+    taunt = getRandomTaunt();
+    champion = t("share.timeAttackChampion");
+    scoreLbl = t("share.timeAttackLabel");
+    scoreVal = timeAttackScore;
+    textKey = "share.timeAttackText";
+    textVars = { score: timeAttackScore };
+  } else {
+    // online
+    if (!onlineMatchResult) return;
+    const { iWon, myScore, oppScore } = onlineMatchResult;
+    scoreVal = `${myScore} - ${oppScore}`;
+    champion = t("share.matchChampion");
+    scoreLbl = t("share.matchLabel");
+    textKey = iWon ? "share.matchTextWin" : "share.matchTextLose";
+    taunt = t(textKey, { score: scoreVal });
+    textVars = { score: scoreVal };
+  }
+
+  shareCardChampion.textContent = champion;
+  shareCardLabel.textContent = scoreLbl;
+  shareCardScore.textContent = scoreVal;
+  shareCardTaunt.textContent = taunt;
+  currentShareTextKey = textKey;
+  currentShareTextVars = textVars;
+
+  // HTML kartını geçici olarak görünür yap (html2canvas için gerekli)
+  shareOverlay.classList.add("active");
+  shareOverlay.style.opacity = "0";
+  shareOverlay.style.pointerEvents = "none";
+  const previewContainer = document.getElementById("share-preview-image");
+  if (previewContainer) previewContainer.style.display = "none";
+  shareCardCapture.style.display = "";
+
+  try {
+    preRenderedShareImageBlob = await generateShareImage();
+    if (preRenderedShareImageUrl) URL.revokeObjectURL(preRenderedShareImageUrl);
+    preRenderedShareImageUrl = URL.createObjectURL(preRenderedShareImageBlob);
+  } catch (err) {
+    console.error("Paylaşım görseli oluşturulamadı:", err);
+    preRenderedShareImageBlob = null;
+    preRenderedShareImageUrl = null;
+  }
+
+  shareOverlay.classList.remove("active");
+  shareOverlay.style.opacity = "";
+  shareOverlay.style.pointerEvents = "";
+
+  // Paylaşım linkini de arka planda oluştur
+  currentShareUrl = null;
+  createShareLink(scoreVal, champion, scoreLbl, taunt).then(url => {
+    currentShareUrl = url;
+  });
+}
+
+// Paylaşım overlay'ini aç (önceden oluşturulmuş görsel varsa göster)
+function openShareOverlay() {
+  copyConfirmMsg.textContent = "";
+
+  // Önceden oluşturulmuş görsel varsa, HTML kartı yerine onu göster
+  const previewContainer = document.getElementById("share-preview-image");
+  if (preRenderedShareImageUrl && previewContainer) {
+    previewContainer.src = preRenderedShareImageUrl;
+    previewContainer.style.display = "block";
+    shareCardCapture.style.display = "none";
+  } else {
+    // Görsel yoksa fallback: HTML kartını göster
+    if (previewContainer) previewContainer.style.display = "none";
+    shareCardCapture.style.display = "";
+  }
+
+  shareOverlay.classList.add("active");
+}
 
 closeShareBtn.addEventListener("click", () => {
   shareOverlay.classList.remove("active");
@@ -1005,7 +1207,7 @@ async function generateShareImage() {
 
 downloadShareImageBtn.addEventListener("click", async () => {
   downloadShareImageBtn.textContent = t("share.preparing");
-  const blob = await generateShareImage();
+  const blob = preRenderedShareImageBlob || await generateShareImage();
   const file = new File([blob], "nba-connect-run.png", { type: "image/png" });
 
   if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1056,7 +1258,8 @@ shareRedditBtn.addEventListener("click", () => {
 // ==========================================
 document.addEventListener("langchange", () => {
   if (document.getElementById("game-screen").classList.contains("active")) {
-    scoreLabel.textContent = t("game.streakLabel");
+    scoreLabel.textContent = gameMode === "timeAttack" ? t("game.foundLabel") : t("game.streakLabel");
+    if (gameMode === "timeAttack") updateTimeAttackSkipButton();
   }
 
   if (document.getElementById("online-gameover-screen").classList.contains("active") && onlineMatchResult) {

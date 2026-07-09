@@ -3,13 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NBA Ortak Oyuncu | Hafıza Oyunu</title>
+  <title>hoopknowledge.com | Basketball Memory Game</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
   <nav class="top-nav">
-    <div class="nav-logo" id="home-logo">🏀 <span data-i18n="nav.title">NBA Bağlantı</span></div>
+    <div class="nav-logo" id="home-logo" aria-label="hoopknowledge.com">
+      <img src="assets/hoopknowledge-logo.webp" alt="hoopknowledge.com" class="nav-logo-img">
+      <span class="nav-logo-fallback">hoopknowledge.com</span>
+    </div>
     <div class="lang-switcher">
       <button id="lang-toggle-btn" class="lang-toggle-btn" type="button">🌐 EN</button>
       <ul id="lang-dropdown" class="lang-dropdown">
@@ -39,9 +42,9 @@
 
       <div class="mode-grid">
         <div class="mode-card">
-          <div class="mode-icon">🧠</div>
-          <h3 class="mode-title" data-i18n="modes.offline.title">Offline</h3>
-          <p class="mode-desc" data-i18n="modes.offline.desc">Kendi hızında oyna, rakip yok.</p>
+          <div class="mode-icon">⏱️</div>
+          <h3 class="mode-title" data-i18n="modes.offline.title">Zamana Karşı</h3>
+          <p class="mode-desc" data-i18n="modes.offline.desc">60 saniyede kaç bağlantı bulabilirsin?</p>
           <button id="offline-play-btn" class="btn btn-primary btn-pill" data-i18n="common.play">OYNA</button>
         </div>
 
@@ -113,6 +116,7 @@
     <section id="game-screen" class="screen">
       <div class="top-bar">
         <div class="score"><span id="score-label" data-i18n="game.scoreLabel">Skor</span>: <span id="score-display">0</span></div>
+        <div class="timer" id="time-attack-timer"><span data-i18n="game.timeLabel">Süre</span>: <span id="time-display">60</span></div>
       </div>
 
       <div id="guess-bubble-track" class="guess-bubble-track"></div>
@@ -144,6 +148,14 @@
       </div>
 
       <div id="game-feedback-message" class="feedback-message"></div>
+      <div id="time-attack-feedback-card" class="time-attack-feedback-card" aria-live="polite" hidden>
+        <div class="time-attack-feedback-icon" id="time-attack-feedback-icon">!</div>
+        <div class="time-attack-feedback-copy">
+          <div class="time-attack-feedback-title" id="time-attack-feedback-title"></div>
+          <div class="time-attack-feedback-body" id="time-attack-feedback-body"></div>
+        </div>
+        <div class="time-attack-feedback-delta" id="time-attack-feedback-delta"></div>
+      </div>
     </section>
 
     <section id="gameover-screen" class="screen">
@@ -173,12 +185,26 @@
     </section>
   </div>
 
+  <div id="time-attack-gameover-overlay" class="modal-overlay time-attack-gameover-overlay" aria-hidden="true">
+    <div class="modal-card time-attack-gameover-card" role="dialog" aria-modal="true" aria-labelledby="time-attack-gameover-title">
+      <p class="time-attack-gameover-kicker" data-i18n="gameover.timeAttackKicker">Final Score</p>
+      <h2 id="time-attack-gameover-title" data-i18n="gameover.timeAttackTitle">Time's Up</h2>
+      <p class="final-score"><span data-i18n="gameover.finalScoreLabel">Players found:</span> <span id="time-attack-final-score-display">0</span></p>
+      <button id="time-attack-share-run-btn" class="btn btn-primary" data-i18n="gameover.shareBtn">Share Your Run</button>
+      <button id="time-attack-restart-btn" class="btn btn-secondary" data-i18n="gameover.restartBtn">Play Again</button>
+      <button id="time-attack-home-btn" class="btn btn-secondary" data-i18n="onlineGameover.backToMenuBtn">Back to Menu</button>
+    </div>
+  </div>
+
   <div id="share-overlay" class="modal-overlay">
     <div class="share-wrapper">
 
+      <!-- Önceden oluşturulmuş paylaşım görseli -->
+      <img id="share-preview-image" class="share-preview-image" alt="Share card" style="display:none; width:100%; border-radius:var(--radius);">
+
       <!-- Bu kart html2canvas ile görsele çevrilecek -->
       <div id="share-card-capture" class="share-card">
-        <div class="share-card-logo" data-i18n="share.logo">🏀 NBA BAĞLANTI</div>
+        <div class="share-card-logo">hoopknowledge.com</div>
         <div class="share-card-champion" id="share-card-champion" data-i18n="share.champion">SERİ</div>
         <div class="share-card-score" id="share-card-score">0</div>
         <div class="share-card-label" id="share-card-label" data-i18n="share.label">ART ARDA DOĞRU BİLDİ</div>
