@@ -1,6 +1,6 @@
 const firebaseConfig = {
   apiKey: "AIzaSyBJjyhTexWBrUQWyBnub5_RwX0wsMRnm0I",
-  authDomain: "nba-project-3f550.firebaseapp.com",
+  authDomain: "www.hoopknowledge.com",
   projectId: "nba-project-3f550",
   storageBucket: "nba-project-3f550.firebasestorage.app",
   messagingSenderId: "405162085483",
