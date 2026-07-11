@@ -1507,13 +1507,15 @@ playerInput.addEventListener("input", (e) => {
 
 playerInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
-    event.preventDefault(); 
-    
+    event.preventDefault();
+
     const firstSuggestion = suggestionsList.querySelector("li");
     if (firstSuggestion) {
       firstSuggestion.click();
     } else if (playerInput.value.trim() !== "") {
-      if (gameMode === "timeAttack") {
+      if (challengeActive) {
+        checkChallengeAnswer(playerInput.value.trim());
+      } else if (gameMode === "timeAttack") {
         checkTimeAttackAnswer(playerInput.value.trim());
       } else {
         const submittedName = playerInput.value.trim();
@@ -1646,12 +1648,30 @@ function finishTimeAttackGame() {
   gameFeedbackMessage.className = "feedback-message wrong";
   skipTeamBtn.disabled = true;
 
+  // Skoru Firestore'a kaydet
+  saveTimeAttackScoreToServer(timeAttackScore);
+
   // Paylaşım kartını önceden hazırla ve görseli oluştur
   prepareAndPreRenderShareImage("timeAttack");
 
   setTimeout(() => {
     showTimeAttackGameoverModal();
   }, 650);
+}
+
+async function saveTimeAttackScoreToServer(score) {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous || score <= 0) return;
+  try {
+    const token = await user.getIdToken();
+    await fetch(`${SERVER_URL}/api/score/timeattack`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, score })
+    });
+  } catch (err) {
+    console.error("TimeAttack score save error:", err);
+  }
 }
 
 function startTimeAttackRound() {
@@ -1941,10 +1961,414 @@ document.querySelectorAll(".bottom-nav-item").forEach((btn) => {
       document.getElementById("quick-play-btn")?.click();
       return;
     }
+
+    if (btn.dataset.nav === "leaderboards") {
+      changeScreen("leaderboard-screen");
+      loadLeaderboard("timeAttack");
+      return;
+    }
+
+    if (btn.dataset.nav === "mystats") {
+      changeScreen("mystats-screen");
+      loadMyStats();
+      return;
+    }
+
+    if (btn.dataset.nav === "challenges") {
+      changeScreen("challenges-screen");
+      loadChallenges("daily");
+      return;
+    }
+
     // Henüz ayrı ekranı olmayan sekmeler mode-grid'e kaydırsın
     document.querySelector(".mode-grid")?.scrollIntoView({ behavior: "smooth" });
   });
 });
+
+// ==========================================
+// LIDERLIK TABLOSU
+// ==========================================
+let currentLeaderboardMode = "timeAttack";
+
+document.querySelectorAll(".leaderboard-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".leaderboard-tab").forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    const mode = tab.getAttribute("data-lb-tab") || "timeAttack";
+    currentLeaderboardMode = mode;
+    loadLeaderboard(mode);
+  });
+});
+
+async function loadLeaderboard(mode) {
+  const container = document.getElementById("leaderboard-content");
+  if (!container) return;
+  container.innerHTML = `<p class="leaderboard-loading">${t("common.loading") || "Loading..."}</p>`;
+
+  try {
+    const res = await fetch(`${SERVER_URL}/api/leaderboard/${mode}?limit=50`);
+    if (!res.ok) throw new Error("fetch_failed");
+    const scores = await res.json();
+
+    if (!scores || scores.length === 0) {
+      container.innerHTML = `<p class="leaderboard-empty">${t("leaderboard.noData")}</p>`;
+      return;
+    }
+
+    const sorted = mode === "timeAttack"
+      ? [...scores].sort((a, b) => (b.score || 0) - (a.score || 0))
+      : [...scores].sort((a, b) => (b.winnerScore || 0) - (a.winnerScore || 0));
+
+    const topScores = sorted.slice(0, 100);
+
+    let html = '<ul class="leaderboard-list">';
+    topScores.forEach((entry, i) => {
+      const rank = i + 1;
+      const rankClass = rank <= 3 ? ` top-${rank}` : "";
+      const username = entry.username || entry.winnerUsername || t("auth.guestNameFallback");
+      const photoURL = entry.photoURL || entry.winnerPhotoURL || "";
+      const displayScore = mode === "timeAttack" ? entry.score : `${entry.winnerScore || 0} - ${entry.loserScore || 0}`;
+
+      html += `<li class="leaderboard-item">
+        <span class="leaderboard-rank${rankClass}">${rank}</span>
+        <span class="leaderboard-player">
+          <span class="leaderboard-avatar${photoURL ? ' has-photo' : ''}"${photoURL ? ` style="background-image:url('${photoURL}')"` : ''}>${photoURL ? '' : getUserInitials(username)}</span>
+          <span class="leaderboard-username">${username}</span>
+        </span>
+        <span class="leaderboard-score">${displayScore}</span>
+      </li>`;
+    });
+    html += '</ul>';
+    container.innerHTML = html;
+  } catch (err) {
+    console.error("Leaderboard yukleme hatasi:", err);
+    container.innerHTML = `<p class="leaderboard-empty">${t("leaderboard.noData")}</p>`;
+  }
+}
+
+// ==========================================
+// ISTATISTIKLERIM
+// ==========================================
+async function loadMyStats() {
+  const container = document.getElementById("mystats-content");
+  if (!container) return;
+  container.innerHTML = `<p class="mystats-loading">${t("common.loading") || "Loading..."}</p>`;
+
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) {
+    container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
+    return;
+  }
+
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch(`${SERVER_URL}/api/stats/${user.uid}`, {
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    if (!res.ok) throw new Error("fetch_failed");
+    const stats = await res.json();
+
+    if (!stats || Object.keys(stats).length === 0) {
+      container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
+      return;
+    }
+
+    const totalGames = (stats.totalTimeAttackGames || 0) + (stats.onlineWins || 0) + (stats.onlineLosses || 0);
+    const totalOnline = (stats.onlineWins || 0) + (stats.onlineLosses || 0);
+    const winRate = totalOnline > 0 ? Math.round((stats.onlineWins || 0) / totalOnline * 100) + "%" : "-";
+
+    container.innerHTML = `
+      <div class="mystats-grid">
+        <div class="mystats-card">
+          <div class="mystats-card-value">${totalGames}</div>
+          <div class="mystats-card-label" data-i18n="mystats.gamesPlayed">${t("mystats.gamesPlayed")}</div>
+        </div>
+        <div class="mystats-card">
+          <div class="mystats-card-value">${stats.bestTimeAttackScore || "-"}</div>
+          <div class="mystats-card-label" data-i18n="mystats.bestScore">${t("mystats.bestScore")}</div>
+        </div>
+        <div class="mystats-card">
+          <div class="mystats-card-value">${stats.onlineWins || 0}</div>
+          <div class="mystats-card-label" data-i18n="mystats.wins">${t("mystats.wins")}</div>
+        </div>
+        <div class="mystats-card">
+          <div class="mystats-card-value">${winRate}</div>
+          <div class="mystats-card-label" data-i18n="mystats.winRate">${t("mystats.winRate")}</div>
+        </div>
+      </div>`;
+
+    applyStaticTranslations();
+  } catch (err) {
+    console.error("Stats yukleme hatasi:", err);
+    container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
+  }
+}
+
+// ==========================================
+// GOREVLER (CHALLENGES)
+// ==========================================
+let currentChallengeType = "daily";
+
+document.querySelectorAll(".challenges-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".challenges-tab").forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    const type = tab.getAttribute("data-challenge-tab") || "daily";
+    currentChallengeType = type;
+    loadChallenges(type);
+  });
+});
+
+// Gunluk ve haftalik challenge pair'leri
+function getChallengePair(type) {
+  if (!teamsData || teamsData.length < 2) return null;
+  const now = new Date();
+  // Gunluk: bugunun tarihini seed olarak kullan
+  const dateSeed = type === "daily"
+    ? `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`
+    : `${now.getFullYear()}-W${Math.ceil(now.getDate() / 7)}`;
+
+  let hash = 0;
+  for (let i = 0; i < dateSeed.length; i++) {
+    hash = ((hash * 31) + dateSeed.charCodeAt(i)) % 100000;
+  }
+
+  const teamAIdx = hash % teamsData.length;
+  const teamBIdx = (hash * 7 + 13) % teamsData.length;
+
+  if (teamAIdx === teamBIdx) {
+    return [teamsData[teamAIdx], teamsData[(teamBIdx + 1) % teamsData.length]];
+  }
+  return [teamsData[teamAIdx], teamsData[teamBIdx]];
+}
+
+// Challenge'da bu ikili icin kac oyuncu bulunabilir?
+function countPlayersForPair(teamA, teamB) {
+  if (!playersData) return 0;
+  return playersData.filter(p =>
+    p.teams.includes(teamA.abbr) && p.teams.includes(teamB.abbr)
+  ).length;
+}
+
+// Challenge icin kac saniye kaldi?
+function getChallengeCountdown(type) {
+  const now = new Date();
+  if (type === "daily") {
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(0, 0, 0, 0);
+    return Math.floor((tomorrow - now) / 1000);
+  } else {
+    // Haftalik: Pazar gunu sonu
+    const endOfWeek = new Date(now);
+    endOfWeek.setDate(endOfWeek.getDate() + (7 - endOfWeek.getDay()));
+    endOfWeek.setHours(23, 59, 59, 999);
+    return Math.floor((endOfWeek - now) / 1000);
+  }
+}
+
+let challengeScore = 0;
+let challengeTimerId = null;
+let challengeTimeLeft = 60;
+let challengeActive = false;
+
+async function loadChallenges(type) {
+  const container = document.getElementById("challenge-content");
+  if (!container) return;
+  container.innerHTML = `<p class="challenge-loading">${t("common.loading") || "Loading..."}</p>`;
+
+  const pair = getChallengePair(type);
+  if (!pair) {
+    container.innerHTML = `<p class="challenge-loading">${t("game.dataError")}</p>`;
+    return;
+  }
+
+  const [teamA, teamB] = pair;
+  const totalPlayers = countPlayersForPair(teamA, teamB);
+  const countdown = getChallengeCountdown(type);
+  const hours = Math.floor(countdown / 3600);
+  const mins = Math.floor((countdown % 3600) / 60);
+
+  // Kullanicinin daha once skor gonderip gondermedigini kontrol et
+  const user = auth.currentUser;
+  let userSubmitted = false;
+  if (user && !user.isAnonymous) {
+    const storageKey = `challenge_${type}_${user.uid}`;
+    userSubmitted = localStorage.getItem(storageKey) === "true";
+  }
+
+  const submitBtnHtml = userSubmitted
+    ? `<div class="challenge-submitted-badge">${t("challenges.alreadySubmitted")}</div>`
+    : `<button class="btn btn-primary challenge-submit-btn" id="challenge-play-btn" data-i18n="challenges.submitScore">${t("challenges.submitScore")}</button>`;
+
+  container.innerHTML = `
+    <div class="challenge-card">
+      <div class="challenge-card-title">${type === "daily" ? t("challenges.daily") : t("challenges.weekly")}</div>
+      <div class="challenge-card-desc" data-i18n="challenges.findPair">${t("challenges.findPair")}</div>
+      <div class="challenge-teams-row">
+        <div class="challenge-team-badge">
+          <img src="${LOGO_BASE_URL}/${teamA.id}/global/L/logo.svg" alt="${teamA.name}">
+          <span>${teamA.name}</span>
+        </div>
+        <div class="challenge-vs">VS</div>
+        <div class="challenge-team-badge">
+          <img src="${LOGO_BASE_URL}/${teamB.id}/global/L/logo.svg" alt="${teamB.name}">
+          <span>${teamB.name}</span>
+        </div>
+      </div>
+      <div class="challenge-countdown">${t("challenges.nextIn")} ${hours}h ${mins}m</div>
+      <div class="challenge-score-display">${totalPlayers} ${t("challenges.findPair").toLowerCase()}</div>
+      ${submitBtnHtml}
+    </div>
+    <div class="challenge-leaderboard-title">${t("challenges.leaderboard")}</div>
+    <p class="challenge-loading">${t("common.loading") || "Loading..."}</p>
+  `;
+
+  // Challenge play butonunu bagla
+  const playBtn = document.getElementById("challenge-play-btn");
+  if (playBtn) {
+    playBtn.addEventListener("click", () => startChallengeGame(type, teamA, teamB));
+  }
+
+  // Challenge liderlik tablosunu yukle
+  loadChallengeLeaderboard(type);
+}
+
+async function loadChallengeLeaderboard(type) {
+  const container = document.getElementById("challenge-content");
+  if (!container) return;
+
+  try {
+    const res = await fetch(`${SERVER_URL}/api/challenges/${type}/leaderboard`);
+    if (!res.ok) throw new Error("fetch_failed");
+    const data = await res.json();
+
+    const lbSection = container.querySelector(".challenge-loading");
+    if (!lbSection) return;
+
+    if (!data || data.length === 0) {
+      lbSection.outerHTML = `<p class="leaderboard-empty">${t("challenges.noData")}</p>`;
+      return;
+    }
+
+    const sorted = [...data].sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 20);
+    let html = '<ul class="leaderboard-list">';
+    sorted.forEach((entry, i) => {
+      html += `<li class="leaderboard-item">
+        <span class="leaderboard-rank">${i + 1}</span>
+        <span class="leaderboard-player">
+          <span class="leaderboard-avatar${entry.photoURL ? ' has-photo' : ''}"${entry.photoURL ? ` style="background-image:url('${entry.photoURL}')"` : ''}>${entry.photoURL ? '' : getUserInitials(entry.username)}</span>
+          <span class="leaderboard-username">${entry.username}</span>
+        </span>
+        <span class="leaderboard-score">${entry.score}</span>
+      </li>`;
+    });
+    html += '</ul>';
+    lbSection.outerHTML = html;
+  } catch (err) {
+    console.error("Challenge leaderboard fetch error:", err);
+  }
+}
+
+let challengeSavedTeams = null;
+
+function startChallengeGame(type, teamA, teamB) {
+  challengeSavedTeams = { type, teamA, teamB };
+  challengeScore = 0;
+  challengeTimeLeft = 60;
+  challengeActive = true;
+
+  gameMode = "timeAttack"; // timeAttack altyapisini kullan
+  setHudForMode("timeAttack");
+  hideTimeAttackGameoverModal();
+  hideTimeAttackFeedbackCard();
+  scoreContainer.style.display = "";
+  scoreLabel.textContent = t("game.foundLabel");
+  document.getElementById("score-display").textContent = "0";
+  updateTimeAttackClock();
+  updateTimeAttackSkipButton();
+  gameFeedbackMessage.textContent = "";
+  gameFeedbackMessage.className = "feedback-message";
+
+  // Challenge'a ozel takimlari ayarla
+  timeAttackTeamA = teamA;
+  timeAttackTeamB = teamB;
+
+  changeScreen("game-screen");
+  playerInput.value = "";
+  playerInput.disabled = false;
+  playerInput.focus();
+
+  challengeTimerId = setInterval(() => {
+    challengeTimeLeft--;
+    if (timeDisplay) timeDisplay.textContent = Math.max(0, challengeTimeLeft);
+    gameScreen.classList.toggle("time-warning", challengeTimeLeft <= 15 && challengeTimeLeft > 5);
+    gameScreen.classList.toggle("time-critical", challengeTimeLeft <= 5);
+    if (challengeTimeLeft <= 0) finishChallengeGame();
+  }, 1000);
+}
+
+function finishChallengeGame() {
+  if (!challengeActive) return;
+  challengeActive = false;
+  clearInterval(challengeTimerId);
+  playerInput.disabled = true;
+  playerInput.value = "";
+  suggestionsList.classList.remove("active");
+  gameFeedbackMessage.textContent = t("game.timeUp");
+  gameFeedbackMessage.className = "feedback-message wrong";
+  skipTeamBtn.disabled = true;
+
+  // Skoru sunucuya gonder
+  submitChallengeScore(challengeSavedTeams?.type, challengeScore);
+  challengeSavedTeams = null;
+
+  setTimeout(() => {
+    changeScreen("challenges-screen");
+    loadChallenges(currentChallengeType);
+  }, 1000);
+}
+
+async function submitChallengeScore(type, score) {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous || score <= 0) return;
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch(`${SERVER_URL}/api/challenges/${type}/submit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, score })
+    });
+    if (res.ok) {
+      localStorage.setItem(`challenge_${type}_${user.uid}`, "true");
+    }
+  } catch (err) {
+    console.error("Challenge submit error:", err);
+  }
+}
+
+// Challenge cevap kontrolu - normal Time Attack cevap kontrolune yonlendir
+function checkChallengeAnswer(name) {
+  if (!challengeActive || challengeTimeLeft <= 0) return;
+  if (!timeAttackTeamA || !timeAttackTeamB) return;
+
+  const normalizedGuess = normalizeText(name);
+  const found = playersData.find((p) => normalizeText(p.name) === normalizedGuess);
+  const isCorrect = found &&
+    found.teams.includes(timeAttackTeamA.abbr) &&
+    found.teams.includes(timeAttackTeamB.abbr);
+
+  if (isCorrect) {
+    challengeScore++;
+    document.getElementById("score-display").textContent = challengeScore;
+    gameFeedbackMessage.textContent = t("game.correct");
+    gameFeedbackMessage.className = "feedback-message correct";
+  } else {
+    gameFeedbackMessage.textContent = "";
+    gameFeedbackMessage.className = "feedback-message";
+    showGuessBubble(t("game.wrongTimePenalty", { seconds: 0 }), "warning");
+  }
+}
 
 // BAŞLANGIÇ TETİKLEMESİ
 loadData();

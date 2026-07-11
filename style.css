@@ -1745,6 +1745,326 @@ body {
 }
 
 
+/* ---------- LIDERLIK TABLOSU ---------- */
+.leaderboard-header {
+  width: 100%;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.leaderboard-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.leaderboard-tabs {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 400px;
+  margin-bottom: 16px;
+}
+
+.leaderboard-tab {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.leaderboard-tab.active {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: rgba(255, 122, 0, 0.12);
+}
+
+.leaderboard-content {
+  width: 100%;
+  max-width: 480px;
+}
+
+.leaderboard-loading,
+.mystats-loading {
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 40px 0;
+}
+
+.leaderboard-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.leaderboard-item {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+}
+
+.leaderboard-rank {
+  font-weight: 800;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.leaderboard-rank.top-1 { color: #ffd700; }
+.leaderboard-rank.top-2 { color: #c0c0c0; }
+.leaderboard-rank.top-3 { color: #cd7f32; }
+
+.leaderboard-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.leaderboard-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 122, 0, 0.12);
+  border: 1px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: var(--accent);
+  flex-shrink: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+.leaderboard-avatar.has-photo {
+  border-color: rgba(255,255,255,0.2);
+}
+
+.leaderboard-username {
+  font-weight: 600;
+  font-size: 0.88rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard-score {
+  font-weight: 800;
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+
+.leaderboard-empty {
+  text-align: center;
+  color: var(--text-secondary);
+  padding: 30px 0;
+  font-size: 0.9rem;
+}
+
+/* ---------- ISTATISTIKLERIM ---------- */
+.mystats-header {
+  width: 100%;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.mystats-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.mystats-content {
+  width: 100%;
+  max-width: 480px;
+}
+
+.mystats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.mystats-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+}
+
+.mystats-card-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.mystats-card-label {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.mystats-empty {
+  text-align: center;
+  color: var(--text-secondary);
+  padding: 30px 0;
+  font-size: 0.9rem;
+}
+
+/* ---------- GOREVLER (CHALLENGES) ---------- */
+.challenges-header {
+  width: 100%;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.challenges-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.challenges-tabs {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 400px;
+  margin-bottom: 16px;
+}
+
+.challenges-tab {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.challenges-tab.active {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: rgba(255, 122, 0, 0.12);
+}
+
+.challenge-content {
+  width: 100%;
+  max-width: 480px;
+}
+
+.challenge-loading {
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 40px 0;
+}
+
+.challenge-card {
+  background: var(--card-bg);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.challenge-card-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.challenge-card-desc {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin-bottom: 12px;
+}
+
+.challenge-teams-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.challenge-team-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.challenge-team-badge img {
+  width: 50px;
+  height: 50px;
+}
+
+.challenge-vs {
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+}
+
+.challenge-countdown {
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  margin-bottom: 12px;
+}
+
+.challenge-score-display {
+  text-align: center;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.challenge-submit-btn {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.challenge-submitted-badge {
+  text-align: center;
+  color: var(--success);
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 8px;
+  border: 1px solid var(--success);
+  border-radius: 10px;
+  margin-top: 8px;
+}
+
+.challenge-leaderboard-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin-bottom: 10px;
+  margin-top: 16px;
+}
+
 /* ---------- ALT MENÜ (MOBİL APP NAVİGASYONU) ---------- */
 .bottom-nav {
   display: none;

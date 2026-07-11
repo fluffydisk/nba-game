@@ -8,6 +8,9 @@ const LANG_STORAGE_KEY = "nba-connect-lang";
 const translations = {
   en: {
     nav: { title: "NBA Connect", games: "Games", leaderboards: "Leaderboards", challenges: "Challenges", mystats: "My Stats" },
+    leaderboard: { title: "Leaderboards", tabTimeAttack: "Time Attack", tabOnline: "1v1 Matches", noData: "No scores yet. Play a game!", rank: "#", player: "Player", score: "Score", date: "Date" },
+    mystats: { title: "My Stats", gamesPlayed: "Games Played", timeAttackGames: "Time Attack Games", onlineGames: "1v1 Matches", totalCorrect: "Total Correct", bestScore: "Best Score (TA)", winRate: "Win Rate", wins: "Wins", losses: "Losses", noData: "Play some games to see your stats!" },
+    challenges: { title: "Challenges", daily: "Daily Challenge", weekly: "Weekly Challenge", findPair: "Find players who played for both teams", yourScore: "Your Score", submitScore: "Submit Score", alreadySubmitted: "Score Submitted!", nextIn: "Next challenge in", leaderboard: "Challenge Leaderboard", noData: "No submissions yet. Play the challenge!" },
     matchmaking: { searching: "Searching for opponent..." },
     connection: { disconnected: "Disconnected. Reconnecting...", error: "Connection error. Retrying...", reconnecting: "Reconnecting..." },
     tutorial: { title: "How to Play", step1Title: "Two teams are shown", step1Desc: "Look at the two NBA teams displayed on the screen.", step2Title: "Name a player", step2Desc: "Type the name of an NBA player who played for BOTH of those teams.", step3Title: "Score points", step3Desc: "Correct answers earn points (and bonus time in Time Attack mode). Wrong guesses cost you!", step4Title: "Challenge others", step4Desc: "Play 1v1 against friends or random opponents, share your scores, and climb the leaderboards!", gotItBtn: "Got it!" },
@@ -20,7 +23,7 @@ const translations = {
       quick: { title: "1v1 Quick Match", desc: "Get matched instantly with a random opponent." },
       lobby: { title: "Join Lobby", desc: "Create a room or join a friend's room." }
     },
-    common: { play: "PLAY", enter: "ENTER" },
+    common: { play: "PLAY", enter: "ENTER", loading: "Loading..." },
     lobby: {
       tabJoin: "Open Lobbies", tabCreate: "Create Room", defaultRoomName: "Room",
       roomFromName: "{{name}}'s Room",
@@ -148,6 +151,9 @@ const translations = {
 
   tr: {
     nav: { title: "NBA Bağlantı", games: "Oyunlar", leaderboards: "Liderlik", challenges: "Görevler", mystats: "İstatistik" },
+    leaderboard: { title: "Liderlik", tabTimeAttack: "Zamana Karşı", tabOnline: "1v1 Maçlar", noData: "Henüz skor yok. Bir oyun oyna!", rank: "#", player: "Oyuncu", score: "Skor", date: "Tarih" },
+    mystats: { title: "İstatistiklerim", gamesPlayed: "Oynanan Oyun", timeAttackGames: "Zamana Karşı", onlineGames: "1v1 Maçlar", totalCorrect: "Toplam Doğru", bestScore: "En İyi Skor (TA)", winRate: "Kazanma Oranı", wins: "Galibiyet", losses: "Mağlubiyet", noData: "İstatistiklerin için birkaç oyun oyna!" },
+    challenges: { title: "Görevler", daily: "Günlük Görev", weekly: "Haftalık Görev", findPair: "İki takımda da oynamış oyuncuları bul", yourScore: "Skorun", submitScore: "Skoru Gönder", alreadySubmitted: "Skor Gönderildi!", nextIn: "Sonraki göreve kalan", leaderboard: "Görev Liderlik Tablosu", noData: "Henüz kayıt yok. Görevi oyna!" },
     matchmaking: { searching: "Rakip aranıyor..." },
     connection: { disconnected: "Bağlantı koptu. Yeniden bağlanılıyor...", error: "Bağlantı hatası. Yeniden deneniyor...", reconnecting: "Yeniden bağlanılıyor..." },
     tutorial: { title: "Nasıl Oynanır", step1Title: "İki takım gösterilir", step1Desc: "Ekrandaki iki NBA takımına bak.", step2Title: "Bir oyuncu söyle", step2Desc: "İKİ takımda da oynamış bir NBA oyuncusunun adını yaz.", step3Title: "Puan kazan", step3Desc: "Doğru cevaplar puan kazandırır (ve Zamana Karşı'nda bonus süre). Yanlış bildiklerin sana kaybettirir!", step4Title: "Meydan oku", step4Desc: "Arkadaşlarına veya rastgele rakiplere karşı 1v1 oyna, skorlarını paylaş ve liderlik tablosuna tırman!", gotItBtn: "Anladım!" },
@@ -160,7 +166,7 @@ const translations = {
       quick: { title: "1v1 Hızlı Oyun", desc: "Rastgele rakiple anında eşleş." },
       lobby: { title: "Lobiye Katıl", desc: "Oda kur veya arkadaşının odasına katıl." }
     },
-    common: { play: "OYNA", enter: "GİR" },
+    common: { play: "OYNA", enter: "GİR", loading: "Yükleniyor..." },
     lobby: {
       tabJoin: "Açık Lobiler", tabCreate: "Oda Kur", defaultRoomName: "Oda",
       roomFromName: "{{name}}'in Odası",

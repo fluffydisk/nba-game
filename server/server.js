@@ -7,9 +7,14 @@ const crypto = require("crypto");
 const sharp = require("sharp"); // npm install sharp
 const { initializeApp, cert } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
+const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
 const firebaseApp = initializeApp({ credential: cert(serviceAccount) });
-const admin = { auth: () => getAuth(firebaseApp) };
+const admin = {
+  auth: () => getAuth(firebaseApp),
+  firestore: () => getFirestore(firebaseApp)
+};
+const db = admin.firestore();
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -154,6 +159,86 @@ function ensureAuthForEvent(socket, eventName) {
     return false;
   }
   return true;
+}
+
+// ==========================================
+// FIRESTORE YAZMA ISLEMLERI
+// ==========================================
+async function saveOnlineMatchResult(winner, loser, winnerScore, loserScore, winTarget) {
+  try {
+    const now = Timestamp.now();
+    const matchData = {
+      winnerId: winner.uid,
+      winnerUsername: winner.username,
+      winnerPhotoURL: winner.photoURL || "",
+      loserId: loser.uid,
+      loserUsername: loser.username,
+      loserPhotoURL: loser.photoURL || "",
+      winnerScore,
+      loserScore,
+      winTarget,
+      createdAt: now
+    };
+    // Top 100 liderlik tablosuna ekle (online galibiyet)
+    await db.collection("leaderboards").doc("online").collection("scores").doc(`${winner.uid}_${Date.now()}`).set(matchData);
+
+    // Kullanici istatistiklerini guncelle
+    const winnerStatsRef = db.collection("userStats").doc(winner.uid);
+    await winnerStatsRef.set({
+      username: winner.username,
+      photoURL: winner.photoURL || "",
+      onlineWins: admin.firestore.FieldValue.increment(1),
+      lastGameAt: now
+    }, { merge: true });
+
+    const loserStatsRef = db.collection("userStats").doc(loser.uid);
+    await loserStatsRef.set({
+      username: loser.username,
+      photoURL: loser.photoURL || "",
+      onlineLosses: admin.firestore.FieldValue.increment(1),
+      lastGameAt: now
+    }, { merge: true });
+
+    console.log(`Firestore: Online match saved - ${winner.username} vs ${loser.username}`);
+  } catch (err) {
+    console.error("Firestore online match save error:", err.message);
+  }
+}
+
+async function saveTimeAttackScore(uid, username, photoURL, score) {
+  try {
+    const now = Timestamp.now();
+    await db.collection("leaderboards").doc("timeAttack").collection("scores").doc(`${uid}_${Date.now()}`).set({
+      userId: uid,
+      username,
+      photoURL: photoURL || "",
+      score,
+      createdAt: now
+    });
+
+    // Kullanici istatistiklerini guncelle
+    const statsRef = db.collection("userStats").doc(uid);
+    await statsRef.set({
+      username,
+      photoURL: photoURL || "",
+      totalTimeAttackGames: admin.firestore.FieldValue.increment(1),
+      bestTimeAttackScore: admin.firestore.FieldValue.increment(0), // placeholder
+      lastGameAt: now
+    }, { merge: true });
+
+    // En yuksek skoru ayri kontrol et
+    const statsDoc = await statsRef.get();
+    if (statsDoc.exists) {
+      const data = statsDoc.data();
+      if (!data.bestTimeAttackScore || score > data.bestTimeAttackScore) {
+        await statsRef.update({ bestTimeAttackScore: score });
+      }
+    }
+
+    console.log(`Firestore: TimeAttack score saved - ${username}: ${score}`);
+  } catch (err) {
+    console.error("Firestore TimeAttack score save error:", err.message);
+  }
 }
 
 function getPublicRoomsList() {
@@ -465,6 +550,17 @@ io.on("connection", (socket) => {
 
       if (room.scores[socket.id] >= room.winTarget) {
         io.to(roomId).emit("seriesOver", guessPayload);
+
+        // Firestore'a sonucu kaydet
+        const winnerPlayer = room.players.find(p => p.socketId === socket.id);
+        const loserPlayer = room.players.find(p => p.socketId !== socket.id);
+        if (winnerPlayer && loserPlayer) {
+          const opponentId = Object.keys(room.scores).find((id) => id !== socket.id);
+          const winnerScore = room.scores[socket.id] || 0;
+          const loserScore = opponentId ? room.scores[opponentId] : 0;
+          saveOnlineMatchResult(winnerPlayer, loserPlayer, winnerScore, loserScore, room.winTarget);
+        }
+
         delete rooms[roomId];
         delete lobbies[roomId];
         broadcastPublicRooms();
@@ -582,12 +678,157 @@ function startCountdown(roomId) {
 }
 
 // ==========================================
+// API ENDPOINT'LERİ
+// ==========================================
+
+// Time Attack skoru kaydet (client tarafindan cagrilir)
+app.post("/api/score/timeattack", express.json(), async (req, res) => {
+  const { token, score } = req.body || {};
+  if (!token || score === undefined || score === null) {
+    return res.status(400).json({ error: "missing_token_or_score" });
+  }
+  try {
+    const decoded = await admin.auth().verifyIdToken(token);
+    const userRecord = await admin.auth().getUser(decoded.uid);
+    const username = String(userRecord.displayName || decoded.email?.split("@")[0] || "Guest").trim();
+    const photoURL = String(userRecord.photoURL || "").trim();
+    await saveTimeAttackScore(decoded.uid, username, photoURL, score);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Firestore TimeAttack save error:", err);
+    res.status(401).json({ error: "auth_failed" });
+  }
+});
+
+// Liderlik tablosu oku
+app.get("/api/leaderboard/:mode/:limit?", async (req, res) => {
+  const mode = req.params.mode;
+  const limit = Math.min(parseInt(req.params.limit) || 50, 100);
+  const allowedModes = ["timeAttack", "online"];
+
+  if (!allowedModes.includes(mode)) {
+    return res.status(400).json({ error: "invalid_mode" });
+  }
+
+  try {
+    const snapshot = await db.collection("leaderboards")
+      .doc(mode)
+      .collection("scores")
+      .orderBy("createdAt", "desc")
+      .limit(limit)
+      .get();
+
+    const scores = [];
+    snapshot.forEach(doc => {
+      scores.push({ id: doc.id, ...doc.data() });
+    });
+    res.json(scores);
+  } catch (err) {
+    console.error("Leaderboard fetch error:", err);
+    res.status(500).json({ error: "fetch_failed" });
+  }
+});
+
+// Kullanici istatistiklerini oku
+app.get("/api/stats/:uid", async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.replace("Bearer ", "");
+    if (!token) return res.status(401).json({ error: "no_token" });
+    const decoded = await admin.auth().verifyIdToken(token);
+    if (decoded.uid !== req.params.uid) return res.status(403).json({ error: "forbidden" });
+    const doc = await db.collection("userStats").doc(req.params.uid).get();
+    if (!doc.exists) return res.json({});
+    res.json({ id: doc.id, ...doc.data() });
+  } catch (err) {
+    console.error("Stats fetch error:", err);
+    res.status(500).json({ error: "fetch_failed" });
+  }
+});
+
+// ==========================================
 // PAYLAŞIM ENDPOINT'LERİ
 // ==========================================
 
 // Not: Deploy ederken bu iki ortam değişkenini ayarla:
 // PUBLIC_URL   -> sunucunun kendi adresi (ör: https://nba-baglanti.onrender.com)
 // FRONTEND_URL -> oyunun oynandığı GitHub Pages adresi (ör: https://kullanici.github.io/nba-baglanti)
+
+// ==========================================
+// CHALLENGE ENDPOINT'LERI
+// ==========================================
+
+// Challenge skoru gonder
+app.post("/api/challenges/:type/submit", express.json(), async (req, res) => {
+  const { type } = req.params;
+  const { token, score } = req.body || {};
+
+  if (!["daily", "weekly"].includes(type)) {
+    return res.status(400).json({ error: "invalid_type" });
+  }
+  if (!token || score === undefined || score === null) {
+    return res.status(400).json({ error: "missing_token_or_score" });
+  }
+
+  try {
+    const decoded = await admin.auth().verifyIdToken(token);
+    const userRecord = await admin.auth().getUser(decoded.uid);
+    const username = String(userRecord.displayName || decoded.email?.split("@")[0] || "Guest").trim();
+    const photoURL = String(userRecord.photoURL || "").trim();
+
+    // Challenge ID: daily -> YYYY-MM-DD, weekly -> YYYY-WW
+    const now = new Date();
+    const challengeId = type === "daily"
+      ? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+      : `${now.getFullYear()}-W${Math.ceil(now.getDate() / 7)}`;
+
+    await db.collection("challenges").doc(challengeId).collection("submissions").doc(decoded.uid).set({
+      userId: decoded.uid,
+      username,
+      photoURL,
+      score,
+      submittedAt: Timestamp.now()
+    });
+
+    console.log(`Firestore: Challenge ${type} score saved - ${username}: ${score}`);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Challenge submit error:", err);
+    res.status(401).json({ error: "auth_failed" });
+  }
+});
+
+// Challenge liderlik tablosu
+app.get("/api/challenges/:type/leaderboard", async (req, res) => {
+  const { type } = req.params;
+  if (!["daily", "weekly"].includes(type)) {
+    return res.status(400).json({ error: "invalid_type" });
+  }
+
+  try {
+    const now = new Date();
+    const challengeId = type === "daily"
+      ? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+      : `${now.getFullYear()}-W${Math.ceil(now.getDate() / 7)}`;
+
+    const snapshot = await db.collection("challenges")
+      .doc(challengeId)
+      .collection("submissions")
+      .orderBy("score", "desc")
+      .limit(50)
+      .get();
+
+    const scores = [];
+    snapshot.forEach(doc => {
+      scores.push({ id: doc.id, ...doc.data() });
+    });
+    res.json(scores);
+  } catch (err) {
+    console.error("Challenge leaderboard fetch error:", err);
+    res.status(500).json({ error: "fetch_failed" });
+  }
+});
+
 app.post("/api/share", (req, res) => {
   const { scoreValue, champion, scoreLabel, taunt } = req.body || {};
   if (scoreValue === undefined || scoreValue === null || String(scoreValue).trim() === "") {
