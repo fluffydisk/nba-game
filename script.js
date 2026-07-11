@@ -1287,7 +1287,7 @@ socket.on("skipVoteRegistered", () => {
 // ==========================================
 // LOGO (HOME / MAÇI TERK ET) TIKLAMA MANTIĞI
 // ==========================================
-homeLogo.addEventListener("click", () => {
+homeLogo.addEventListener("click", async () => {
   const activeScreen = document.querySelector(".screen.active")?.id;
 
   if (gameMode === "timeAttack") {
