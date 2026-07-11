@@ -245,9 +245,37 @@ body {
 
 .opponent-name-label {
   min-height: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--text-secondary);
   font-size: 0.86rem;
   font-weight: 600;
+}
+
+.opponent-inline-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--card-border);
+  background: rgba(255, 122, 0, 0.14);
+  color: var(--accent);
+  font-size: 0.67rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-size: cover;
+  background-position: center;
+  flex-shrink: 0;
+}
+
+.opponent-inline-avatar.has-photo {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.opponent-inline-text {
+  color: var(--text-secondary);
 }
 
 /* ---------- INPUT & AUTOCOMPLETE ---------- */
@@ -449,45 +477,215 @@ body {
 .account-pill-btn {
   border: 1px solid var(--card-border);
   background: rgba(20, 27, 46, 0.85);
-  color: var(--text-primary);
   border-radius: 999px;
-  padding: 8px 14px;
-  font-size: 0.8rem;
-  font-weight: 700;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.account-pill-btn:hover {
+  border-color: var(--accent);
+}
+
+.hamburger-line {
+  display: block;
+  width: 18px;
+  height: 2px;
+  background: var(--text-primary);
+  border-radius: 2px;
 }
 
 .account-dropdown {
-  display: none;
-  position: absolute;
-  top: calc(100% + 8px);
+  position: fixed;
+  top: 0;
   right: 0;
-  width: 260px;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 12px;
-  padding: 12px;
-  z-index: 120;
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
-  gap: 10px;
+  height: 100%;
+  width: min(380px, 94vw);
+  background: linear-gradient(180deg, #061127 0%, #020c1d 100%);
+  border-left: 1px solid var(--card-border);
+  padding: 16px 0 20px;
+  z-index: 220;
+  box-shadow: -14px 0 30px rgba(0, 0, 0, 0.35);
+  display: flex;
   flex-direction: column;
+  gap: 0;
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+  overflow-y: auto;
 }
 
 .account-dropdown.active {
+  transform: translateX(0);
+}
+
+.account-panel-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 5, 8, 0.55);
+  z-index: 210;
+}
+
+.account-panel-backdrop.active {
+  display: block;
+}
+
+.account-panel-header {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 16px 16px;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.account-panel-title {
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+
+.account-panel-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.account-panel-btn {
+  width: calc(100% - 32px);
+  margin: 0 16px;
+  border-radius: 999px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
 }
 
 .account-row {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  align-items: center;
+  gap: 12px;
   text-align: left;
+  margin: 16px;
+  padding: 14px;
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  background: rgba(12, 28, 56, 0.55);
+}
+
+.account-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: rgba(255, 122, 0, 0.12);
+  background-size: cover;
+  background-position: center;
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.account-avatar.has-photo {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.account-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#account-display-name {
+  color: var(--text-primary);
+  font-size: 0.98rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .account-label {
   color: var(--text-secondary);
+  font-size: 0.76rem;
+}
+
+.account-panel-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 16px 12px;
+  flex: 1;
+}
+
+.account-link-btn {
+  text-align: left;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 11px 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-link-btn:hover {
+  border-color: var(--card-border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.account-signout-btn {
+  margin-top: auto;
+  margin-bottom: 10px;
+}
+
+.account-signin-btn {
+  margin-top: auto;
+  margin-bottom: 10px;
+}
+
+.account-get-app-btn {
+  width: calc(100% - 32px);
+  margin: 0 16px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  padding: 11px 14px;
+  font-weight: 800;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.account-social-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.account-social-btn {
+  border: 1px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  border-radius: 10px;
+  padding: 6px 8px;
   font-size: 0.72rem;
+  font-weight: 700;
+  min-width: 34px;
 }
 
 .nav-logo {
@@ -774,12 +972,58 @@ body {
 }
 
 .auth-modal-card {
-  width: min(420px, calc(100vw - 28px));
-  padding: 18px;
+  width: min(400px, calc(100vw - 28px));
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   text-align: left;
+  border-radius: 16px;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  margin: 2px 0;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--card-border);
+}
+
+.google-signin-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #ffffff;
+  color: #1f1f1f;
+  border: 1px solid #dadce0;
+  border-radius: var(--radius);
+  padding: 10px 20px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.google-signin-btn:hover {
+  background: #f7f7f7;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.google-signin-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 .auth-modal-header {
@@ -1394,4 +1638,11 @@ body {
     margin-top: -26px;
     box-shadow: 0 6px 18px rgba(255, 122, 0, 0.45), 0 0 0 4px var(--bg-color);
   }
+}
+
+.lobby-owner-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }

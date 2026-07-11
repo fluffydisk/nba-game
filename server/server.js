@@ -11,7 +11,9 @@ admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: "*" }
+  cors: { origin: "*" },
+  pingInterval: 10000,
+  pingTimeout: 8000
 });
 
 app.use(express.json());
@@ -114,11 +116,28 @@ function generateRoomCode() {
   return code;
 }
 
+function buildPublicUserId(uid) {
+  const source = String(uid || "");
+  if (!source) return "00000000";
+  let hash = 0;
+  for (let i = 0; i < source.length; i++) {
+    hash = ((hash * 31) + source.charCodeAt(i)) % 100000000;
+  }
+  return String(hash).padStart(8, "0");
+}
+
+function isGuestStyleName(name) {
+  const normalized = String(name || "").trim().toLowerCase();
+  return normalized === "guest" || normalized === "misafir" || /^guest\d{2,}$/.test(normalized) || /^misafir\d{2,}$/.test(normalized);
+}
+
 function buildPlayerRef(socket) {
   return {
     socketId: socket.id,
     uid: socket.data.user.uid,
+    userId: socket.data.user.userId,
     username: socket.data.user.username,
+    photoURL: socket.data.user.photoURL || "",
     isGuest: socket.data.user.isGuest
   };
 }
@@ -142,6 +161,7 @@ function getPublicRoomsList() {
       id: room.id,
       name: room.name,
       ownerUsername: room.ownerUsername,
+      ownerPhotoURL: room.ownerPhotoURL,
       playerCount: room.players.length,
       maxPlayers: room.maxPlayers
     }));
@@ -156,15 +176,22 @@ function destroyLobby(lobbyId) {
   broadcastPublicRooms();
 }
 
+function refreshPlayerRef(player) {
+  const liveSocket = io.sockets.sockets.get(player.socketId);
+  return liveSocket ? buildPlayerRef(liveSocket) : player;
+}
+
 function launchMatchFromLobby(lobbyId) {
   const lobby = lobbies[lobbyId];
   lobby.status = "playing";
 
+  const freshPlayers = lobby.players.map(refreshPlayerRef);
+
   const initialScores = {};
-  lobby.players.forEach((player) => { initialScores[player.socketId] = 0; });
+  freshPlayers.forEach((player) => { initialScores[player.socketId] = 0; });
 
   rooms[lobbyId] = {
-    players: lobby.players.map((player) => ({ ...player })),
+    players: freshPlayers,
     roundLocked: false,
     scores: initialScores,
     skipVotes: new Set(),
@@ -201,17 +228,41 @@ setInterval(() => {
 io.use(async (socket, next) => {
   const token = socket.handshake.auth?.token;
   if (!token) {
-    socket.data.user = { uid: null, username: "Guest", isGuest: true };
+    socket.data.user = { uid: null, userId: "00000000", username: `Guest${Math.floor(1000 + Math.random() * 9000)}`, photoURL: "", isGuest: true };
+    console.log("AUTH RESOLVED (no-token branch):", socket.data.user);
     return next();
   }
   try {
     const decoded = await admin.auth().verifyIdToken(token);
     const userRecord = await admin.auth().getUser(decoded.uid);
+    const claimName = String(decoded.name || "").trim();
+    const claimEmailName = String(decoded.email || "").split("@")[0].trim();
+    const recordName = String(userRecord.displayName || "").trim();
+    const providerRecord = (userRecord.providerData || []).find((p) => String(p?.displayName || "").trim());
+    const providerName = String(providerRecord?.displayName || "").trim();
+    const username = (!isGuestStyleName(recordName) && recordName)
+      || (!isGuestStyleName(providerName) && providerName)
+      || claimName
+      || claimEmailName
+      || `Guest${decoded.uid.slice(0, 4)}`;
+    const signInProvider = decoded.firebase && decoded.firebase.sign_in_provider;
+    const providerPhotoURL = String(providerRecord?.photoURL || "").trim();
+    const photoURL = String(userRecord.photoURL || decoded.picture || providerPhotoURL || "").trim();
     socket.data.user = {
       uid: decoded.uid,
-      username: userRecord.displayName || `Guest${decoded.uid.slice(0, 4)}`,
-      isGuest: userRecord.providerData.length === 0
+      userId: buildPublicUserId(decoded.uid),
+      username,
+      photoURL,
+      isGuest: signInProvider === "anonymous"
     };
+    console.log("AUTH RESOLVED (token branch):", {
+      recordName,
+      providerName,
+      claimName,
+      claimEmailName,
+      signInProvider,
+      finalUser: socket.data.user
+    });
     next();
   } catch (err) {
     console.error("Token doğrulama hatası:", err.message);
@@ -281,6 +332,7 @@ io.on("connection", (socket) => {
       id: roomCode,
       name: (name || "").trim(),
       ownerUsername: socket.data.user.username,
+      ownerPhotoURL: socket.data.user.photoURL || "",
       password: isPrivate ? (password || "").trim() : null,
       isPrivate: !!isPrivate,
       hostId: socket.id,
@@ -297,7 +349,8 @@ io.on("connection", (socket) => {
     socket.emit("roomCreated", {
       roomId: roomCode,
       name: lobbies[roomCode].name,
-      ownerUsername: lobbies[roomCode].ownerUsername
+      ownerUsername: lobbies[roomCode].ownerUsername,
+      ownerPhotoURL: lobbies[roomCode].ownerPhotoURL
     });
     socket.emit("lobbyPlayersUpdate", { count: 1, maxPlayers });
     if (!isPrivate) broadcastPublicRooms();
@@ -359,7 +412,7 @@ io.on("connection", (socket) => {
     socket.join(lobby.id);
     socket.roomId = lobby.id;
 
-    socket.emit("joinedRoom", { roomId: lobby.id, name: lobby.name, ownerUsername: lobby.ownerUsername });
+    socket.emit("joinedRoom", { roomId: lobby.id, name: lobby.name, ownerUsername: lobby.ownerUsername, ownerPhotoURL: lobby.ownerPhotoURL });
     io.to(lobby.id).emit("lobbyPlayersUpdate", { count: lobby.players.length, maxPlayers: lobby.maxPlayers });
     broadcastPublicRooms();
   });

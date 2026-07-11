@@ -99,6 +99,7 @@ const translations = {
     },
     auth: {
       modalTitle: "Account",
+      panelTitle: "Account",
       signedInAs: "Signed in as",
       manageAccountBtn: "Sign In / Sign Up",
       signOutBtn: "Sign Out",
@@ -111,6 +112,7 @@ const translations = {
       passwordPlaceholder: "Password",
       usernamePlaceholder: "Username",
       guestNameFallback: "Guest",
+      userId: "User ID: #{{id}}",
       success: {
         signedIn: "Signed in successfully.",
         signedUp: "Account created successfully."
@@ -126,6 +128,12 @@ const translations = {
         userNotFound: "No user found with this email.",
         popupClosed: "Google sign-in popup was closed."
       }
+    },
+    accountMenu: {
+      howToPlay: "How to Play",
+      myStats: "My Stats",
+      contactUs: "Contact Us",
+      getTheApp: "Get the App"
     },
     errors: {
       ROOM_NOT_FOUND: "Room not found. Check the code.",
@@ -229,6 +237,7 @@ const translations = {
     },
     auth: {
       modalTitle: "Hesap",
+      panelTitle: "Hesap",
       signedInAs: "Oturum",
       manageAccountBtn: "Giriş Yap / Kayıt Ol",
       signOutBtn: "Çıkış Yap",
@@ -241,6 +250,7 @@ const translations = {
       passwordPlaceholder: "Şifre",
       usernamePlaceholder: "Kullanıcı adı",
       guestNameFallback: "Misafir",
+      userId: "User ID: #{{id}}",
       success: {
         signedIn: "Giriş başarılı.",
         signedUp: "Hesap başarıyla oluşturuldu."
@@ -256,6 +266,12 @@ const translations = {
         userNotFound: "Bu e-posta ile kullanıcı bulunamadı.",
         popupClosed: "Google giriş penceresi kapatıldı."
       }
+    },
+    accountMenu: {
+      howToPlay: "Nasıl Oynanır",
+      myStats: "İstatistiklerim",
+      contactUs: "Bize Ulaşın",
+      getTheApp: "Uygulamayı Al"
     },
     errors: {
       ROOM_NOT_FOUND: "Oda bulunamadı. Kodu kontrol et.",
@@ -359,6 +375,7 @@ const translations = {
     },
     auth: {
       modalTitle: "Konto",
+      panelTitle: "Konto",
       signedInAs: "Angemeldet als",
       manageAccountBtn: "Anmelden / Registrieren",
       signOutBtn: "Abmelden",
@@ -371,6 +388,7 @@ const translations = {
       passwordPlaceholder: "Passwort",
       usernamePlaceholder: "Benutzername",
       guestNameFallback: "Gast",
+      userId: "User ID: #{{id}}",
       success: {
         signedIn: "Erfolgreich angemeldet.",
         signedUp: "Konto erfolgreich erstellt."
@@ -386,6 +404,12 @@ const translations = {
         userNotFound: "Kein Benutzer mit dieser E-Mail gefunden.",
         popupClosed: "Google-Anmeldefenster wurde geschlossen."
       }
+    },
+    accountMenu: {
+      howToPlay: "So wird gespielt",
+      myStats: "Meine Statistiken",
+      contactUs: "Kontakt",
+      getTheApp: "App holen"
     },
     errors: {
       ROOM_NOT_FOUND: "Raum nicht gefunden. Code überprüfen.",
@@ -489,6 +513,7 @@ const translations = {
     },
     auth: {
       modalTitle: "Cuenta",
+      panelTitle: "Cuenta",
       signedInAs: "Sesión como",
       manageAccountBtn: "Iniciar sesión / Registrarse",
       signOutBtn: "Cerrar sesión",
@@ -501,6 +526,7 @@ const translations = {
       passwordPlaceholder: "Contraseña",
       usernamePlaceholder: "Nombre de usuario",
       guestNameFallback: "Invitado",
+      userId: "User ID: #{{id}}",
       success: {
         signedIn: "Inicio de sesión exitoso.",
         signedUp: "Cuenta creada con éxito."
@@ -516,6 +542,12 @@ const translations = {
         userNotFound: "No existe una cuenta con este correo.",
         popupClosed: "Se cerró la ventana de Google."
       }
+    },
+    accountMenu: {
+      howToPlay: "Cómo jugar",
+      myStats: "Mis estadísticas",
+      contactUs: "Contáctanos",
+      getTheApp: "Consigue la app"
     },
     errors: {
       ROOM_NOT_FOUND: "Sala no encontrada. Revisa el código.",
@@ -619,6 +651,7 @@ const translations = {
     },
     auth: {
       modalTitle: "Compte",
+      panelTitle: "Compte",
       signedInAs: "Connecté en tant que",
       manageAccountBtn: "Connexion / Inscription",
       signOutBtn: "Se déconnecter",
@@ -631,6 +664,7 @@ const translations = {
       passwordPlaceholder: "Mot de passe",
       usernamePlaceholder: "Nom d'utilisateur",
       guestNameFallback: "Invité",
+      userId: "User ID: #{{id}}",
       success: {
         signedIn: "Connexion réussie.",
         signedUp: "Compte créé avec succès."
@@ -646,6 +680,12 @@ const translations = {
         userNotFound: "Aucun utilisateur trouvé avec cet e-mail.",
         popupClosed: "La fenêtre Google a été fermée."
       }
+    },
+    accountMenu: {
+      howToPlay: "Comment jouer",
+      myStats: "Mes stats",
+      contactUs: "Nous contacter",
+      getTheApp: "Télécharger l'app"
     },
     errors: {
       ROOM_NOT_FOUND: "Salle introuvable. Vérifie le code.",

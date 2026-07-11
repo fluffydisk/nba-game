@@ -40,8 +40,13 @@ const opponentNameLabel = document.getElementById("opponent-name-label");
 const accountPillBtn = document.getElementById("account-pill-btn");
 const accountDropdown = document.getElementById("account-dropdown");
 const accountDisplayName = document.getElementById("account-display-name");
+const accountUserId = document.getElementById("account-user-id");
+const accountAvatar = document.getElementById("account-avatar");
 const openAuthModalBtn = document.getElementById("open-auth-modal-btn");
 const signOutBtn = document.getElementById("sign-out-btn");
+const accountHowToPlayBtn = document.getElementById("account-how-to-play-btn");
+const accountMyStatsBtn = document.getElementById("account-my-stats-btn");
+const accountContactBtn = document.getElementById("account-contact-btn");
 const authModalOverlay = document.getElementById("auth-modal-overlay");
 const closeAuthModalBtn = document.getElementById("close-auth-modal-btn");
 const authTabSignin = document.getElementById("auth-tab-signin");
@@ -92,6 +97,30 @@ function renderSeriesTracker(myWins, oppWins, winTarget) {
     `</div>`;
 }
 
+function renderOpponentLabel() {
+  if (!opponentNameLabel) return;
+  const rawName = getSafeUsername(currentOpponentName);
+  if (!rawName) {
+    opponentNameLabel.textContent = "";
+    return;
+  }
+  const name = rawName;
+  opponentNameLabel.textContent = "";
+  const avatar = document.createElement("span");
+  avatar.className = "opponent-inline-avatar";
+  if (currentOpponentPhotoUrl) {
+    avatar.classList.add("has-photo");
+    avatar.style.backgroundImage = `url("${currentOpponentPhotoUrl}")`;
+  } else {
+    avatar.textContent = getUserInitials(name);
+  }
+  const text = document.createElement("span");
+  text.className = "opponent-inline-text";
+  text.textContent = t("game.opponentLabel", { name });
+  opponentNameLabel.appendChild(avatar);
+  opponentNameLabel.appendChild(text);
+}
+
 function updateSeriesTracker(scores) {
   const myScore = scores[socket.id] || 0;
   const opponentId = Object.keys(scores).find((id) => id !== socket.id);
@@ -115,7 +144,8 @@ function setHudForMode(mode) {
   }
   if (!isOnline && opponentNameLabel) {
     currentOpponentName = "";
-    opponentNameLabel.textContent = "";
+    currentOpponentPhotoUrl = "";
+    renderOpponentLabel();
   }
 }
 
@@ -150,23 +180,95 @@ function getSafeUsername(name, fallback = "") {
   return trimmed || fallback;
 }
 
+function getStablePublicUserId(uid) {
+  const source = String(uid || "");
+  if (!source) return "00000000";
+  let hash = 0;
+  for (let i = 0; i < source.length; i++) {
+    hash = ((hash * 31) + source.charCodeAt(i)) % 100000000;
+  }
+  return String(hash).padStart(8, "0");
+}
+
+function getUserInitials(displayName) {
+  const ascii = String(displayName || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    .trim();
+  const parts = ascii.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  const compact = ascii.replace(/\s+/g, "");
+  return (compact.slice(0, 2) || "GU").toUpperCase();
+}
+
+function isGuestStyleName(name) {
+  const normalized = String(name || "").trim().toLowerCase();
+  return normalized === "guest" || normalized === "misafir" || /^guest\d{2,}$/.test(normalized) || /^misafir\d{2,}$/.test(normalized);
+}
+
+function getProviderDisplayName(user) {
+  if (!user?.providerData?.length) return "";
+  for (const provider of user.providerData) {
+    const candidate = getSafeUsername(provider?.displayName);
+    if (candidate && !isGuestStyleName(candidate)) return candidate;
+  }
+  return "";
+}
+
+function getProviderPhotoUrl(user) {
+  if (!user?.providerData?.length) return "";
+  for (const provider of user.providerData) {
+    const candidate = String(provider?.photoURL || "").trim();
+    if (candidate) return candidate;
+  }
+  return "";
+}
+
 function currentUsernameForFallback(user) {
-  if (!user) return "Guest";
+  if (!user) return t("auth.guestNameFallback");
   const fromProfile = getSafeUsername(user.displayName);
-  if (fromProfile) return fromProfile;
-  return `Guest${String(user.uid || "").slice(0, 4) || "0000"}`;
+  if (fromProfile && (user.isAnonymous || !isGuestStyleName(fromProfile))) return fromProfile;
+  const fromProviderProfile = getProviderDisplayName(user);
+  if (fromProviderProfile) return fromProviderProfile;
+  const fromEmail = getSafeUsername(String(user.email || "").split("@")[0]);
+  if (fromEmail) return fromEmail;
+  const guestBase = t("auth.guestNameFallback");
+  const guestSuffix = getStablePublicUserId(user.uid).slice(-4);
+  return `${guestBase}${guestSuffix}`;
+}
+
+function refreshAccountAvatar(user, displayName) {
+  if (!accountAvatar) return;
+  const photoUrl = String(user?.photoURL || "").trim() || getProviderPhotoUrl(user);
+  if (photoUrl) {
+    accountAvatar.textContent = "";
+    accountAvatar.style.backgroundImage = `url("${photoUrl}")`;
+    accountAvatar.classList.add("has-photo");
+    return;
+  }
+  accountAvatar.style.backgroundImage = "";
+  accountAvatar.classList.remove("has-photo");
+  accountAvatar.textContent = getUserInitials(displayName);
 }
 
 function refreshAccountUi(user) {
   const displayName = currentUsernameForFallback(user);
-  if (accountPillBtn) {
-    accountPillBtn.textContent = displayName;
-  }
   if (accountDisplayName) {
     accountDisplayName.textContent = displayName;
   }
+  if (accountUserId) {
+    accountUserId.textContent = t("auth.userId", { id: getStablePublicUserId(user?.uid) });
+  }
+  refreshAccountAvatar(user, displayName);
+  const isSignedIn = !!(user && !user.isAnonymous);
+  if (openAuthModalBtn) {
+    openAuthModalBtn.style.display = isSignedIn ? "none" : "block";
+  }
   if (signOutBtn) {
-    signOutBtn.style.display = user && !user.isAnonymous ? "block" : "none";
+    signOutBtn.style.display = isSignedIn ? "block" : "none";
   }
 }
 
@@ -267,20 +369,58 @@ matchmakingOverlay.addEventListener("click", (e) => {
   }
 });
 
+const accountPanelBackdrop = document.getElementById("account-panel-backdrop");
+const closeAccountPanelBtn = document.getElementById("close-account-panel-btn");
+
+function openAccountPanel() {
+  accountDropdown.classList.add("active");
+  if (accountPanelBackdrop) accountPanelBackdrop.classList.add("active");
+}
+
+function closeAccountPanel() {
+  accountDropdown.classList.remove("active");
+  if (accountPanelBackdrop) accountPanelBackdrop.classList.remove("active");
+}
+
 if (accountPillBtn && accountDropdown) {
   accountPillBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    accountDropdown.classList.toggle("active");
+    accountDropdown.classList.contains("active") ? closeAccountPanel() : openAccountPanel();
   });
-  document.addEventListener("click", (e) => {
-    if (!accountDropdown.contains(e.target) && e.target !== accountPillBtn) {
-      accountDropdown.classList.remove("active");
-    }
-  });
+}
+if (closeAccountPanelBtn) {
+  closeAccountPanelBtn.addEventListener("click", closeAccountPanel);
+}
+if (accountPanelBackdrop) {
+  accountPanelBackdrop.addEventListener("click", closeAccountPanel);
 }
 
 if (openAuthModalBtn) {
-  openAuthModalBtn.addEventListener("click", () => openAuthModal("signin"));
+  openAuthModalBtn.addEventListener("click", () => {
+    closeAccountPanel();
+    openAuthModal("signin");
+  });
+}
+
+if (accountHowToPlayBtn) {
+  accountHowToPlayBtn.addEventListener("click", () => {
+    closeAccountPanel();
+    document.querySelector(".mode-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
+if (accountMyStatsBtn) {
+  accountMyStatsBtn.addEventListener("click", () => {
+    closeAccountPanel();
+    document.querySelector('.bottom-nav-item[data-nav="mystats"]')?.click();
+  });
+}
+
+if (accountContactBtn) {
+  accountContactBtn.addEventListener("click", () => {
+    closeAccountPanel();
+    window.location.href = "mailto:support@hoopknowledge.com";
+  });
 }
 if (closeAuthModalBtn) {
   closeAuthModalBtn.addEventListener("click", closeAuthModal);
@@ -318,6 +458,10 @@ if (authSigninForm) {
       } else {
         await auth.signInWithEmailAndPassword(email, password);
       }
+      await auth.currentUser?.reload();
+      await auth.currentUser?.getIdToken(true);
+      refreshAccountUi(auth.currentUser);
+      reconnectSocketWithFreshAuth();
       setAuthFeedback("auth.success.signedIn", "correct");
       closeAuthModal();
     } catch (err) {
@@ -348,6 +492,10 @@ if (authSignupForm) {
           await cred.user.updateProfile({ displayName: username });
         }
       }
+      await auth.currentUser?.reload();
+      await auth.currentUser?.getIdToken(true);
+      refreshAccountUi(auth.currentUser);
+      reconnectSocketWithFreshAuth();
       setAuthFeedback("auth.success.signedUp", "correct");
       closeAuthModal();
     } catch (err) {
@@ -361,19 +509,33 @@ if (authGoogleBtn) {
     const provider = new firebase.auth.GoogleAuthProvider();
     try {
       const currentUser = auth.currentUser;
+      let authResult = null;
       if (currentUser && currentUser.isAnonymous) {
         try {
-          await currentUser.linkWithPopup(provider);
+          authResult = await currentUser.linkWithPopup(provider);
         } catch (err) {
           if (err?.code === "auth/credential-already-in-use") {
-            await auth.signInWithPopup(provider);
+            authResult = await auth.signInWithPopup(provider);
           } else {
             throw err;
           }
         }
       } else {
-        await auth.signInWithPopup(provider);
+        authResult = await auth.signInWithPopup(provider);
       }
+      const googleProfile = authResult?.additionalUserInfo?.profile || {};
+      const resolvedName = getSafeUsername(googleProfile.name) || getSafeUsername(auth.currentUser?.displayName);
+      const resolvedPhoto = String(googleProfile.picture || auth.currentUser?.photoURL || "").trim();
+      if (auth.currentUser && (resolvedName || resolvedPhoto)) {
+        await auth.currentUser.updateProfile({
+          displayName: resolvedName || auth.currentUser.displayName || null,
+          photoURL: resolvedPhoto || auth.currentUser.photoURL || null
+        });
+      }
+      await auth.currentUser?.reload();
+      await auth.currentUser?.getIdToken(true);
+      refreshAccountUi(auth.currentUser);
+      reconnectSocketWithFreshAuth();
       setAuthFeedback("auth.success.signedIn", "correct");
       closeAuthModal();
     } catch (err) {
@@ -386,8 +548,10 @@ if (signOutBtn) {
   signOutBtn.addEventListener("click", async () => {
     try {
       await auth.signOut();
+      reconnectSocketWithFreshAuth();
       setAuthFeedback("");
       closeAuthModal();
+      closeAccountPanel();
     } catch (err) {
       setAuthFeedback(authErrorToMessageKey(err?.code), "wrong");
     }
@@ -407,6 +571,7 @@ let timeAttackFinished = false;
 let onlineGuessHistory = [];
 let onlineMatchResult = null;
 let currentOpponentName = "";
+let currentOpponentPhotoUrl = "";
 
 // Paylaşım ekranı: o an hangi çeviri key/değişkenlerinin kullanılacağı
 let currentShareTextKey = "share.text";
@@ -585,15 +750,39 @@ const socket = io(SERVER_URL, {
   }
 });
 
+window.addEventListener("pagehide", () => {
+  if (socket.connected) {
+    socket.emit("cancelFindMatch");
+    socket.emit("cancelRoom");
+    socket.emit("leaveMatch");
+  }
+});
+
 auth.onAuthStateChanged(async (user) => {
   try {
     if (!user) {
       await auth.signInAnonymously();
       return; // signInAnonymously bu callback'i tekrar tetikler
     }
-    if (user.isAnonymous && !user.displayName) {
-      const guestName = `Guest${Math.floor(1000 + Math.random() * 9000)}`;
+    if (user.isAnonymous && !getSafeUsername(user.displayName)) {
+      const guestName = `Guest${getStablePublicUserId(user.uid).slice(-4)}`;
       await user.updateProfile({ displayName: guestName });
+    }
+    if (!user.isAnonymous) {
+      const fixedName = currentUsernameForFallback(user);
+      const currentName = getSafeUsername(user.displayName);
+      const providerPhoto = getProviderPhotoUrl(user);
+      const currentPhoto = String(user.photoURL || "").trim();
+      const needsNameFix = !currentName || isGuestStyleName(currentName);
+      const needsPhotoFix = !currentPhoto && !!providerPhoto;
+      if (needsNameFix || needsPhotoFix) {
+        await user.updateProfile({
+          displayName: needsNameFix ? fixedName : user.displayName,
+          photoURL: needsPhotoFix ? providerPhoto : user.photoURL
+        });
+        await user.reload();
+        user = auth.currentUser || user;
+      }
     }
     refreshAccountUi(user);
     if (!socket.connected) socket.connect();
@@ -602,12 +791,18 @@ auth.onAuthStateChanged(async (user) => {
   }
 });
 
-auth.onIdTokenChanged(() => {
+// NOT: auth.onIdTokenChanged ARTIK global socket reconnect yapmıyor.
+// Firebase token'ı arka planda otomatik yeniliyor; bu her seferinde
+// socket'i kopar/bağla yapmak, aktif bir maçın/lobinin sunucudaki
+// (host id / room id) eşleşmesini kaybetmesine sebep oluyordu.
+// Bu yüzden reconnect artık SADECE kullanıcının bilinçli giriş/çıkış
+// yaptığı anlarda (sign in / sign up / google / sign out) tetikleniyor.
+function reconnectSocketWithFreshAuth() {
   if (socket.connected) {
     socket.disconnect();
-    socket.connect();
   }
-});
+  socket.connect();
+}
 
 socket.on("waitingForOpponent", () => {
   showMatchmakingOverlay();
@@ -625,7 +820,8 @@ socket.on("matchFound", ({ winTarget, opponent } = {}) => {
   skipTeamBtn.textContent = t("game.skipTeamBtn");
   if (opponentNameLabel) {
     currentOpponentName = opponent?.username || t("auth.guestNameFallback");
-    opponentNameLabel.textContent = t("game.opponentLabel", { name: currentOpponentName });
+    currentOpponentPhotoUrl = String(opponent?.photoURL || "").trim();
+    renderOpponentLabel();
   }
   changeScreen("game-screen");
   gameFeedbackMessage.textContent = t("game.opponentFoundPreparing");
@@ -823,18 +1019,35 @@ function getDisplayRoomName(name, ownerUsername) {
   return t("lobby.roomFromName", { name: ownerUsername || t("auth.guestNameFallback") });
 }
 
-socket.on("roomCreated", ({ roomId, name, ownerUsername }) => {
+function renderLobbyOwnerAvatar(ownerUsername, ownerPhotoURL) {
+  const avatarEl = document.getElementById("lobby-owner-avatar");
+  if (!avatarEl) return;
+  avatarEl.textContent = "";
+  avatarEl.style.backgroundImage = "";
+  avatarEl.classList.remove("has-photo");
+  const photo = String(ownerPhotoURL || "").trim();
+  if (photo) {
+    avatarEl.classList.add("has-photo");
+    avatarEl.style.backgroundImage = `url("${photo}")`;
+  } else {
+    avatarEl.textContent = getUserInitials(ownerUsername || t("auth.guestNameFallback"));
+  }
+}
+
+socket.on("roomCreated", ({ roomId, name, ownerUsername, ownerPhotoURL }) => {
   isCurrentHost = true;
   lobbyWaitingName.textContent = getDisplayRoomName(name, ownerUsername);
+  renderLobbyOwnerAvatar(ownerUsername, ownerPhotoURL);
   lobbyWaitingCode.textContent = roomId;
   startLobbyMatchBtn.style.display = "none";
   cancelLobbyBtn.textContent = t("lobby.cancelRoomBtn");
   changeScreen("lobby-waiting-screen");
 });
 
-socket.on("joinedRoom", ({ roomId, name, ownerUsername }) => {
+socket.on("joinedRoom", ({ roomId, name, ownerUsername, ownerPhotoURL }) => {
   isCurrentHost = false;
   lobbyWaitingName.textContent = getDisplayRoomName(name, ownerUsername);
+  renderLobbyOwnerAvatar(ownerUsername, ownerPhotoURL);
   lobbyWaitingCode.textContent = roomId;
   startLobbyMatchBtn.style.display = "none";
   cancelLobbyBtn.textContent = t("lobby.quitRoomBtn");
@@ -1542,6 +1755,7 @@ shareRedditBtn.addEventListener("click", () => {
 // DİL DEĞİŞİNCE DİNAMİK ALANLARI TAZELE
 // ==========================================
 document.addEventListener("langchange", () => {
+  refreshAccountUi(auth.currentUser);
   if (document.getElementById("game-screen").classList.contains("active")) {
     scoreLabel.textContent = gameMode === "timeAttack" ? t("game.foundLabel") : t("game.streakLabel");
     if (gameMode === "timeAttack") updateTimeAttackSkipButton();
@@ -1560,7 +1774,7 @@ document.addEventListener("langchange", () => {
   }
 
   if (gameMode === "online" && opponentNameLabel && currentOpponentName) {
-    opponentNameLabel.textContent = t("game.opponentLabel", { name: currentOpponentName });
+    renderOpponentLabel();
   }
 });
 
