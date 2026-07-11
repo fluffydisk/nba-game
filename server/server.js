@@ -5,9 +5,11 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const sharp = require("sharp"); // npm install sharp
-const admin = require("firebase-admin");
+const { initializeApp, cert } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
 const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
-admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+const firebaseApp = initializeApp({ credential: cert(serviceAccount) });
+const admin = { auth: () => getAuth(firebaseApp) };
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
