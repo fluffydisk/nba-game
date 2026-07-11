@@ -21,6 +21,7 @@ const translations = {
     common: { play: "PLAY", enter: "ENTER" },
     lobby: {
       tabJoin: "Open Lobbies", tabCreate: "Create Room", defaultRoomName: "Room",
+      roomFromName: "{{name}}'s Room",
       roomCodePlaceholder: "Room Code (e.g. AB3X9)", passwordOptionalPlaceholder: "Password (if any)",
       joinWithCodeBtn: "Join with Code", roomNamePlaceholder: "Room name (optional)",
       max2: "2 Players (1v1)", max3: "3 Players (1v1v1)", max4: "4 Players (1v1v1v1)", bo1: "Single Game (BO1)", bo3: "Best of 3", bo5: "Best of 5", bo7: "Best of 7 (Default)",
@@ -36,6 +37,7 @@ const translations = {
       scoreLabel: "Score", streakLabel: "Streak", foundLabel: "Found", timeLabel: "Time", scoreLabelOnline: "Score (You - Opp.)",
       teamALogoAlt: "Team A logo", teamBLogoAlt: "Team B logo",
       teamsLinkBadge: "LINK",
+      opponentLabel: "Opponent: {{name}}",
       skipTeamBtn: "🔄 Skip Team", swapTeamsBtn: "Skip Pair ({{count}} left)",
       inputPlaceholder: "Type player name...",
       opponentFoundPreparing: "Opponent found! Preparing match...",
@@ -95,6 +97,36 @@ const translations = {
         "Is your NBA memory good enough? Prove it!"
       ]
     },
+    auth: {
+      modalTitle: "Account",
+      signedInAs: "Signed in as",
+      manageAccountBtn: "Sign In / Sign Up",
+      signOutBtn: "Sign Out",
+      signInTab: "Sign In",
+      signUpTab: "Sign Up",
+      signInBtn: "Sign In",
+      signUpBtn: "Create Account",
+      googleBtn: "Continue with Google",
+      emailPlaceholder: "Email",
+      passwordPlaceholder: "Password",
+      usernamePlaceholder: "Username",
+      guestNameFallback: "Guest",
+      success: {
+        signedIn: "Signed in successfully.",
+        signedUp: "Account created successfully."
+      },
+      errors: {
+        generic: "Authentication failed. Please try again.",
+        missingFields: "Please fill in all required fields.",
+        requiredForMode: "Please sign in to use this mode.",
+        emailInUse: "This email is already in use.",
+        invalidEmail: "Invalid email address.",
+        weakPassword: "Password must be at least 6 characters.",
+        wrongPassword: "Wrong password.",
+        userNotFound: "No user found with this email.",
+        popupClosed: "Google sign-in popup was closed."
+      }
+    },
     errors: {
       ROOM_NOT_FOUND: "Room not found. Check the code.",
       CANNOT_JOIN_OWN_ROOM: "You can't join your own room, wait for another player.",
@@ -119,6 +151,7 @@ const translations = {
     common: { play: "OYNA", enter: "GİR" },
     lobby: {
       tabJoin: "Açık Lobiler", tabCreate: "Oda Kur", defaultRoomName: "Oda",
+      roomFromName: "{{name}}'in Odası",
       roomCodePlaceholder: "Oda Kodu (örn: AB3X9)", passwordOptionalPlaceholder: "Şifre (varsa)",
       joinWithCodeBtn: "Kod İle Katıl", roomNamePlaceholder: "Oda adı (opsiyonel)",
       max2: "2 Kişi (1v1)", max3: "3 Kişi (1v1v1)", max4: "4 Kişi (1v1v1v1)", bo1: "Tek Maç (BO1)", bo3: "BO3", bo5: "BO5", bo7: "BO7 (Varsayılan)",
@@ -134,6 +167,7 @@ const translations = {
       scoreLabel: "Skor", streakLabel: "Seri", foundLabel: "Bulduğun", timeLabel: "Süre", scoreLabelOnline: "Skor (Sen - Rakip)",
       teamALogoAlt: "Takım A logosu", teamBLogoAlt: "Takım B logosu",
       teamsLinkBadge: "BAĞLANTI",
+      opponentLabel: "Rakip: {{name}}",
       skipTeamBtn: "🔄 Takımı Atla", swapTeamsBtn: "İkiliyi Geç ({{count}} hak)",
       inputPlaceholder: "Oyuncu adı yazın...",
       opponentFoundPreparing: "Rakip bulundu! Maç hazırlanıyor...",
@@ -193,6 +227,36 @@ const translations = {
         "NBA hafızan yeterli mi, kanıtla!"
       ]
     },
+    auth: {
+      modalTitle: "Hesap",
+      signedInAs: "Oturum",
+      manageAccountBtn: "Giriş Yap / Kayıt Ol",
+      signOutBtn: "Çıkış Yap",
+      signInTab: "Giriş Yap",
+      signUpTab: "Kayıt Ol",
+      signInBtn: "Giriş Yap",
+      signUpBtn: "Hesap Oluştur",
+      googleBtn: "Google ile Devam Et",
+      emailPlaceholder: "E-posta",
+      passwordPlaceholder: "Şifre",
+      usernamePlaceholder: "Kullanıcı adı",
+      guestNameFallback: "Misafir",
+      success: {
+        signedIn: "Giriş başarılı.",
+        signedUp: "Hesap başarıyla oluşturuldu."
+      },
+      errors: {
+        generic: "Kimlik doğrulama başarısız. Tekrar dene.",
+        missingFields: "Lütfen tüm alanları doldur.",
+        requiredForMode: "Bu mod için giriş yapman gerekiyor.",
+        emailInUse: "Bu e-posta zaten kullanılıyor.",
+        invalidEmail: "Geçersiz e-posta adresi.",
+        weakPassword: "Şifre en az 6 karakter olmalı.",
+        wrongPassword: "Şifre yanlış.",
+        userNotFound: "Bu e-posta ile kullanıcı bulunamadı.",
+        popupClosed: "Google giriş penceresi kapatıldı."
+      }
+    },
     errors: {
       ROOM_NOT_FOUND: "Oda bulunamadı. Kodu kontrol et.",
       CANNOT_JOIN_OWN_ROOM: "Kendi odana katılamazsın, başka bir oyuncu beklemelisin.",
@@ -217,6 +281,7 @@ const translations = {
     common: { play: "SPIELEN", enter: "BETRETEN" },
     lobby: {
       tabJoin: "Offene Lobbys", tabCreate: "Raum erstellen", defaultRoomName: "Raum",
+      roomFromName: "Raum von {{name}}",
       roomCodePlaceholder: "Raumcode (z. B. AB3X9)", passwordOptionalPlaceholder: "Passwort (falls vorhanden)",
       joinWithCodeBtn: "Mit Code beitreten", roomNamePlaceholder: "Raumname (optional)",
       max2: "2 Spieler (1v1)", max3: "3 Spieler (1v1v1)", max4: "4 Spieler (1v1v1v1)", bo1: "Einzelspiel (BO1)", bo3: "Best of 3", bo5: "Best of 5", bo7: "Best of 7 (Standard)",
@@ -232,6 +297,7 @@ const translations = {
       scoreLabel: "Punktzahl", streakLabel: "Serie", foundLabel: "Gefunden", timeLabel: "Zeit", scoreLabelOnline: "Punktzahl (Du - Gegner)",
       teamALogoAlt: "Team-A-Logo", teamBLogoAlt: "Team-B-Logo",
       teamsLinkBadge: "VERBINDUNG",
+      opponentLabel: "Gegner: {{name}}",
       skipTeamBtn: "🔄 Team überspringen", swapTeamsBtn: "Paar überspringen ({{count}} übrig)",
       inputPlaceholder: "Spielernamen eingeben...",
       opponentFoundPreparing: "Gegner gefunden! Spiel wird vorbereitet...",
@@ -291,6 +357,36 @@ const translations = {
         "Reicht dein NBA-Gedächtnis? Beweis es!"
       ]
     },
+    auth: {
+      modalTitle: "Konto",
+      signedInAs: "Angemeldet als",
+      manageAccountBtn: "Anmelden / Registrieren",
+      signOutBtn: "Abmelden",
+      signInTab: "Anmelden",
+      signUpTab: "Registrieren",
+      signInBtn: "Anmelden",
+      signUpBtn: "Konto erstellen",
+      googleBtn: "Mit Google fortfahren",
+      emailPlaceholder: "E-Mail",
+      passwordPlaceholder: "Passwort",
+      usernamePlaceholder: "Benutzername",
+      guestNameFallback: "Gast",
+      success: {
+        signedIn: "Erfolgreich angemeldet.",
+        signedUp: "Konto erfolgreich erstellt."
+      },
+      errors: {
+        generic: "Authentifizierung fehlgeschlagen. Bitte erneut versuchen.",
+        missingFields: "Bitte alle erforderlichen Felder ausfüllen.",
+        requiredForMode: "Bitte melde dich für diesen Modus an.",
+        emailInUse: "Diese E-Mail wird bereits verwendet.",
+        invalidEmail: "Ungültige E-Mail-Adresse.",
+        weakPassword: "Das Passwort muss mindestens 6 Zeichen lang sein.",
+        wrongPassword: "Falsches Passwort.",
+        userNotFound: "Kein Benutzer mit dieser E-Mail gefunden.",
+        popupClosed: "Google-Anmeldefenster wurde geschlossen."
+      }
+    },
     errors: {
       ROOM_NOT_FOUND: "Raum nicht gefunden. Code überprüfen.",
       CANNOT_JOIN_OWN_ROOM: "Du kannst deinem eigenen Raum nicht beitreten, warte auf einen anderen Spieler.",
@@ -315,6 +411,7 @@ const translations = {
     common: { play: "JUGAR", enter: "ENTRAR" },
     lobby: {
       tabJoin: "Lobbies Abiertos", tabCreate: "Crear Sala", defaultRoomName: "Sala",
+      roomFromName: "Sala de {{name}}",
       roomCodePlaceholder: "Código de Sala (ej: AB3X9)", passwordOptionalPlaceholder: "Contraseña (si tiene)",
       joinWithCodeBtn: "Unirse con Código", roomNamePlaceholder: "Nombre de la sala (opcional)",
       max2: "2 Jugadores (1v1)", max3: "3 Jugadores (1v1v1)", max4: "4 Jugadores (1v1v1v1)", bo1: "Partida Única (BO1)", bo3: "Al Mejor de 3", bo5: "Al Mejor de 5", bo7: "Al Mejor de 7 (Predeterminado)",
@@ -330,6 +427,7 @@ const translations = {
       scoreLabel: "Puntuación", streakLabel: "Racha", foundLabel: "Encontrados", timeLabel: "Tiempo", scoreLabelOnline: "Puntuación (Tú - Rival)",
       teamALogoAlt: "Logo del Equipo A", teamBLogoAlt: "Logo del Equipo B",
       teamsLinkBadge: "CONEXIÓN",
+      opponentLabel: "Rival: {{name}}",
       skipTeamBtn: "🔄 Saltar Equipo", swapTeamsBtn: "Saltar pareja ({{count}} restantes)",
       inputPlaceholder: "Escribe el nombre del jugador...",
       opponentFoundPreparing: "¡Oponente encontrado! Preparando partida...",
@@ -389,6 +487,36 @@ const translations = {
         "¿Tu memoria de la NBA es suficiente? ¡Demuéstralo!"
       ]
     },
+    auth: {
+      modalTitle: "Cuenta",
+      signedInAs: "Sesión como",
+      manageAccountBtn: "Iniciar sesión / Registrarse",
+      signOutBtn: "Cerrar sesión",
+      signInTab: "Iniciar sesión",
+      signUpTab: "Registrarse",
+      signInBtn: "Iniciar sesión",
+      signUpBtn: "Crear cuenta",
+      googleBtn: "Continuar con Google",
+      emailPlaceholder: "Correo",
+      passwordPlaceholder: "Contraseña",
+      usernamePlaceholder: "Nombre de usuario",
+      guestNameFallback: "Invitado",
+      success: {
+        signedIn: "Inicio de sesión exitoso.",
+        signedUp: "Cuenta creada con éxito."
+      },
+      errors: {
+        generic: "La autenticación falló. Inténtalo de nuevo.",
+        missingFields: "Completa todos los campos obligatorios.",
+        requiredForMode: "Inicia sesión para usar este modo.",
+        emailInUse: "Este correo ya está en uso.",
+        invalidEmail: "Correo inválido.",
+        weakPassword: "La contraseña debe tener al menos 6 caracteres.",
+        wrongPassword: "Contraseña incorrecta.",
+        userNotFound: "No existe una cuenta con este correo.",
+        popupClosed: "Se cerró la ventana de Google."
+      }
+    },
     errors: {
       ROOM_NOT_FOUND: "Sala no encontrada. Revisa el código.",
       CANNOT_JOIN_OWN_ROOM: "No puedes unirte a tu propia sala, espera a otro jugador.",
@@ -413,6 +541,7 @@ const translations = {
     common: { play: "JOUER", enter: "ENTRER" },
     lobby: {
       tabJoin: "Lobbies Ouverts", tabCreate: "Créer une Salle", defaultRoomName: "Salle",
+      roomFromName: "Salle de {{name}}",
       roomCodePlaceholder: "Code de Salle (ex : AB3X9)", passwordOptionalPlaceholder: "Mot de passe (le cas échéant)",
       joinWithCodeBtn: "Rejoindre avec un Code", roomNamePlaceholder: "Nom de la salle (facultatif)",
       max2: "2 Joueurs (1v1)", max3: "3 Joueurs (1v1v1)", max4: "4 Joueurs (1v1v1v1)", bo1: "Match Unique (BO1)", bo3: "Meilleur des 3", bo5: "Meilleur des 5", bo7: "Meilleur des 7 (Défaut)",
@@ -428,6 +557,7 @@ const translations = {
       scoreLabel: "Score", streakLabel: "Série", foundLabel: "Trouvés", timeLabel: "Temps", scoreLabelOnline: "Score (Toi - Adv.)",
       teamALogoAlt: "Logo de l'équipe A", teamBLogoAlt: "Logo de l'équipe B",
       teamsLinkBadge: "CONNEXION",
+      opponentLabel: "Adversaire : {{name}}",
       skipTeamBtn: "🔄 Passer l'Équipe", swapTeamsBtn: "Passer la paire ({{count}} restants)",
       inputPlaceholder: "Tape le nom du joueur...",
       opponentFoundPreparing: "Adversaire trouvé ! Préparation du match...",
@@ -486,6 +616,36 @@ const translations = {
         "Défie tes amis 👇",
         "Ta mémoire NBA est-elle à la hauteur ? Prouve-le !"
       ]
+    },
+    auth: {
+      modalTitle: "Compte",
+      signedInAs: "Connecté en tant que",
+      manageAccountBtn: "Connexion / Inscription",
+      signOutBtn: "Se déconnecter",
+      signInTab: "Connexion",
+      signUpTab: "Inscription",
+      signInBtn: "Se connecter",
+      signUpBtn: "Créer un compte",
+      googleBtn: "Continuer avec Google",
+      emailPlaceholder: "E-mail",
+      passwordPlaceholder: "Mot de passe",
+      usernamePlaceholder: "Nom d'utilisateur",
+      guestNameFallback: "Invité",
+      success: {
+        signedIn: "Connexion réussie.",
+        signedUp: "Compte créé avec succès."
+      },
+      errors: {
+        generic: "Échec de l'authentification. Réessaie.",
+        missingFields: "Merci de remplir tous les champs requis.",
+        requiredForMode: "Connecte-toi pour utiliser ce mode.",
+        emailInUse: "Cet e-mail est déjà utilisé.",
+        invalidEmail: "Adresse e-mail invalide.",
+        weakPassword: "Le mot de passe doit contenir au moins 6 caractères.",
+        wrongPassword: "Mot de passe incorrect.",
+        userNotFound: "Aucun utilisateur trouvé avec cet e-mail.",
+        popupClosed: "La fenêtre Google a été fermée."
+      }
     },
     errors: {
       ROOM_NOT_FOUND: "Salle introuvable. Vérifie le code.",

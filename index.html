@@ -13,15 +13,28 @@
       <img src="assets/hoopknowledge-logo.webp" alt="hoopknowledge.com" class="nav-logo-img">
       <span class="nav-logo-fallback">hoopknowledge.com</span>
     </div>
-    <div class="lang-switcher">
-      <button id="lang-toggle-btn" class="lang-toggle-btn" type="button">🌐 EN</button>
-      <ul id="lang-dropdown" class="lang-dropdown">
-        <li class="lang-option" data-lang="en">English</li>
-        <li class="lang-option" data-lang="tr">Türkçe</li>
-        <li class="lang-option" data-lang="de">Deutsch</li>
-        <li class="lang-option" data-lang="es">Español</li>
-        <li class="lang-option" data-lang="fr">Français</li>
-      </ul>
+    <div class="top-nav-actions">
+      <div class="account-nav">
+        <button id="account-pill-btn" class="account-pill-btn" type="button">Guest</button>
+        <div id="account-dropdown" class="account-dropdown">
+          <div class="account-row">
+            <span class="account-label" data-i18n="auth.signedInAs">Signed in as</span>
+            <strong id="account-display-name">Guest</strong>
+          </div>
+          <button id="open-auth-modal-btn" class="btn btn-primary" data-i18n="auth.manageAccountBtn">Sign In / Sign Up</button>
+          <button id="sign-out-btn" class="btn btn-secondary" data-i18n="auth.signOutBtn">Sign Out</button>
+        </div>
+      </div>
+      <div class="lang-switcher">
+        <button id="lang-toggle-btn" class="lang-toggle-btn" type="button">🌐 EN</button>
+        <ul id="lang-dropdown" class="lang-dropdown">
+          <li class="lang-option" data-lang="en">English</li>
+          <li class="lang-option" data-lang="tr">Türkçe</li>
+          <li class="lang-option" data-lang="de">Deutsch</li>
+          <li class="lang-option" data-lang="es">Español</li>
+          <li class="lang-option" data-lang="fr">Français</li>
+        </ul>
+      </div>
     </div>
   </nav>
 
@@ -41,21 +54,21 @@
       </div>
 
       <div class="mode-grid">
-        <div class="mode-card">
+        <div class="mode-card" data-requires-auth="false">
           <div class="mode-icon">⏱️</div>
           <h3 class="mode-title" data-i18n="modes.offline.title">Zamana Karşı</h3>
           <p class="mode-desc" data-i18n="modes.offline.desc">60 saniyede kaç bağlantı bulabilirsin?</p>
           <button id="offline-play-btn" class="btn btn-primary btn-pill" data-i18n="common.play">OYNA</button>
         </div>
 
-        <div class="mode-card mode-card-featured">
+        <div class="mode-card mode-card-featured" data-requires-auth="false">
           <div class="mode-icon">⚔️</div>
           <h3 class="mode-title" data-i18n="modes.quick.title">1v1 Hızlı Oyun</h3>
           <p class="mode-desc" data-i18n="modes.quick.desc">Rastgele rakiple anında eşleş.</p>
           <button id="quick-play-btn" class="btn btn-primary btn-pill" data-i18n="common.play">OYNA</button>
         </div>
 
-        <div class="mode-card">
+        <div class="mode-card" data-requires-auth="false">
           <div class="mode-icon">🚪</div>
           <h3 class="mode-title" data-i18n="modes.lobby.title">Lobiye Katıl</h3>
           <p class="mode-desc" data-i18n="modes.lobby.desc">Oda kur veya arkadaşının odasına katıl.</p>
@@ -135,6 +148,7 @@
 
       <button id="skip-team-btn" class="btn btn-secondary" style="font-size: 0.85rem; padding: 8px 16px; margin-bottom: 12px; width: 100%;" data-i18n="game.skipTeamBtn">🔄 Takımı Atla</button>
       <div id="online-series-tracker" class="online-series-tracker"></div>
+      <div id="opponent-name-label" class="opponent-name-label"></div>
 
       <div class="input-area">
         <input
@@ -225,6 +239,31 @@
       <p id="copy-confirm-msg" class="modal-hint" style="margin-top:4px;"></p>
     </div>
   </div>
+  <div id="auth-modal-overlay" class="modal-overlay">
+    <div class="modal-card auth-modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="auth-modal-header">
+        <h3 id="auth-modal-title" data-i18n="auth.modalTitle">Account</h3>
+        <button id="close-auth-modal-btn" class="auth-close-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="auth-tabs">
+        <button id="auth-tab-signin" class="auth-tab active" data-i18n="auth.signInTab">Sign In</button>
+        <button id="auth-tab-signup" class="auth-tab" data-i18n="auth.signUpTab">Sign Up</button>
+      </div>
+      <form id="auth-signin-form" class="auth-form active">
+        <input id="signin-email-input" type="email" class="player-input" data-i18n-placeholder="auth.emailPlaceholder" placeholder="Email" required>
+        <input id="signin-password-input" type="password" class="player-input" data-i18n-placeholder="auth.passwordPlaceholder" placeholder="Password" required>
+        <button type="submit" class="btn btn-primary" data-i18n="auth.signInBtn">Sign In</button>
+      </form>
+      <form id="auth-signup-form" class="auth-form">
+        <input id="signup-username-input" type="text" class="player-input" data-i18n-placeholder="auth.usernamePlaceholder" placeholder="Username" maxlength="24" required>
+        <input id="signup-email-input" type="email" class="player-input" data-i18n-placeholder="auth.emailPlaceholder" placeholder="Email" required>
+        <input id="signup-password-input" type="password" class="player-input" data-i18n-placeholder="auth.passwordPlaceholder" placeholder="Password" required>
+        <button type="submit" class="btn btn-primary" data-i18n="auth.signUpBtn">Create Account</button>
+      </form>
+      <button id="auth-google-btn" class="btn btn-secondary" data-i18n="auth.googleBtn">Continue with Google</button>
+      <p id="auth-feedback-message" class="feedback-message"></p>
+    </div>
+  </div>
   <nav class="bottom-nav">
   <button class="bottom-nav-item active" data-nav="games">
     <span class="bn-icon">🎮</span>
@@ -249,6 +288,9 @@
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="i18n.js"></script>
   <script src="script.js"></script>
 </body>

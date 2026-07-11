@@ -34,6 +34,27 @@ const restartBtn = document.getElementById("restart-btn");
 const roomPrivateCheckbox = document.getElementById("room-private-checkbox");
 const roomPasswordInput = document.getElementById("room-password-input");
 const publicRoomsList = document.getElementById("public-rooms-list");
+const opponentNameLabel = document.getElementById("opponent-name-label");
+
+// Hesap (Firebase Auth) UI
+const accountPillBtn = document.getElementById("account-pill-btn");
+const accountDropdown = document.getElementById("account-dropdown");
+const accountDisplayName = document.getElementById("account-display-name");
+const openAuthModalBtn = document.getElementById("open-auth-modal-btn");
+const signOutBtn = document.getElementById("sign-out-btn");
+const authModalOverlay = document.getElementById("auth-modal-overlay");
+const closeAuthModalBtn = document.getElementById("close-auth-modal-btn");
+const authTabSignin = document.getElementById("auth-tab-signin");
+const authTabSignup = document.getElementById("auth-tab-signup");
+const authSigninForm = document.getElementById("auth-signin-form");
+const authSignupForm = document.getElementById("auth-signup-form");
+const signinEmailInput = document.getElementById("signin-email-input");
+const signinPasswordInput = document.getElementById("signin-password-input");
+const signupUsernameInput = document.getElementById("signup-username-input");
+const signupEmailInput = document.getElementById("signup-email-input");
+const signupPasswordInput = document.getElementById("signup-password-input");
+const authGoogleBtn = document.getElementById("auth-google-btn");
+const authFeedbackMessage = document.getElementById("auth-feedback-message");
 
 // ==========================================
 // YENİ EKRAN REFERANSLARI & MODAL YÖNETİMİ
@@ -92,6 +113,87 @@ function setHudForMode(mode) {
   if (timeAttackTimer) {
     timeAttackTimer.style.display = isTimeAttack ? "" : "none";
   }
+  if (!isOnline && opponentNameLabel) {
+    currentOpponentName = "";
+    opponentNameLabel.textContent = "";
+  }
+}
+
+function setAuthFeedback(key, type = "") {
+  if (!authFeedbackMessage) return;
+  authFeedbackMessage.textContent = key ? t(key) : "";
+  authFeedbackMessage.className = `feedback-message${type ? ` ${type}` : ""}`;
+}
+
+function openAuthModal(defaultTab = "signin") {
+  if (!authModalOverlay) return;
+  authModalOverlay.classList.add("active");
+  switchAuthTab(defaultTab);
+  setAuthFeedback("");
+}
+
+function closeAuthModal() {
+  if (!authModalOverlay) return;
+  authModalOverlay.classList.remove("active");
+}
+
+function switchAuthTab(tab) {
+  const showSignIn = tab === "signin";
+  authTabSignin.classList.toggle("active", showSignIn);
+  authTabSignup.classList.toggle("active", !showSignIn);
+  authSigninForm.classList.toggle("active", showSignIn);
+  authSignupForm.classList.toggle("active", !showSignIn);
+}
+
+function getSafeUsername(name, fallback = "") {
+  const trimmed = String(name || "").trim().slice(0, 24);
+  return trimmed || fallback;
+}
+
+function currentUsernameForFallback(user) {
+  if (!user) return "Guest";
+  const fromProfile = getSafeUsername(user.displayName);
+  if (fromProfile) return fromProfile;
+  return `Guest${String(user.uid || "").slice(0, 4) || "0000"}`;
+}
+
+function refreshAccountUi(user) {
+  const displayName = currentUsernameForFallback(user);
+  if (accountPillBtn) {
+    accountPillBtn.textContent = displayName;
+  }
+  if (accountDisplayName) {
+    accountDisplayName.textContent = displayName;
+  }
+  if (signOutBtn) {
+    signOutBtn.style.display = user && !user.isAnonymous ? "block" : "none";
+  }
+}
+
+function authErrorToMessageKey(code) {
+  const normalized = String(code || "").toLowerCase();
+  if (normalized.includes("email-already-in-use")) return "auth.errors.emailInUse";
+  if (normalized.includes("invalid-email")) return "auth.errors.invalidEmail";
+  if (normalized.includes("weak-password")) return "auth.errors.weakPassword";
+  if (normalized.includes("wrong-password")) return "auth.errors.wrongPassword";
+  if (normalized.includes("user-not-found")) return "auth.errors.userNotFound";
+  if (normalized.includes("popup-closed-by-user")) return "auth.errors.popupClosed";
+  return "auth.errors.generic";
+}
+
+function isAuthRequiredForButton(buttonId) {
+  const button = document.getElementById(buttonId);
+  const modeCard = button ? button.closest(".mode-card") : null;
+  return modeCard?.dataset.requiresAuth === "true";
+}
+
+function handleProtectedModeClick(buttonId, onAllowed) {
+  const user = auth.currentUser;
+  if (isAuthRequiredForButton(buttonId) && user?.isAnonymous) {
+    openAuthModal("signin");
+    return;
+  }
+  onAllowed();
 }
 
 // ==========================================
@@ -165,6 +267,133 @@ matchmakingOverlay.addEventListener("click", (e) => {
   }
 });
 
+if (accountPillBtn && accountDropdown) {
+  accountPillBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    accountDropdown.classList.toggle("active");
+  });
+  document.addEventListener("click", (e) => {
+    if (!accountDropdown.contains(e.target) && e.target !== accountPillBtn) {
+      accountDropdown.classList.remove("active");
+    }
+  });
+}
+
+if (openAuthModalBtn) {
+  openAuthModalBtn.addEventListener("click", () => openAuthModal("signin"));
+}
+if (closeAuthModalBtn) {
+  closeAuthModalBtn.addEventListener("click", closeAuthModal);
+}
+if (authModalOverlay) {
+  authModalOverlay.addEventListener("click", (e) => {
+    if (e.target === authModalOverlay) closeAuthModal();
+  });
+}
+if (authTabSignin) authTabSignin.addEventListener("click", () => switchAuthTab("signin"));
+if (authTabSignup) authTabSignup.addEventListener("click", () => switchAuthTab("signup"));
+
+if (authSigninForm) {
+  authSigninForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = String(signinEmailInput.value || "").trim();
+    const password = String(signinPasswordInput.value || "");
+    if (!email || !password) {
+      setAuthFeedback("auth.errors.missingFields", "wrong");
+      return;
+    }
+    try {
+      const currentUser = auth.currentUser;
+      if (currentUser && currentUser.isAnonymous) {
+        const credential = firebase.auth.EmailAuthProvider.credential(email, password);
+        try {
+          await currentUser.linkWithCredential(credential);
+        } catch (err) {
+          if (err?.code === "auth/credential-already-in-use") {
+            await auth.signInWithEmailAndPassword(email, password);
+          } else {
+            throw err;
+          }
+        }
+      } else {
+        await auth.signInWithEmailAndPassword(email, password);
+      }
+      setAuthFeedback("auth.success.signedIn", "correct");
+      closeAuthModal();
+    } catch (err) {
+      setAuthFeedback(authErrorToMessageKey(err?.code), "wrong");
+    }
+  });
+}
+
+if (authSignupForm) {
+  authSignupForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const username = getSafeUsername(signupUsernameInput.value);
+    const email = String(signupEmailInput.value || "").trim();
+    const password = String(signupPasswordInput.value || "");
+    if (!username || !email || !password) {
+      setAuthFeedback("auth.errors.missingFields", "wrong");
+      return;
+    }
+    try {
+      const currentUser = auth.currentUser;
+      if (currentUser && currentUser.isAnonymous) {
+        const credential = firebase.auth.EmailAuthProvider.credential(email, password);
+        await currentUser.linkWithCredential(credential);
+        await currentUser.updateProfile({ displayName: username });
+      } else {
+        const cred = await auth.createUserWithEmailAndPassword(email, password);
+        if (cred.user) {
+          await cred.user.updateProfile({ displayName: username });
+        }
+      }
+      setAuthFeedback("auth.success.signedUp", "correct");
+      closeAuthModal();
+    } catch (err) {
+      setAuthFeedback(authErrorToMessageKey(err?.code), "wrong");
+    }
+  });
+}
+
+if (authGoogleBtn) {
+  authGoogleBtn.addEventListener("click", async () => {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    try {
+      const currentUser = auth.currentUser;
+      if (currentUser && currentUser.isAnonymous) {
+        try {
+          await currentUser.linkWithPopup(provider);
+        } catch (err) {
+          if (err?.code === "auth/credential-already-in-use") {
+            await auth.signInWithPopup(provider);
+          } else {
+            throw err;
+          }
+        }
+      } else {
+        await auth.signInWithPopup(provider);
+      }
+      setAuthFeedback("auth.success.signedIn", "correct");
+      closeAuthModal();
+    } catch (err) {
+      setAuthFeedback(authErrorToMessageKey(err?.code), "wrong");
+    }
+  });
+}
+
+if (signOutBtn) {
+  signOutBtn.addEventListener("click", async () => {
+    try {
+      await auth.signOut();
+      setAuthFeedback("");
+      closeAuthModal();
+    } catch (err) {
+      setAuthFeedback(authErrorToMessageKey(err?.code), "wrong");
+    }
+  });
+}
+
 let gameMode = "online"; // "online" | "timeAttack"
 let isCurrentHost = false;
 let timeAttackTeamA = null, timeAttackTeamB = null;
@@ -177,6 +406,7 @@ let timeAttackFinished = false;
 // Online mod: doğru bilinen oyuncuların geçmişi (oyun bitiş ekranında gösterilecek)
 let onlineGuessHistory = [];
 let onlineMatchResult = null;
+let currentOpponentName = "";
 
 // Paylaşım ekranı: o an hangi çeviri key/değişkenlerinin kullanılacağı
 let currentShareTextKey = "share.text";
@@ -342,13 +572,48 @@ function playTeamRouletteAnimation(finalTeamA, finalTeamB, onComplete) {
 // ONLINE MOD - SOCKET.IO BAĞLANTISI
 // ==========================================
 const SERVER_URL = "https://nba-game-backend-u3a6.onrender.com"; // Deploy edince sunucu adresinle değiştir
-const socket = io(SERVER_URL); 
+
+const socket = io(SERVER_URL, {
+  autoConnect: false, // auth hazır olmadan bağlanma
+  auth: (cb) => {
+    const user = auth.currentUser;
+    if (user) {
+      user.getIdToken().then((token) => cb({ token }));
+    } else {
+      cb({ token: null });
+    }
+  }
+});
+
+auth.onAuthStateChanged(async (user) => {
+  try {
+    if (!user) {
+      await auth.signInAnonymously();
+      return; // signInAnonymously bu callback'i tekrar tetikler
+    }
+    if (user.isAnonymous && !user.displayName) {
+      const guestName = `Guest${Math.floor(1000 + Math.random() * 9000)}`;
+      await user.updateProfile({ displayName: guestName });
+    }
+    refreshAccountUi(user);
+    if (!socket.connected) socket.connect();
+  } catch (err) {
+    console.error("Auth state hazırlık hatası:", err);
+  }
+});
+
+auth.onIdTokenChanged(() => {
+  if (socket.connected) {
+    socket.disconnect();
+    socket.connect();
+  }
+});
 
 socket.on("waitingForOpponent", () => {
   showMatchmakingOverlay();
 });
 
-socket.on("matchFound", ({ winTarget } = {}) => {
+socket.on("matchFound", ({ winTarget, opponent } = {}) => {
   hideMatchmakingOverlay();
   gameMode = "online";
   setHudForMode("online");
@@ -358,6 +623,10 @@ socket.on("matchFound", ({ winTarget } = {}) => {
   scoreContainer.style.display = "none";
   renderSeriesTracker(0, 0, currentWinTarget);
   skipTeamBtn.textContent = t("game.skipTeamBtn");
+  if (opponentNameLabel) {
+    currentOpponentName = opponent?.username || t("auth.guestNameFallback");
+    opponentNameLabel.textContent = t("game.opponentLabel", { name: currentOpponentName });
+  }
   changeScreen("game-screen");
   gameFeedbackMessage.textContent = t("game.opponentFoundPreparing");
   gameFeedbackMessage.className = "feedback-message";
@@ -466,16 +735,18 @@ function clearStartFeedback() {
 }
 
 openLobbyHubBtn.addEventListener("click", () => {
-  socket.emit("cancelFindMatch");
-  hideMatchmakingOverlay();
-  clearStartFeedback();
-  joinFeedbackMessage.textContent = "";
-  tabJoinRoom.classList.add("active");
-  tabCreateRoom.classList.remove("active");
-  joinRoomPanel.classList.add("active");
-  createRoomPanel.classList.remove("active");
-  changeScreen("lobby-hub-screen");
-  socket.emit("listPublicRooms");
+  handleProtectedModeClick("open-lobby-hub-btn", () => {
+    socket.emit("cancelFindMatch");
+    hideMatchmakingOverlay();
+    clearStartFeedback();
+    joinFeedbackMessage.textContent = "";
+    tabJoinRoom.classList.add("active");
+    tabCreateRoom.classList.remove("active");
+    joinRoomPanel.classList.add("active");
+    createRoomPanel.classList.remove("active");
+    changeScreen("lobby-hub-screen");
+    socket.emit("listPublicRooms");
+  });
 });
 
 tabJoinRoom.addEventListener("click", () => {
@@ -497,7 +768,9 @@ tabCreateRoom.addEventListener("click", () => {
 // ==========================================
 
 quickPlayBtn.addEventListener("click", () => {
-  socket.emit("findMatch");
+  handleProtectedModeClick("quick-play-btn", () => {
+    socket.emit("findMatch");
+  });
 });
 
 restartBtn.addEventListener("click", () => {
@@ -544,22 +817,24 @@ confirmCreateRoomBtn.addEventListener("click", () => {
 // ==========================================
 // LOBİ BEKLEME EKRANI ENTEGRASYONU
 // ==========================================
-function getDisplayRoomName(name, roomId) {
-  return name === roomId ? `${t("lobby.defaultRoomName")} ${roomId}` : name;
+function getDisplayRoomName(name, ownerUsername) {
+  const trimmed = String(name || "").trim();
+  if (trimmed) return trimmed;
+  return t("lobby.roomFromName", { name: ownerUsername || t("auth.guestNameFallback") });
 }
 
-socket.on("roomCreated", ({ roomId, name }) => {
+socket.on("roomCreated", ({ roomId, name, ownerUsername }) => {
   isCurrentHost = true;
-  lobbyWaitingName.textContent = getDisplayRoomName(name, roomId);
+  lobbyWaitingName.textContent = getDisplayRoomName(name, ownerUsername);
   lobbyWaitingCode.textContent = roomId;
   startLobbyMatchBtn.style.display = "none";
   cancelLobbyBtn.textContent = t("lobby.cancelRoomBtn");
   changeScreen("lobby-waiting-screen");
 });
 
-socket.on("joinedRoom", ({ roomId, name }) => {
+socket.on("joinedRoom", ({ roomId, name, ownerUsername }) => {
   isCurrentHost = false;
-  lobbyWaitingName.textContent = getDisplayRoomName(name, roomId);
+  lobbyWaitingName.textContent = getDisplayRoomName(name, ownerUsername);
   lobbyWaitingCode.textContent = roomId;
   startLobbyMatchBtn.style.display = "none";
   cancelLobbyBtn.textContent = t("lobby.quitRoomBtn");
@@ -601,6 +876,11 @@ socket.on("joinError", (errorCode) => {
   joinFeedbackMessage.className = "feedback-message wrong";
 });
 
+socket.on("authRequired", () => {
+  openAuthModal("signin");
+  setAuthFeedback("auth.errors.requiredForMode", "wrong");
+});
+
 // Public Oda Listesini Ekrana Bas
 socket.on("publicRoomsList", (roomsList) => {
   publicRoomsList.innerHTML = "";
@@ -615,7 +895,12 @@ socket.on("publicRoomsList", (roomsList) => {
 
   roomsList.forEach((room) => {
     const li = document.createElement("li");
-    li.textContent = t("lobby.roomListItem", { name: getDisplayRoomName(room.name, room.id), count: room.playerCount, max: room.maxPlayers, code: room.id });
+    li.textContent = t("lobby.roomListItem", {
+      name: getDisplayRoomName(room.name, room.ownerUsername),
+      count: room.playerCount,
+      max: room.maxPlayers,
+      code: room.id
+    });
     li.addEventListener("click", () => {
       socket.emit("joinRoom", { roomId: room.id, password: "" });
     });
@@ -1272,6 +1557,10 @@ document.addEventListener("langchange", () => {
     const oppGuesses = onlineGuessHistory.filter((g) => g.playerId !== socket.id);
     renderGuessHistoryList(myGuessHistoryList, myGuesses);
     renderGuessHistoryList(opponentGuessHistoryList, oppGuesses);
+  }
+
+  if (gameMode === "online" && opponentNameLabel && currentOpponentName) {
+    opponentNameLabel.textContent = t("game.opponentLabel", { name: currentOpponentName });
   }
 });
 

@@ -5,7 +5,9 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const sharp = require("sharp"); // npm install sharp
-
+const admin = require("firebase-admin");
+const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -83,13 +85,17 @@ const LOBBY_TIMEOUT_MS = 10 * 60 * 1000; // 10 dakika sonra terk edilmiş sayıl
 const DEFAULT_WIN_TARGET = 4; // BO7 varsayılan: 4 kazanan seriyi alır
 const ALLOWED_SERIES_LENGTHS = [1, 3, 5, 7];
 const MAX_WRONG_GUESSES = 2; // Bir oyuncunun tur içinde hakkı olan yanlış tahmin sayısı
+const AUTH_REQUIRED_EVENTS = new Set(); // İleride üye-only modlar için event adlarını ekleyin.
 
 function hasNoGuessesLeft(room, playerId) {
   return (room.wrongGuesses[playerId] || 0) >= MAX_WRONG_GUESSES;
 }
 
 function canRoundSkipBeApproved(room) {
-  return room.players.every((id) => room.skipVotes.has(id) || hasNoGuessesLeft(room, id));
+  return room.players.every((player) => {
+    const socketId = player.socketId;
+    return room.skipVotes.has(socketId) || hasNoGuessesLeft(room, socketId);
+  });
 }
 
 function computeWinTarget(seriesLength) {
@@ -108,10 +114,37 @@ function generateRoomCode() {
   return code;
 }
 
+function buildPlayerRef(socket) {
+  return {
+    socketId: socket.id,
+    uid: socket.data.user.uid,
+    username: socket.data.user.username,
+    isGuest: socket.data.user.isGuest
+  };
+}
+
+function getOpponentForPlayer(players, socketId) {
+  return players.find((player) => player.socketId !== socketId) || null;
+}
+
+function ensureAuthForEvent(socket, eventName) {
+  if (AUTH_REQUIRED_EVENTS.has(eventName) && socket.data.user.isGuest) {
+    socket.emit("authRequired", { event: eventName });
+    return false;
+  }
+  return true;
+}
+
 function getPublicRoomsList() {
   return Object.values(lobbies)
     .filter((room) => !room.isPrivate && room.status === "waiting")
-    .map((room) => ({ id: room.id, name: room.name, playerCount: room.players.length, maxPlayers: room.maxPlayers }));
+    .map((room) => ({
+      id: room.id,
+      name: room.name,
+      ownerUsername: room.ownerUsername,
+      playerCount: room.players.length,
+      maxPlayers: room.maxPlayers
+    }));
 }
 
 function broadcastPublicRooms() {
@@ -128,10 +161,10 @@ function launchMatchFromLobby(lobbyId) {
   lobby.status = "playing";
 
   const initialScores = {};
-  lobby.players.forEach((id) => { initialScores[id] = 0; });
+  lobby.players.forEach((player) => { initialScores[player.socketId] = 0; });
 
   rooms[lobbyId] = {
-    players: lobby.players,
+    players: lobby.players.map((player) => ({ ...player })),
     roundLocked: false,
     scores: initialScores,
     skipVotes: new Set(),
@@ -139,7 +172,14 @@ function launchMatchFromLobby(lobbyId) {
     winTarget: lobby.winTarget || DEFAULT_WIN_TARGET
   };
 
-  io.to(lobbyId).emit("matchFound", { roomId: lobbyId, winTarget: rooms[lobbyId].winTarget });
+  rooms[lobbyId].players.forEach((player) => {
+    io.to(player.socketId).emit("matchFound", {
+      roomId: lobbyId,
+      winTarget: rooms[lobbyId].winTarget,
+      me: player,
+      opponent: getOpponentForPlayer(rooms[lobbyId].players, player.socketId)
+    });
+  });
   broadcastPublicRooms();
   startCountdown(lobbyId);
 }
@@ -158,11 +198,34 @@ setInterval(() => {
   if (changed) broadcastPublicRooms();
 }, 60 * 1000); // her 1 dakikada bir kontrol
 
+io.use(async (socket, next) => {
+  const token = socket.handshake.auth?.token;
+  if (!token) {
+    socket.data.user = { uid: null, username: "Guest", isGuest: true };
+    return next();
+  }
+  try {
+    const decoded = await admin.auth().verifyIdToken(token);
+    const userRecord = await admin.auth().getUser(decoded.uid);
+    socket.data.user = {
+      uid: decoded.uid,
+      username: userRecord.displayName || `Guest${decoded.uid.slice(0, 4)}`,
+      isGuest: userRecord.providerData.length === 0
+    };
+    next();
+  } catch (err) {
+    console.error("Token doğrulama hatası:", err.message);
+    next(new Error("auth_failed"));
+  }
+});
+
 io.on("connection", (socket) => {
   console.log("Bağlandı:", socket.id);
 
   // ---- 1. Hızlı Eşleş ----
   socket.on("findMatch", () => {
+    if (!ensureAuthForEvent(socket, "findMatch")) return;
+
     if (waitingPlayer && waitingPlayer.id === socket.id) {
       socket.emit("waitingForOpponent"); 
       return;
@@ -174,7 +237,7 @@ io.on("connection", (socket) => {
       waitingPlayer.join(roomId);
 
       rooms[roomId] = {
-        players: [waitingPlayer.id, socket.id],
+        players: [buildPlayerRef(waitingPlayer), buildPlayerRef(socket)],
         roundLocked: false,
         scores: { [waitingPlayer.id]: 0, [socket.id]: 0 },
         skipVotes: new Set(),
@@ -185,7 +248,14 @@ io.on("connection", (socket) => {
       waitingPlayer.roomId = roomId;
       socket.roomId = roomId;
 
-      io.to(roomId).emit("matchFound", { roomId, winTarget: DEFAULT_WIN_TARGET });
+      rooms[roomId].players.forEach((player) => {
+        io.to(player.socketId).emit("matchFound", {
+          roomId,
+          winTarget: DEFAULT_WIN_TARGET,
+          me: player,
+          opponent: getOpponentForPlayer(rooms[roomId].players, player.socketId)
+        });
+      });
       waitingPlayer = null;
       startCountdown(roomId);
     } else {
@@ -201,17 +271,20 @@ io.on("connection", (socket) => {
 
   // ---- 2. Oda Kur ----
   socket.on("createRoom", ({ name, password, isPrivate, seriesLength }) => {
+    if (!ensureAuthForEvent(socket, "createRoom")) return;
+
     const roomCode = generateRoomCode();
     const maxPlayers = 2; // Şimdilik sadece 1v1 destekleniyor
     const winTarget = computeWinTarget(seriesLength);
 
     lobbies[roomCode] = {
       id: roomCode,
-      name: name?.trim() || roomCode,
+      name: (name || "").trim(),
+      ownerUsername: socket.data.user.username,
       password: isPrivate ? (password || "").trim() : null,
       isPrivate: !!isPrivate,
       hostId: socket.id,
-      players: [socket.id],
+      players: [buildPlayerRef(socket)],
       maxPlayers,
       winTarget,
       status: "waiting",
@@ -221,7 +294,11 @@ io.on("connection", (socket) => {
     socket.join(roomCode);
     socket.roomId = roomCode;
 
-    socket.emit("roomCreated", { roomId: roomCode, name: lobbies[roomCode].name });
+    socket.emit("roomCreated", {
+      roomId: roomCode,
+      name: lobbies[roomCode].name,
+      ownerUsername: lobbies[roomCode].ownerUsername
+    });
     socket.emit("lobbyPlayersUpdate", { count: 1, maxPlayers });
     if (!isPrivate) broadcastPublicRooms();
   });
@@ -236,7 +313,7 @@ io.on("connection", (socket) => {
       socket.to(roomId).emit("lobbyClosedByHost");
       destroyLobby(roomId);
     } else {
-      lobby.players = lobby.players.filter((id) => id !== socket.id);
+      lobby.players = lobby.players.filter((player) => player.socketId !== socket.id);
       io.to(roomId).emit("lobbyPlayersUpdate", { count: lobby.players.length, maxPlayers: lobby.maxPlayers });
       broadcastPublicRooms();
     }
@@ -252,6 +329,8 @@ io.on("connection", (socket) => {
 
   // ---- 4. Odaya Katıl ----
   socket.on("joinRoom", ({ roomId, password }) => {
+    if (!ensureAuthForEvent(socket, "joinRoom")) return;
+
     const lobby = lobbies[roomId?.toUpperCase()];
 
     if (!lobby) {
@@ -276,17 +355,19 @@ io.on("connection", (socket) => {
       return;
     }
 
-    lobby.players.push(socket.id);
+    lobby.players.push(buildPlayerRef(socket));
     socket.join(lobby.id);
     socket.roomId = lobby.id;
 
-    socket.emit("joinedRoom", { roomId: lobby.id, name: lobby.name });
+    socket.emit("joinedRoom", { roomId: lobby.id, name: lobby.name, ownerUsername: lobby.ownerUsername });
     io.to(lobby.id).emit("lobbyPlayersUpdate", { count: lobby.players.length, maxPlayers: lobby.maxPlayers });
     broadcastPublicRooms();
   });
 
   // ---- Host Oyunu Başlatır ----
   socket.on("startLobbyMatch", () => {
+    if (!ensureAuthForEvent(socket, "startLobbyMatch")) return;
+
     const roomId = socket.roomId;
     const lobby = lobbies[roomId];
     if (!lobby || lobby.hostId !== socket.id) return;
@@ -346,7 +427,7 @@ io.on("connection", (socket) => {
         socket.emit("outOfGuesses");
         socket.to(roomId).emit("opponentOutOfGuesses");
 
-        const allOut = room.players.every((id) => (room.wrongGuesses[id] || 0) >= MAX_WRONG_GUESSES);
+        const allOut = room.players.every((player) => (room.wrongGuesses[player.socketId] || 0) >= MAX_WRONG_GUESSES);
         if (allOut && !room.roundLocked) {
           room.roundLocked = true;
           io.to(roomId).emit("roundSkipped", { scores: room.scores });
@@ -370,8 +451,8 @@ io.on("connection", (socket) => {
       startCountdown(roomId);
     } else {
       room.players
-        .filter((id) => id !== socket.id)
-        .forEach((id) => io.to(id).emit("skipRequested"));
+        .filter((player) => player.socketId !== socket.id)
+        .forEach((player) => io.to(player.socketId).emit("skipRequested"));
       socket.emit("skipVoteRegistered");
     }
   });
@@ -382,7 +463,7 @@ io.on("connection", (socket) => {
     const room = rooms[roomId];
     if (!room) return;
 
-    room.players = room.players.filter((id) => id !== socket.id);
+    room.players = room.players.filter((player) => player.socketId !== socket.id);
     socket.to(roomId).emit("opponentLeft");
 
     if (room.players.length <= 1) delete rooms[roomId];
@@ -402,7 +483,7 @@ io.on("connection", (socket) => {
         socket.to(roomId).emit("lobbyClosedByHost");
         destroyLobby(roomId);
       } else {
-        lobby.players = lobby.players.filter((id) => id !== socket.id);
+        lobby.players = lobby.players.filter((player) => player.socketId !== socket.id);
         io.to(roomId).emit("lobbyPlayersUpdate", { count: lobby.players.length, maxPlayers: lobby.maxPlayers });
         broadcastPublicRooms();
       }
