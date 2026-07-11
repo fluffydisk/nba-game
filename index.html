@@ -1,8 +1,17 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Can you name the NBA player who played for both teams? Test your basketball knowledge with hoopknowledge.com — a fun NBA memory game. Time Attack, 1v1, and more!">
+  <meta property="og:title" content="hoopknowledge.com | NBA Basketball Memory Game">
+  <meta property="og:description" content="Can you name the NBA player who played for both teams? Test your basketball knowledge!">
+  <meta property="og:image" content="https://www.hoopknowledge.com/assets/hoopknowledge-logo.webp">
+  <meta property="og:url" content="https://www.hoopknowledge.com">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="hoopknowledge.com | NBA Basketball Memory Game">
+  <meta name="twitter:description" content="Can you name the NBA player who played for both teams? Test your basketball knowledge!">
   <title>hoopknowledge.com | Basketball Memory Game</title>
   <link rel="icon" type="image/webp" href="assets/hoopknowledge-logo.webp">
   <link rel="stylesheet" href="style.css">
@@ -61,12 +70,26 @@
     <button id="account-get-app-btn" class="account-get-app-btn" type="button" data-i18n="accountMenu.getTheApp">Get the App</button>
 
     <div class="account-social-row" aria-label="Social links">
-      <button class="account-social-btn" type="button">X</button>
-      <button class="account-social-btn" type="button">Discord</button>
-      <button class="account-social-btn" type="button">IG</button>
-      <button class="account-social-btn" type="button">TikTok</button>
+      <button class="account-social-btn" type="button" data-social="x">X</button>
+      <button class="account-social-btn" type="button" data-social="discord">Discord</button>
+      <button class="account-social-btn" type="button" data-social="instagram">IG</button>
+      <button class="account-social-btn" type="button" data-social="tiktok">TikTok</button>
     </div>
   </aside>
+
+  <div id="connection-indicator" class="connection-indicator" role="status" aria-live="polite"></div>
+
+  <div id="toast" class="toast" role="alert" aria-live="polite"></div>
+
+  <div id="confirm-dialog" class="modal-overlay">
+    <div class="modal-card confirm-dialog-card" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
+      <p id="confirm-dialog-title" class="confirm-dialog-title"></p>
+      <div class="confirm-dialog-actions">
+        <button id="confirm-dialog-yes" class="btn btn-primary"></button>
+        <button id="confirm-dialog-no" class="btn btn-secondary"></button>
+      </div>
+    </div>
+  </div>
 
   <div id="matchmaking-overlay" class="modal-overlay">
     <div class="modal-card">
@@ -306,6 +329,46 @@
       <p id="auth-feedback-message" class="feedback-message"></p>
     </div>
   </div>
+
+  <!-- TUTORIAL MODAL -->
+  <div id="tutorial-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+    <div class="modal-card tutorial-card">
+      <button id="tutorial-close-btn" class="tutorial-close-btn" type="button" aria-label="Close">✕</button>
+      <h2 id="tutorial-title" class="tutorial-title" data-i18n="tutorial.title">How to Play</h2>
+      <div class="tutorial-steps">
+        <div class="tutorial-step">
+          <div class="tutorial-step-icon">1</div>
+          <div class="tutorial-step-content">
+            <strong data-i18n="tutorial.step1Title">Two teams are shown</strong>
+            <p data-i18n="tutorial.step1Desc">Look at the two NBA teams displayed on the screen.</p>
+          </div>
+        </div>
+        <div class="tutorial-step">
+          <div class="tutorial-step-icon">2</div>
+          <div class="tutorial-step-content">
+            <strong data-i18n="tutorial.step2Title">Name a player</strong>
+            <p data-i18n="tutorial.step2Desc">Type the name of an NBA player who played for BOTH of those teams.</p>
+          </div>
+        </div>
+        <div class="tutorial-step">
+          <div class="tutorial-step-icon">3</div>
+          <div class="tutorial-step-content">
+            <strong data-i18n="tutorial.step3Title">Score points</strong>
+            <p data-i18n="tutorial.step3Desc">Correct answers earn points (and bonus time in Time Attack mode). Wrong guesses cost you!</p>
+          </div>
+        </div>
+        <div class="tutorial-step">
+          <div class="tutorial-step-icon">4</div>
+          <div class="tutorial-step-content">
+            <strong data-i18n="tutorial.step4Title">Challenge others</strong>
+            <p data-i18n="tutorial.step4Desc">Play 1v1 against friends or random opponents, share your scores, and climb the leaderboards!</p>
+          </div>
+        </div>
+      </div>
+      <button id="tutorial-got-it-btn" class="btn btn-primary" data-i18n="tutorial.gotItBtn">Got it!</button>
+    </div>
+  </div>
+
   <nav class="bottom-nav">
   <button class="bottom-nav-item active" data-nav="games">
     <span class="bn-icon">🎮</span>

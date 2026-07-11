@@ -9,6 +9,8 @@ const translations = {
   en: {
     nav: { title: "NBA Connect", games: "Games", leaderboards: "Leaderboards", challenges: "Challenges", mystats: "My Stats" },
     matchmaking: { searching: "Searching for opponent..." },
+    connection: { disconnected: "Disconnected. Reconnecting...", error: "Connection error. Retrying...", reconnecting: "Reconnecting..." },
+    tutorial: { title: "How to Play", step1Title: "Two teams are shown", step1Desc: "Look at the two NBA teams displayed on the screen.", step2Title: "Name a player", step2Desc: "Type the name of an NBA player who played for BOTH of those teams.", step3Title: "Score points", step3Desc: "Correct answers earn points (and bonus time in Time Attack mode). Wrong guesses cost you!", step4Title: "Challenge others", step4Desc: "Play 1v1 against friends or random opponents, share your scores, and climb the leaderboards!", gotItBtn: "Got it!" },
     hero: {
       title: "Can you find the <span>player</span> who played for both teams?",
       subtitle: "Pick a mode, find the player who played for both teams, and test your memory."
@@ -147,6 +149,8 @@ const translations = {
   tr: {
     nav: { title: "NBA Bağlantı", games: "Oyunlar", leaderboards: "Liderlik", challenges: "Görevler", mystats: "İstatistik" },
     matchmaking: { searching: "Rakip aranıyor..." },
+    connection: { disconnected: "Bağlantı koptu. Yeniden bağlanılıyor...", error: "Bağlantı hatası. Yeniden deneniyor...", reconnecting: "Yeniden bağlanılıyor..." },
+    tutorial: { title: "Nasıl Oynanır", step1Title: "İki takım gösterilir", step1Desc: "Ekrandaki iki NBA takımına bak.", step2Title: "Bir oyuncu söyle", step2Desc: "İKİ takımda da oynamış bir NBA oyuncusunun adını yaz.", step3Title: "Puan kazan", step3Desc: "Doğru cevaplar puan kazandırır (ve Zamana Karşı'nda bonus süre). Yanlış bildiklerin sana kaybettirir!", step4Title: "Meydan oku", step4Desc: "Arkadaşlarına veya rastgele rakiplere karşı 1v1 oyna, skorlarını paylaş ve liderlik tablosuna tırman!", gotItBtn: "Anladım!" },
     hero: {
       title: "İki takımda oynamış <span>oyuncuyu</span> bulabilir misin?",
       subtitle: "Modunu seç, iki takımda da oynamış oyuncuyu bul, hafızanı test et."
@@ -285,6 +289,8 @@ const translations = {
   de: {
     nav: { title: "NBA Verbindung", games: "Spiele", leaderboards: "Bestenliste", challenges: "Herausforderungen", mystats: "Statistik" },
     matchmaking: { searching: "Gegner wird gesucht..." },
+    connection: { disconnected: "Verbindung getrennt. Wiederverbinde...", error: "Verbindungsfehler. Versuche erneut...", reconnecting: "Wiederverbinde..." },
+    tutorial: { title: "So wird gespielt", step1Title: "Zwei Teams werden angezeigt", step1Desc: "Sieh dir die beiden NBA-Teams auf dem Bildschirm an.", step2Title: "Nenne einen Spieler", step2Desc: "Gib den Namen eines NBA-Spielers ein, der für BEIDE Teams gespielt hat.", step3Title: "Punkte sammeln", step3Desc: "Richtige Antworten geben Punkte (und Bonuszeit im Zeitangriff-Modus). Falsche Antworten kosten dich etwas!", step4Title: "Andere herausfordern", step4Desc: "Spiele 1v1 gegen Freunde oder zufällige Gegner, teile deine Ergebnisse und erklimme die Bestenliste!", gotItBtn: "Verstanden!" },
     hero: {
       title: "Kannst du den <span>Spieler</span> finden, der für beide Teams gespielt hat?",
       subtitle: "Wähle einen Modus, finde den Spieler, der für beide Teams gespielt hat, und teste dein Gedächtnis."
@@ -423,6 +429,8 @@ const translations = {
   es: {
     nav: { title: "NBA Conexión", games: "Juegos", leaderboards: "Clasificación", challenges: "Retos", mystats: "Mis Stats" },
     matchmaking: { searching: "Buscando oponente..." },
+    connection: { disconnected: "Desconectado. Reconectando...", error: "Error de conexión. Reintentando...", reconnecting: "Reconectando..." },
+    tutorial: { title: "Cómo jugar", step1Title: "Se muestran dos equipos", step1Desc: "Mira los dos equipos NBA que aparecen en la pantalla.", step2Title: "Nombra un jugador", step2Desc: "Escribe el nombre de un jugador NBA que haya jugado en AMBOS equipos.", step3Title: "Gana puntos", step3Desc: "Las respuestas correctas dan puntos (y tiempo extra en el modo Contrarreloj). ¡Las incorrectas te cuestan!", step4Title: "Desafía a otros", step4Desc: "Juega 1v1 contra amigos u oponentes aleatorios, comparte tus resultados y ¡sube en la clasificación!", gotItBtn: "¡Entendido!" },
     hero: {
       title: "¿Puedes encontrar al <span>jugador</span> que jugó en ambos equipos?",
       subtitle: "Elige un modo, encuentra al jugador que jugó en ambos equipos y pon a prueba tu memoria."
@@ -561,6 +569,8 @@ const translations = {
   fr: {
     nav: { title: "NBA Connexion", games: "Jeux", leaderboards: "Classement", challenges: "Défis", mystats: "Mes Stats" },
     matchmaking: { searching: "Recherche d'un adversaire..." },
+    connection: { disconnected: "Déconnecté. Reconnexion...", error: "Erreur de connexion. Nouvelle tentative...", reconnecting: "Reconnexion..." },
+    tutorial: { title: "Comment jouer", step1Title: "Deux équipes sont affichées", step1Desc: "Regarde les deux équipes NBA affichées à l'écran.", step2Title: "Trouve un joueur", step2Desc: "Tape le nom d'un joueur NBA qui a joué pour les DEUX équipes.", step3Title: "Marque des points", step3Desc: "Les bonnes réponses rapportent des points (et du temps bonus en mode Contre-la-montre). Les mauvaises réponses coûtent cher !", step4Title: "Défie les autres", step4Desc: "Joue en 1v1 contre des amis ou des adversaires aléatoires, partage tes scores et grimpe dans le classement !", gotItBtn: "Compris !" },
     hero: {
       title: "Peux-tu trouver le <span>joueur</span> qui a joué dans les deux équipes ?",
       subtitle: "Choisis un mode, trouve le joueur qui a joué dans les deux équipes et teste ta mémoire."

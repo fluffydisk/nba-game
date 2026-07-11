@@ -3,6 +3,7 @@
 // ==========================================
 let teamsData = [];
 let playersData = [];
+let fuseInstance = null; // Fuse.js fuzzy search instance
 const LOGO_BASE_URL = "https://cdn.nba.com/logos/nba";
 
 const screens = document.querySelectorAll(".screen");
@@ -405,7 +406,34 @@ if (openAuthModalBtn) {
 if (accountHowToPlayBtn) {
   accountHowToPlayBtn.addEventListener("click", () => {
     closeAccountPanel();
-    document.querySelector(".mode-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    openTutorialModal();
+  });
+}
+
+// Tutorial modal DOM
+const tutorialOverlay = document.getElementById("tutorial-overlay");
+const tutorialCloseBtn = document.getElementById("tutorial-close-btn");
+const tutorialGotItBtn = document.getElementById("tutorial-got-it-btn");
+
+function openTutorialModal() {
+  if (!tutorialOverlay) return;
+  tutorialOverlay.classList.add("active");
+}
+
+function closeTutorialModal() {
+  if (!tutorialOverlay) return;
+  tutorialOverlay.classList.remove("active");
+}
+
+if (tutorialCloseBtn) {
+  tutorialCloseBtn.addEventListener("click", closeTutorialModal);
+}
+if (tutorialGotItBtn) {
+  tutorialGotItBtn.addEventListener("click", closeTutorialModal);
+}
+if (tutorialOverlay) {
+  tutorialOverlay.addEventListener("click", (e) => {
+    if (e.target === tutorialOverlay) closeTutorialModal();
   });
 }
 
@@ -422,6 +450,21 @@ if (accountContactBtn) {
     window.location.href = "mailto:support@hoopknowledge.com";
   });
 }
+
+// Social media button links
+const SOCIAL_URLS = {
+  x: "https://x.com/hoopknowledge",
+  discord: "https://discord.gg/hoopknowledge",
+  instagram: "https://instagram.com/hoopknowledge",
+  tiktok: "https://tiktok.com/@hoopknowledge"
+};
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-social]");
+  if (!btn) return;
+  const platform = btn.getAttribute("data-social");
+  const url = SOCIAL_URLS[platform];
+  if (url) window.open(url, "_blank", "noopener");
+});
 if (closeAuthModalBtn) {
   closeAuthModalBtn.addEventListener("click", closeAuthModal);
 }
@@ -804,6 +847,41 @@ function reconnectSocketWithFreshAuth() {
   socket.connect();
 }
 
+// Socket baglanti durumu gostergesi
+const connectionIndicator = document.getElementById("connection-indicator");
+
+function showConnectionIndicator(text, className = "") {
+  if (!connectionIndicator) return;
+  connectionIndicator.textContent = text;
+  connectionIndicator.className = "connection-indicator" + (className ? ` ${className}` : "");
+  connectionIndicator.classList.add("active");
+}
+
+function hideConnectionIndicator() {
+  if (!connectionIndicator) return;
+  connectionIndicator.classList.remove("active");
+}
+
+socket.on("connect", () => {
+  hideConnectionIndicator();
+});
+
+socket.on("disconnect", () => {
+  showConnectionIndicator(t("connection.disconnected"), "");
+});
+
+socket.on("connect_error", () => {
+  showConnectionIndicator(t("connection.error"), "");
+});
+
+socket.on("reconnect_attempt", () => {
+  showConnectionIndicator(t("connection.reconnecting"), "reconnecting");
+});
+
+socket.on("reconnect", () => {
+  hideConnectionIndicator();
+});
+
 socket.on("waitingForOpponent", () => {
   showMatchmakingOverlay();
 });
@@ -925,6 +1003,58 @@ socket.on("opponentDisconnected", () => {
 // ==========================================
 // RAKİP ARAMA İPTALİ (menüden çıkınca)
 // ==========================================
+// ==========================================
+// TOAST VE CONFIRM DIALOG SISTEMI
+// ==========================================
+const toastEl = document.getElementById("toast");
+let toastTimer = null;
+
+function showToast(message, type = "") {
+  if (!toastEl) return;
+  toastEl.textContent = message;
+  toastEl.className = "toast" + (type ? ` toast-${type}` : "");
+  toastEl.classList.add("active");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("active"), 3000);
+}
+
+const confirmDialogOverlay = document.getElementById("confirm-dialog");
+const confirmDialogTitle = document.getElementById("confirm-dialog-title");
+const confirmDialogYes = document.getElementById("confirm-dialog-yes");
+const confirmDialogNo = document.getElementById("confirm-dialog-no");
+
+function showConfirm(message) {
+  return new Promise((resolve) => {
+    if (!confirmDialogOverlay || !confirmDialogTitle || !confirmDialogYes || !confirmDialogNo) {
+      resolve(true);
+      return;
+    }
+    confirmDialogTitle.textContent = message;
+    confirmDialogOverlay.classList.add("active");
+
+    const cleanup = () => {
+      confirmDialogOverlay.classList.remove("active");
+      confirmDialogYes.removeEventListener("click", onYes);
+      confirmDialogNo.removeEventListener("click", onNo);
+    };
+
+    const onYes = () => { cleanup(); resolve(true); };
+    const onNo = () => { cleanup(); resolve(false); };
+
+    confirmDialogYes.addEventListener("click", onYes);
+    confirmDialogNo.addEventListener("click", onNo);
+  });
+}
+
+// Backdrop click dismiss for confirm dialog
+if (confirmDialogOverlay) {
+  confirmDialogOverlay.addEventListener("click", (e) => {
+    if (e.target === confirmDialogOverlay) {
+      confirmDialogOverlay.classList.remove("active");
+    }
+  });
+}
+
 function clearStartFeedback() {
   startFeedback.textContent = "";
   startFeedback.className = "feedback-message";
@@ -1072,7 +1202,7 @@ cancelLobbyBtn.addEventListener("click", () => {
 });
 
 socket.on("lobbyClosedByHost", () => {
-  alert(t("lobby.hostClosedAlert"));
+  showToast(t("lobby.hostClosedAlert"), "error");
   changeScreen("start-screen");
 });
 
@@ -1168,7 +1298,7 @@ homeLogo.addEventListener("click", () => {
   }
 
   if (activeScreen === "game-screen" && gameMode === "online") {
-    const confirmed = confirm(t("game.leaveConfirm"));
+    const confirmed = await showConfirm(t("game.leaveConfirm"));
     if (!confirmed) return;
     socket.emit("leaveMatch");
   }
@@ -1276,6 +1406,16 @@ async function loadData() {
     try {
       playersData = JSON.parse(playersText);
       console.log("✅ players.json başarıyla yüklendi! Oyuncu sayısı:", playersData.length);
+      // Fuse.js fuzzy search init
+      if (typeof Fuse !== "undefined") {
+        fuseInstance = new Fuse(playersData, {
+          keys: ["name"],
+          threshold: 0.4,
+          distance: 100,
+          minMatchCharLength: 1
+        });
+        console.log("✅ Fuse.js fuzzy search hazır");
+      }
     } catch (err) {
       console.error("❌ HATA: players.json çözümlenemedi! Gelen verinin ilk 100 karakteri şu:");
       console.error(playersText.substring(0, 100));
@@ -1317,13 +1457,21 @@ function showSuggestions(inputValue) {
     return;
   }
 
-  const normalizedInput = normalizeText(inputValue);
-  const inputWords = normalizedInput.split(/\s+/).filter(word => word.length > 0);
+  let matches;
 
-  const matches = playersData.filter((player) => {
-    const nameParts = normalizeText(player.name).split(/\s+/);
-    return inputWords.every(word => nameParts.some(part => part.startsWith(word)));
-  });
+  if (fuseInstance) {
+    // Fuse.js ile fuzzy search (typo toleransli)
+    const fuseResults = fuseInstance.search(inputValue.trim(), { limit: 20 });
+    matches = fuseResults.map(r => r.item);
+  } else {
+    // Fallback: manuel prefix-match (Fuse yuklenmemisse)
+    const normalizedInput = normalizeText(inputValue);
+    const inputWords = normalizedInput.split(/\s+/).filter(word => word.length > 0);
+    matches = playersData.filter((player) => {
+      const nameParts = normalizeText(player.name).split(/\s+/);
+      return inputWords.every(word => nameParts.some(part => part.startsWith(word)));
+    });
+  }
 
   if (matches.length === 0) {
     suggestionsList.classList.remove("active");
@@ -1350,7 +1498,12 @@ function showSuggestions(inputValue) {
   suggestionsList.classList.add("active");
 }
 
-playerInput.addEventListener("input", (e) => showSuggestions(e.target.value));
+// Input debounce: 150ms gecikmeli arama
+let inputDebounceTimer = null;
+playerInput.addEventListener("input", (e) => {
+  clearTimeout(inputDebounceTimer);
+  inputDebounceTimer = setTimeout(() => showSuggestions(e.target.value), 150);
+});
 
 playerInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
@@ -1383,7 +1536,7 @@ document.addEventListener("click", (e) => {
 // ==========================================
 offlinePlayBtn.addEventListener("click", () => {
   if (!teamsData || teamsData.length < 2) {
-    alert(t("game.dataError"));
+    showToast(t("game.dataError"), "error");
     return;
   }
 
