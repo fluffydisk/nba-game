@@ -159,27 +159,6 @@ function getIsoWeek(date) {
   return { year: t.getUTCFullYear(), week };
 }
 
-// Simple in-memory rate limiter: Map<socketId, Map<action, lastTimestamp>>
-const rateLimitMap = new Map();
-function checkRateLimit(socketId, action, minIntervalMs) {
-  const now = Date.now();
-  let socketMap = rateLimitMap.get(socketId);
-  if (!socketMap) {
-    socketMap = new Map();
-    rateLimitMap.set(socketId, socketMap);
-  }
-  const last = socketMap.get(action) || 0;
-  if (now - last < minIntervalMs) return false;
-  socketMap.set(action, now);
-  // Cleanup old entries periodically (keep map small)
-  if (socketMap.size > 10) {
-    for (const [a, t] of socketMap) {
-      if (now - t > 60000) socketMap.delete(a);
-    }
-  }
-  return true;
-}
-
 function buildPublicUserId(uid) {
   const source = String(uid || "");
   if (!source) return "00000000";
