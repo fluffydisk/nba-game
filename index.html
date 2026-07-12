@@ -76,8 +76,6 @@
 
     <button id="account-get-app-btn" class="account-get-app-btn" type="button" data-i18n="accountMenu.getTheApp">Get the App</button>
 
-    <button id="account-mute-btn" class="account-mute-btn" type="button" aria-pressed="false" data-i18n="accountMenu.mute">🔊 Sound</button>
-
     <div class="account-social-row" aria-label="Social links">
       <button class="account-social-btn" type="button" data-social="x">X</button>
       <button class="account-social-btn" type="button" data-social="discord">Discord</button>
@@ -227,14 +225,6 @@
       </div>
 
       <div id="game-feedback-message" class="feedback-message"></div>
-      <div id="time-attack-feedback-card" class="time-attack-feedback-card" aria-live="polite" hidden>
-        <div class="time-attack-feedback-icon" id="time-attack-feedback-icon">!</div>
-        <div class="time-attack-feedback-copy">
-          <div class="time-attack-feedback-title" id="time-attack-feedback-title"></div>
-          <div class="time-attack-feedback-body" id="time-attack-feedback-body"></div>
-        </div>
-        <div class="time-attack-feedback-delta" id="time-attack-feedback-delta"></div>
-      </div>
     </section>
 
     <section id="gameover-screen" class="screen">
@@ -261,6 +251,44 @@
 
       <button id="online-share-run-btn" class="btn btn-primary" data-i18n="onlineGameover.shareBtn">📤 Maçı Paylaş</button>
       <button id="online-restart-btn" class="btn btn-secondary" data-i18n="onlineGameover.backToMenuBtn">Ana Menüye Dön</button>
+    </section>
+
+    <!-- LEADERBOARD SCREEN -->
+    <section id="leaderboard-screen" class="screen screen-wide">
+      <div class="leaderboard-header">
+        <h2 class="leaderboard-title" data-i18n="leaderboard.title">Leaderboards</h2>
+      </div>
+      <div class="leaderboard-tabs">
+        <button class="leaderboard-tab active" data-lb-tab="timeAttack" data-i18n="leaderboard.tabTimeAttack">Time Attack</button>
+        <button class="leaderboard-tab" data-lb-tab="online" data-i18n="leaderboard.tabOnline">1v1 Matches</button>
+      </div>
+      <div class="leaderboard-content" id="leaderboard-content">
+        <p class="leaderboard-loading" id="leaderboard-loading">Loading...</p>
+      </div>
+    </section>
+
+    <!-- MY STATS SCREEN -->
+    <section id="mystats-screen" class="screen screen-wide">
+      <div class="mystats-header">
+        <h2 class="mystats-title" data-i18n="mystats.title">My Stats</h2>
+      </div>
+      <div class="mystats-content" id="mystats-content">
+        <p class="mystats-loading" id="mystats-loading">Loading...</p>
+      </div>
+    </section>
+
+    <!-- CHALLENGES SCREEN -->
+    <section id="challenges-screen" class="screen screen-wide">
+      <div class="challenges-header">
+        <h2 class="challenges-title" data-i18n="challenges.title">Challenges</h2>
+      </div>
+      <div class="challenges-tabs">
+        <button class="challenges-tab active" data-challenge-tab="daily" data-i18n="challenges.daily">Daily Challenge</button>
+        <button class="challenges-tab" data-challenge-tab="weekly" data-i18n="challenges.weekly">Weekly Challenge</button>
+      </div>
+      <div id="challenge-content" class="challenge-content">
+        <p class="challenge-loading">Loading...</p>
+      </div>
     </section>
   </div>
 
@@ -378,44 +406,6 @@
       <button id="tutorial-got-it-btn" class="btn btn-primary" data-i18n="tutorial.gotItBtn">Got it!</button>
     </div>
   </div>
-
-  <!-- LEADERBOARD SCREEN -->
-  <section id="leaderboard-screen" class="screen screen-wide">
-    <div class="leaderboard-header">
-      <h2 class="leaderboard-title" data-i18n="leaderboard.title">Leaderboards</h2>
-    </div>
-    <div class="leaderboard-tabs">
-      <button class="leaderboard-tab active" data-lb-tab="timeAttack" data-i18n="leaderboard.tabTimeAttack">Time Attack</button>
-      <button class="leaderboard-tab" data-lb-tab="online" data-i18n="leaderboard.tabOnline">1v1 Matches</button>
-    </div>
-    <div class="leaderboard-content" id="leaderboard-content">
-      <p class="leaderboard-loading" id="leaderboard-loading">Loading...</p>
-    </div>
-  </section>
-
-  <!-- MY STATS SCREEN -->
-  <section id="mystats-screen" class="screen screen-wide">
-    <div class="mystats-header">
-      <h2 class="mystats-title" data-i18n="mystats.title">My Stats</h2>
-    </div>
-    <div class="mystats-content" id="mystats-content">
-      <p class="mystats-loading" id="mystats-loading">Loading...</p>
-    </div>
-  </section>
-
-  <!-- CHALLENGES SCREEN -->
-  <section id="challenges-screen" class="screen screen-wide">
-    <div class="challenges-header">
-      <h2 class="challenges-title" data-i18n="challenges.title">Challenges</h2>
-    </div>
-    <div class="challenges-tabs">
-      <button class="challenges-tab active" data-challenge-tab="daily" data-i18n="challenges.daily">Daily Challenge</button>
-      <button class="challenges-tab" data-challenge-tab="weekly" data-i18n="challenges.weekly">Weekly Challenge</button>
-    </div>
-    <div id="challenge-content" class="challenge-content">
-      <p class="challenge-loading">Loading...</p>
-    </div>
-  </section>
 
   <nav class="bottom-nav">
   <button class="bottom-nav-item active" data-nav="games">

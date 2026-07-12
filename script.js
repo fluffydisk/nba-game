@@ -565,7 +565,7 @@ if (authGoogleBtn) {
           authResult = await currentUser.linkWithPopup(provider);
         } catch (err) {
           if (err?.code === "auth/credential-already-in-use") {
-            authResult = await auth.signInWithPopup(provider);
+            authResult = await auth.signInWithCredential(err.credential);
           } else {
             throw err;
           }
@@ -688,11 +688,6 @@ function setTeamCardContent(logoEl, nameEl, team) {
   nameEl.textContent = team.name;
 }
 
-function triggerRollFrame(card) {
-  card.classList.remove("team-card-rolling");
-  void card.offsetWidth;
-  card.classList.add("team-card-rolling");
-}
 
 function buildTeamReelItem(team) {
   const item = document.createElement("div");
@@ -746,12 +741,6 @@ function spinReel(card, logoEl, nameEl, finalTeam, { itemCount, duration, startD
       strip.style.transform = "translateY(0px)";
     });
 
-    // Roulette tick sounds during spin (8 ticks over duration)
-    for (let i = 0; i < 8; i++) {
-      setTimeout(() => playRouletteTick(), startDelay + (duration * i) / 8);
-    }
-    // Slowing down sound near end
-    setTimeout(() => playRouletteSlowing(), startDelay + duration - 300);
 
     setTimeout(() => strip.classList.remove("team-reel-strip-spinning"), Math.max(duration - 260, 0));
 
@@ -1329,6 +1318,10 @@ homeLogo.addEventListener("click", async () => {
     socket.emit("cancelFindMatch");
   }
 
+  document.querySelectorAll(".top-nav-link").forEach(b => b.classList.remove("top-nav-link-active"));
+  document.querySelectorAll(".bottom-nav-item").forEach(b => b.classList.remove("active"));
+  document.querySelector('.top-nav-link[data-nav="games"]')?.classList.add("top-nav-link-active");
+  document.querySelector('.bottom-nav-item[data-nav="games"]')?.classList.add("active");
   changeScreen("start-screen");
 });
 
@@ -1410,15 +1403,11 @@ onlineShareRunBtn.addEventListener("click", () => {
 // ==========================================
 async function loadData() {
   try {
-    console.log("🔍 Veri yükleme işlemi başlatıldı...");
-
     const playersRes = await fetch("data/players.json");
     const playersText = await playersRes.text();
-    console.log("📄 players.json sunucu yanıt kodu:", playersRes.status);
 
     const teamsRes = await fetch("data/teams.json");
     const teamsText = await teamsRes.text();
-    console.log("📄 teams.json sunucu yanıt kodu:", teamsRes.status);
 
     try {
       playersData = JSON.parse(playersText);
@@ -1576,14 +1565,6 @@ function hideTimeAttackFeedbackCard() {
   timeAttackFeedbackDelta.textContent = "";
 }
 
-function showTimeAttackWrongCard() {
-  if (!timeAttackFeedbackCard) return;
-  timeAttackFeedbackIcon.textContent = "!";
-  timeAttackFeedbackTitle.textContent = t("game.wrongTimePenaltyTitle");
-  timeAttackFeedbackBody.textContent = t("game.wrongTimePenaltyBody");
-  timeAttackFeedbackDelta.textContent = `-${TIME_ATTACK_TIME_DELTA}s`;
-  timeAttackFeedbackCard.hidden = false;
-}
 
 function showTimeAttackGameoverModal() {
   if (timeAttackFinalScoreDisplay) {
@@ -2050,16 +2031,6 @@ document.querySelectorAll(".top-nav-link").forEach((btn) => {
   });
 });
 
-// Home logo click
-if (homeLogo) {
-  homeLogo.addEventListener("click", () => {
-    changeScreen("start-screen");
-    document.querySelectorAll(".top-nav-link").forEach(b => b.classList.remove("top-nav-link-active"));
-    document.querySelectorAll(".bottom-nav-item").forEach(b => b.classList.remove("active"));
-    document.querySelector('.top-nav-link[data-nav="games"]')?.classList.add("top-nav-link-active");
-    document.querySelector('.bottom-nav-item[data-nav="games"]')?.classList.add("active");
-  });
-}
 
 // ==========================================
 // LIDERLIK TABLOSU
@@ -2131,10 +2102,8 @@ async function loadMyStats() {
   container.innerHTML = `<p class="mystats-loading">${t("common.loading") || "Loading..."}</p>`;
 
   const user = auth.currentUser;
-  console.log("[MyStats] Auth user:", user ? `uid=${user.uid}, isAnonymous=${user.isAnonymous}` : "null");
 
   if (!user || user.isAnonymous) {
-    console.log("[MyStats] User is anonymous or null, showing noData message");
     container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
     return;
   }
@@ -2554,7 +2523,3 @@ function playCountdownTick() {}
 function playCountdownFinal() {}
 function playSeriesWin() {}
 function playSeriesLose() {}
-function playRouletteTick() {}
-function playRouletteSlowing() {}
-
-// Mute button — permanently hidden since sounds removed (CSS default: display:none)

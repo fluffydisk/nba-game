@@ -1,1 +1,11 @@
+# AI Agent Workspaces & Logs
+.agents/
+.claude/
+skills-lock.json
+
+# Dependencies (Double check if server/node_modules got tracked!)
+node_modules/
 server/node_modules/
+
+# Local Firebase cache
+.firebase/

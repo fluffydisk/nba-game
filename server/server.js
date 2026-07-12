@@ -15,6 +15,15 @@ const admin = {
   firestore: () => getFirestore(firebaseApp)
 };
 const db = admin.firestore();
+
+// Ortak token dogrulama + kullanici profili cikarma (tekrar eden kod icin)
+async function getVerifiedUser(token) {
+  const decoded = await admin.auth().verifyIdToken(token);
+  const userRecord = await admin.auth().getUser(decoded.uid);
+  const username = String(userRecord.displayName || decoded.email?.split("@")[0] || "Guest").trim();
+  const photoURL = String(userRecord.photoURL || "").trim();
+  return { decoded, userRecord, username, photoURL };
+}
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -752,10 +761,7 @@ app.post("/api/score/timeattack", express.json(), async (req, res) => {
     return res.status(400).json({ error: "missing_token_or_score" });
   }
   try {
-    const decoded = await admin.auth().verifyIdToken(token);
-    const userRecord = await admin.auth().getUser(decoded.uid);
-    const username = String(userRecord.displayName || decoded.email?.split("@")[0] || "Guest").trim();
-    const photoURL = String(userRecord.photoURL || "").trim();
+    const { decoded, username, photoURL } = await getVerifiedUser(token);
     await saveTimeAttackScore(decoded.uid, username, photoURL, score);
     res.json({ success: true });
   } catch (err) {
@@ -810,29 +816,12 @@ app.get("/api/stats/:uid", async (req, res) => {
   }
 });
 
-// Data version endpoint - returns last modified time of players.json for freshness check
-app.get("/api/data-version", (req, res) => {
-  const fs = require("fs");
-  const path = require("path");
-  const playersPath = path.join(__dirname, "data/players.json");
-  try {
-    const stats = fs.statSync(playersPath);
-    res.json({
-      lastModified: stats.mtime.toISOString(),
-      size: stats.size
-    });
-  } catch (err) {
-    res.status(500).json({ error: "data_file_unavailable" });
-  }
-});
 
 // ==========================================
 // PAYLAŞIM ENDPOINT'LERİ
 // ==========================================
 
-// Not: Deploy ederken bu iki ortam değişkenini ayarla:
-// PUBLIC_URL   -> sunucunun kendi adresi (ör: https://nba-baglanti.onrender.com)
-// FRONTEND_URL -> oyunun oynandığı GitHub Pages adresi (ör: https://kullanici.github.io/nba-baglanti)
+// PUBLIC_URL ve FRONTEND_URL Render dashboard'unda ortam degiskeni olarak ayarlaniyor.
 
 // ==========================================
 // CHALLENGE ENDPOINT'LERI
@@ -851,10 +840,7 @@ app.post("/api/challenges/:type/submit", express.json(), async (req, res) => {
   }
 
   try {
-    const decoded = await admin.auth().verifyIdToken(token);
-    const userRecord = await admin.auth().getUser(decoded.uid);
-    const username = String(userRecord.displayName || decoded.email?.split("@")[0] || "Guest").trim();
-    const photoURL = String(userRecord.photoURL || "").trim();
+    const { decoded, username, photoURL } = await getVerifiedUser(token);
 
     // Challenge ID: daily -> YYYY-MM-DD, weekly -> YYYY-WNN (ISO week)
     const now = new Date();
@@ -995,7 +981,7 @@ app.get("/share/:id/image.png", async (req, res) => {
 app.get("/share/:id", (req, res) => {
   const record = sharesCache[req.params.id];
   const baseUrl = process.env.PUBLIC_URL || `${req.protocol}://${req.get("host")}`;
-  const frontendUrl = process.env.FRONTEND_URL || "https://fluffydisk.github.io/nba-game/";
+  const frontendUrl = process.env.FRONTEND_URL || "https://www.hoopknowledge.com";
 
   if (!record) return res.redirect(frontendUrl);
 

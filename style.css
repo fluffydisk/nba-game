@@ -81,14 +81,6 @@ body {
 }
 
 /* ---------- BAŞLANGIÇ EKRANI ---------- */
-.logo-title {
-  font-size: 2.2rem;
-  font-weight: 800;
-}
-
-.logo-title span {
-  color: var(--accent);
-}
 
 .subtitle {
   color: var(--text-secondary);
@@ -249,6 +241,8 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  position: relative;
+  transition: box-shadow 0.3s ease;
 }
 
 .team-logo {
@@ -361,8 +355,7 @@ body {
   border-bottom: none;
 }
 
-.suggestions-list li:hover,
-.suggestions-list li.highlighted {
+.suggestions-list li:hover {
   background: rgba(232, 89, 12, 0.15);
   color: var(--accent-hover);
 }
@@ -382,71 +375,6 @@ body {
   color: var(--error);
 }
 
-.time-attack-feedback-card {
-  width: 100%;
-  min-height: 86px;
-  display: grid;
-  grid-template-columns: 44px 1fr auto;
-  align-items: center;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid rgba(224, 49, 49, 0.48);
-  border-radius: var(--radius);
-  background:
-    linear-gradient(135deg, rgba(224, 49, 49, 0.18), rgba(26, 29, 36, 0.96) 45%),
-    var(--card-bg);
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.36), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-  text-align: left;
-  animation: feedback-card-pop 0.22s ease-out;
-}
-
-.time-attack-feedback-card[hidden] {
-  display: none;
-}
-
-.time-attack-feedback-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(224, 49, 49, 0.22);
-  border: 1px solid rgba(224, 49, 49, 0.55);
-  color: #ffb4b4;
-  font-size: 1.45rem;
-  font-weight: 900;
-}
-
-.time-attack-feedback-title {
-  color: var(--text-primary);
-  font-size: 1rem;
-  font-weight: 850;
-}
-
-.time-attack-feedback-body {
-  color: var(--text-secondary);
-  font-size: 0.88rem;
-  line-height: 1.35;
-  margin-top: 2px;
-}
-
-.time-attack-feedback-delta {
-  color: #ffb4b4;
-  font-size: 1.35rem;
-  font-weight: 900;
-  white-space: nowrap;
-}
-
-@keyframes feedback-card-pop {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
 
 /* ---------- OYUN SONU ---------- */
 .final-score {
@@ -469,9 +397,6 @@ body {
   .team-logo {
     width: 55px;
     height: 55px;
-  }
-  .logo-title {
-    font-size: 1.8rem;
   }
 }
 
@@ -716,11 +641,6 @@ body {
   background: rgba(255, 255, 255, 0.03);
 }
 
-.account-mute-btn {
-  display: none;
-  width: calc(100% - 32px);
-  margin: 0 16px 10px;
-}
 
 .account-signout-btn {
   margin-top: auto;
@@ -1568,32 +1488,12 @@ body {
     padding-top: 64px;
   }
 
-  .time-attack-feedback-card {
-    grid-template-columns: 38px 1fr;
-  }
-
-  .time-attack-feedback-icon {
-    width: 38px;
-    height: 38px;
-    font-size: 1.25rem;
-  }
-
-  .time-attack-feedback-delta {
-    grid-column: 1 / -1;
-    justify-self: center;
-  }
-
   .share-platform-row {
     flex-wrap: wrap;
   }
   .share-platform-btn {
     flex: 1 1 40%;
   }
-}
-
-.team-card {
-  position: relative;
-  transition: box-shadow 0.3s ease;
 }
 
 @keyframes team-card-land {
@@ -1649,10 +1549,6 @@ body {
 @keyframes vs-badge-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.45; transform: scale(1.2); }
-}
-
-#game-screen.mode-online .top-bar .lives {
-  display: none;
 }
 
 .online-series-tracker {
@@ -1715,10 +1611,6 @@ body {
   font-weight: 800;
   letter-spacing: 0.9px;
   margin: 0 2px;
-}
-
-#game-screen.mode-online .top-bar .lives {
-  display: none;
 }
 
 /* ---------- TAHMİN BUBBLE'LARI ---------- */
