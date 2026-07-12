@@ -32,6 +32,31 @@ app.use((req, res, next) => {
 });
 
 // ==========================================
+// RATE LIMITING (per-socket in-memory)
+// ==========================================
+const rateLimitMap = new Map(); // socketId -> { submitAnswer: lastTs, voteSkip: lastTs, findMatch: lastTs, createRoom: lastTs }
+
+function checkRateLimit(socketId, action, minIntervalMs) {
+  const now = Date.now();
+  const entry = rateLimitMap.get(socketId) || {};
+  const last = entry[action] || 0;
+  if (now - last < minIntervalMs) return false;
+  entry[action] = now;
+  rateLimitMap.set(socketId, entry);
+  return true;
+}
+
+// Cleanup stale entries periodically
+setInterval(() => {
+  const now = Date.now();
+  for (const [sid, entry] of rateLimitMap.entries()) {
+    // Remove entries older than 5 minutes with no activity
+    const latest = Math.max(...Object.values(entry), 0);
+    if (now - latest > 5 * 60 * 1000) rateLimitMap.delete(sid);
+  }
+}, 60 * 1000);
+
+// ==========================================
 // VERİ YÜKLEME
 // ==========================================
 const playersData = JSON.parse(fs.readFileSync(path.join(__dirname, "data/players.json")));
@@ -121,6 +146,38 @@ function generateRoomCode() {
     code = Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
   } while (lobbies[code]);
   return code;
+}
+
+// ISO 8601 hafta numarasi + ait oldugu yil.
+// Orn: 2026-01-01 -> {year:2025, week:1} (onceki yilin son haftasina ait).
+function getIsoWeek(date) {
+  const t = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = (t.getUTCDay() + 6) % 7; // Pazartesi=0 ... Pazar=6
+  t.setUTCDate(t.getUTCDate() - day + 3); // icinde bulunulan haftanin Persembe'ye git
+  const firstThursday = new Date(Date.UTC(t.getUTCFullYear(), 0, 4));
+  const week = 1 + Math.round((t - firstThursday) / (7 * 24 * 3600 * 1000));
+  return { year: t.getUTCFullYear(), week };
+}
+
+// Simple in-memory rate limiter: Map<socketId, Map<action, lastTimestamp>>
+const rateLimitMap = new Map();
+function checkRateLimit(socketId, action, minIntervalMs) {
+  const now = Date.now();
+  let socketMap = rateLimitMap.get(socketId);
+  if (!socketMap) {
+    socketMap = new Map();
+    rateLimitMap.set(socketId, socketMap);
+  }
+  const last = socketMap.get(action) || 0;
+  if (now - last < minIntervalMs) return false;
+  socketMap.set(action, now);
+  // Cleanup old entries periodically (keep map small)
+  if (socketMap.size > 10) {
+    for (const [a, t] of socketMap) {
+      if (now - t > 60000) socketMap.delete(a);
+    }
+  }
+  return true;
 }
 
 function buildPublicUserId(uid) {
@@ -363,9 +420,14 @@ io.on("connection", (socket) => {
   // ---- 1. Hızlı Eşleş ----
   socket.on("findMatch", () => {
     if (!ensureAuthForEvent(socket, "findMatch")) return;
+    // Rate limit: max 1 per 3 seconds
+    if (!checkRateLimit(socket.id, "findMatch", 3000)) {
+      socket.emit("rateLimited", { action: "findMatch" });
+      return;
+    }
 
     if (waitingPlayer && waitingPlayer.id === socket.id) {
-      socket.emit("waitingForOpponent"); 
+      socket.emit("waitingForOpponent");
       return;
     }
 
@@ -410,6 +472,11 @@ io.on("connection", (socket) => {
   // ---- 2. Oda Kur ----
   socket.on("createRoom", ({ name, password, isPrivate, seriesLength }) => {
     if (!ensureAuthForEvent(socket, "createRoom")) return;
+    // Rate limit: max 1 per 3 seconds
+    if (!checkRateLimit(socket.id, "createRoom", 3000)) {
+      socket.emit("rateLimited", { action: "createRoom" });
+      return;
+    }
 
     const roomCode = generateRoomCode();
     const maxPlayers = 2; // Şimdilik sadece 1v1 destekleniyor
@@ -470,6 +537,11 @@ io.on("connection", (socket) => {
   // ---- 4. Odaya Katıl ----
   socket.on("joinRoom", ({ roomId, password }) => {
     if (!ensureAuthForEvent(socket, "joinRoom")) return;
+    // Rate limit: max 1 per 3 seconds
+    if (!checkRateLimit(socket.id, "joinRoom", 3000)) {
+      socket.emit("rateLimited", { action: "joinRoom" });
+      return;
+    }
 
     const lobby = lobbies[roomId?.toUpperCase()];
 
@@ -517,6 +589,9 @@ io.on("connection", (socket) => {
 
   // ---- 5. Cevap Gönderme ----
   socket.on("submitAnswer", ({ answer }) => {
+    // Rate limit: max 1 per 500ms
+    if (!checkRateLimit(socket.id, "submitAnswer", 500)) return;
+
     const roomId = socket.roomId;
     const room = rooms[roomId];
     if (!room || room.roundLocked) return;
@@ -590,6 +665,9 @@ io.on("connection", (socket) => {
 
   // ---- 6. Takımı Atla Oylaması ----
   socket.on("voteSkip", () => {
+    // Rate limit: max 1 per 2 seconds
+    if (!checkRateLimit(socket.id, "voteSkip", 2000)) return;
+
     const roomId = socket.roomId;
     const room = rooms[roomId];
     if (!room || room.roundLocked) return;
@@ -746,6 +824,22 @@ app.get("/api/stats/:uid", async (req, res) => {
   }
 });
 
+// Data version endpoint - returns last modified time of players.json for freshness check
+app.get("/api/data-version", (req, res) => {
+  const fs = require("fs");
+  const path = require("path");
+  const playersPath = path.join(__dirname, "data/players.json");
+  try {
+    const stats = fs.statSync(playersPath);
+    res.json({
+      lastModified: stats.mtime.toISOString(),
+      size: stats.size
+    });
+  } catch (err) {
+    res.status(500).json({ error: "data_file_unavailable" });
+  }
+});
+
 // ==========================================
 // PAYLAŞIM ENDPOINT'LERİ
 // ==========================================
@@ -776,13 +870,25 @@ app.post("/api/challenges/:type/submit", express.json(), async (req, res) => {
     const username = String(userRecord.displayName || decoded.email?.split("@")[0] || "Guest").trim();
     const photoURL = String(userRecord.photoURL || "").trim();
 
-    // Challenge ID: daily -> YYYY-MM-DD, weekly -> YYYY-WW
+    // Challenge ID: daily -> YYYY-MM-DD, weekly -> YYYY-WNN (ISO week)
     const now = new Date();
+    const isoWeek = getIsoWeek(now);
     const challengeId = type === "daily"
       ? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
-      : `${now.getFullYear()}-W${Math.ceil(now.getDate() / 7)}`;
+      : `${isoWeek.year}-W${String(isoWeek.week).padStart(2, "0")}`;
 
-    await db.collection("challenges").doc(challengeId).collection("submissions").doc(decoded.uid).set({
+    const subRef = db.collection("challenges").doc(challengeId).collection("submissions").doc(decoded.uid);
+    const existing = await subRef.get();
+    if (existing.exists) {
+      const prev = existing.data();
+      // Daha once gonderilmis: sadece yeni skor daha iyiyse guncelle (server-authoritative dedupe)
+      if (typeof score === "number" && score > (typeof prev.score === "number" ? prev.score : 0)) {
+        await subRef.update({ score, submittedAt: Timestamp.now() });
+      }
+      return res.json({ success: true, alreadySubmitted: true });
+    }
+
+    await subRef.set({
       userId: decoded.uid,
       username,
       photoURL,
@@ -807,9 +913,10 @@ app.get("/api/challenges/:type/leaderboard", async (req, res) => {
 
   try {
     const now = new Date();
+    const iso = getIsoWeek(now);
     const challengeId = type === "daily"
       ? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
-      : `${now.getFullYear()}-W${Math.ceil(now.getDate() / 7)}`;
+      : `${iso.year}-W${String(iso.week).padStart(2, "0")}`;
 
     const snapshot = await db.collection("challenges")
       .doc(challengeId)
@@ -826,6 +933,24 @@ app.get("/api/challenges/:type/leaderboard", async (req, res) => {
   } catch (err) {
     console.error("Challenge leaderboard fetch error:", err);
     res.status(500).json({ error: "fetch_failed" });
+  }
+});
+
+// Data version endpoint for client freshness check
+app.get("/api/data-version", (req, res) => {
+  const playersPath = path.join(__dirname, "data/players.json");
+  const teamsPath = path.join(__dirname, "data/teams.json");
+  try {
+    const playersStat = fs.statSync(playersPath);
+    const teamsStat = fs.statSync(teamsPath);
+    const lastModified = Math.max(playersStat.mtimeMs, teamsStat.mtimeMs);
+    res.json({
+      version: new Date(lastModified).toISOString(),
+      playersCount: playersData.length,
+      teamsCount: teamsData.length
+    });
+  } catch (err) {
+    res.status(500).json({ error: "data_not_found" });
   }
 });
 

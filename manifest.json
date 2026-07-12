@@ -1,0 +1,19 @@
+{
+  "name": "hoopknowledge.com NBA Basketball Memory Game",
+  "short_name": "hoopknowledge",
+  "description": "Can you name the NBA player who played for both teams? Test your basketball knowledge with Time Attack, 1v1, and daily challenges.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0f1d",
+  "theme_color": "#ff7a00",
+  "lang": "en",
+  "categories": ["games", "sports", "entertainment"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

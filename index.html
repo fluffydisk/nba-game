@@ -14,6 +14,7 @@
   <meta name="twitter:description" content="Can you name the NBA player who played for both teams? Test your basketball knowledge!">
   <title>hoopknowledge.com | Basketball Memory Game</title>
   <link rel="icon" type="image/webp" href="assets/hoopknowledge-logo.webp">
+  <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -68,6 +69,8 @@
     <button id="open-auth-modal-btn" class="btn btn-primary account-panel-btn account-signin-btn" data-i18n="auth.signInBtn">Sign In</button>
 
     <button id="account-get-app-btn" class="account-get-app-btn" type="button" data-i18n="accountMenu.getTheApp">Get the App</button>
+
+    <button id="account-mute-btn" class="account-mute-btn" type="button" aria-pressed="false" data-i18n="accountMenu.mute">🔊 Sound</button>
 
     <div class="account-social-row" aria-label="Social links">
       <button class="account-social-btn" type="button" data-social="x">X</button>
@@ -278,6 +281,7 @@
         <div class="share-card-champion" id="share-card-champion" data-i18n="share.champion">SERİ</div>
         <div class="share-card-score" id="share-card-score">0</div>
         <div class="share-card-label" id="share-card-label" data-i18n="share.label">ART ARDA DOĞRU BİLDİ</div>
+        <div class="share-card-players" id="share-card-players" style="display:none;"></div>
         <p class="share-card-taunt" id="share-card-taunt">-</p>
       </div>
 

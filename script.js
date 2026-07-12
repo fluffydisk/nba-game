@@ -610,6 +610,10 @@ let timeAttackTimerId = null;
 let timeAttackSkipsLeft = 2;
 let timeAttackFinished = false;
 
+// Time Attack: doğru bilinen oyuncuların geçmişi (son 3 tanesini paylaşım kartına ekle)
+let timeAttackGuessHistory = [];
+let challengeGuessHistory = [];
+
 // Online mod: doğru bilinen oyuncuların geçmişi (oyun bitiş ekranında gösterilecek)
 let onlineGuessHistory = [];
 let onlineMatchResult = null;
@@ -710,9 +714,6 @@ function spinReel(card, logoEl, nameEl, finalTeam, { itemCount, duration, startD
     }
     randomTeams.push(finalTeam);
 
-    // Şeritte üstte final takım, altta ilk gösterilecek takım olacak şekilde ters sırala.
-    // Şerit aşağı kaydıkça (translateY 0'a yaklaştıkça) her takım üstten girip alttan çıkar,
-    // en son final takım üstte "kilitlenir" -> gerçek yukarıdan-aşağıya rulet hissi.
     const topToBottom = randomTeams.slice().reverse();
 
     const reelWindow = document.createElement("div");
@@ -731,14 +732,20 @@ function spinReel(card, logoEl, nameEl, finalTeam, { itemCount, duration, startD
 
     const startOffset = itemHeight * (topToBottom.length - 1);
     strip.style.transform = `translateY(-${startOffset}px)`;
-    void strip.offsetHeight; // reflow
+    void strip.offsetHeight;
 
     strip.style.transition = `transform ${duration}ms cubic-bezier(0.13, 0.74, 0.22, 1)`;
     requestAnimationFrame(() => {
       strip.style.transform = "translateY(0px)";
     });
 
-    // Son aşamada bulanıklığı kaldırarak yavaşlama/duruş hissini belirginleştir
+    // Roulette tick sounds during spin (8 ticks over duration)
+    for (let i = 0; i < 8; i++) {
+      setTimeout(() => playRouletteTick(), startDelay + (duration * i) / 8);
+    }
+    // Slowing down sound near end
+    setTimeout(() => playRouletteSlowing(), startDelay + duration - 300);
+
     setTimeout(() => strip.classList.remove("team-reel-strip-spinning"), Math.max(duration - 260, 0));
 
     setTimeout(() => {
@@ -957,12 +964,14 @@ socket.on("seriesOver", ({ winnerId, scores, playerName, teamA, teamB }) => {
     // Fallback: Eski backend'lerde guessSubmitted yoksa doğru tahminde yine bubble göster.
     showGuessBubbleOnce(winnerId, playerName);
   }
+  if (iWon) playSeriesWin(); else playSeriesLose();
 
   setTimeout(() => showOnlineGameoverScreen(iWon, scores), 1800);
 });
 
 socket.on("guessSubmitted", ({ playerId, playerName } = {}) => {
   showGuessBubbleOnce(playerId, playerName);
+  playCorrect();
 });
 
 socket.on("wrongAnswer", ({ attemptsLeft } = {}) => {
@@ -970,6 +979,7 @@ socket.on("wrongAnswer", ({ attemptsLeft } = {}) => {
     ? t("game.wrongAnswerAttempts", { left: attemptsLeft })
     : t("game.wrongAnswer");
   gameFeedbackMessage.className = "feedback-message wrong";
+  playWrong();
 });
 
 socket.on("outOfGuesses", () => {
@@ -1592,6 +1602,7 @@ function startTimeAttackGame() {
   timeAttackTimeLeft = TIME_ATTACK_START_SECONDS;
   timeAttackSkipsLeft = TIME_ATTACK_SKIP_COUNT;
   timeAttackFinished = false;
+  timeAttackGuessHistory = []; // Reset guess history
   hideTimeAttackGameoverModal();
   hideTimeAttackFeedbackCard();
   scoreContainer.style.display = "";
@@ -1610,6 +1621,8 @@ function startTimeAttackTimer() {
   stopTimeAttackTimer();
   timeAttackTimerId = setInterval(() => {
     adjustTimeAttackTime(-1);
+    if (timeAttackTimeLeft > 0) playCountdownTick();
+    if (timeAttackTimeLeft === 5) playCountdownFinal();
   }, 1000);
 }
 
@@ -1705,9 +1718,15 @@ function checkTimeAttackAnswer(name) {
   if (isCorrect) {
     timeAttackScore++;
     document.getElementById("score-display").textContent = timeAttackScore;
+    // Track guess for share card (keep last 3)
+    if (found) {
+      timeAttackGuessHistory.push(found.name);
+      if (timeAttackGuessHistory.length > 3) timeAttackGuessHistory.shift();
+    }
     adjustTimeAttackTime(TIME_ATTACK_TIME_DELTA);
     gameFeedbackMessage.textContent = t("game.correct");
     gameFeedbackMessage.className = "feedback-message correct";
+    playCorrect();
     setTimeout(startTimeAttackRound, 650);
   } else {
     adjustTimeAttackTime(-TIME_ATTACK_TIME_DELTA);
@@ -1715,6 +1734,7 @@ function checkTimeAttackAnswer(name) {
     gameFeedbackMessage.textContent = "";
     gameFeedbackMessage.className = "feedback-message";
     showGuessBubble(t("game.wrongTimePenalty", { seconds: TIME_ATTACK_TIME_DELTA }), "warning");
+    playWrong();
     setTimeout(startTimeAttackRound, 650);
   }
 }
@@ -1795,6 +1815,25 @@ async function prepareAndPreRenderShareImage(type = "timeAttack") {
   shareCardTaunt.textContent = taunt;
   currentShareTextKey = textKey;
   currentShareTextVars = textVars;
+
+  // Populate guessed players for share card (Time Attack / Challenge)
+  const shareCardPlayersEl = document.getElementById("share-card-players");
+  if (shareCardPlayersEl) {
+    if (type === "timeAttack" && timeAttackGuessHistory.length > 0) {
+      shareCardPlayersEl.style.display = "flex";
+      shareCardPlayersEl.innerHTML = timeAttackGuessHistory.slice(-3).map(name =>
+        `<span class="share-player-badge">${name}</span>`
+      ).join("");
+    } else if (type === "challenge" && challengeGuessHistory.length > 0) {
+      shareCardPlayersEl.style.display = "flex";
+      shareCardPlayersEl.innerHTML = challengeGuessHistory.slice(-3).map(name =>
+        `<span class="share-player-badge">${name}</span>`
+      ).join("");
+    } else {
+      shareCardPlayersEl.style.display = "none";
+      shareCardPlayersEl.innerHTML = "";
+    }
+  }
 
   // HTML kartını geçici olarak görünür yap (html2canvas için gerekli)
   shareOverlay.classList.add("active");
@@ -2123,10 +2162,11 @@ document.querySelectorAll(".challenges-tab").forEach((tab) => {
 function getChallengePair(type) {
   if (!teamsData || teamsData.length < 2) return null;
   const now = new Date();
-  // Gunluk: bugunun tarihini seed olarak kullan
+  // ISO 8601 hafta numarasi (server ile ayni mantik)
+  const iso = getIsoWeek(now);
   const dateSeed = type === "daily"
     ? `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`
-    : `${now.getFullYear()}-W${Math.ceil(now.getDate() / 7)}`;
+    : `${iso.year}-W${iso.week}`;
 
   let hash = 0;
   for (let i = 0; i < dateSeed.length; i++) {
@@ -2165,6 +2205,16 @@ function getChallengeCountdown(type) {
     endOfWeek.setHours(23, 59, 59, 999);
     return Math.floor((endOfWeek - now) / 1000);
   }
+}
+
+// ISO 8601 hafta numarasi (server getIsoWeek ile ayni)
+function getIsoWeek(date) {
+  const t = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = (t.getUTCDay() + 6) % 7;
+  t.setUTCDate(t.getUTCDate() - day + 3);
+  const firstThursday = new Date(Date.UTC(t.getUTCFullYear(), 0, 4));
+  const week = 1 + Math.round((t - firstThursday) / (7 * 24 * 3600 * 1000));
+  return { year: t.getUTCFullYear(), week };
 }
 
 let challengeScore = 0;
@@ -2277,6 +2327,7 @@ function startChallengeGame(type, teamA, teamB) {
   challengeScore = 0;
   challengeTimeLeft = 60;
   challengeActive = true;
+  challengeGuessHistory = []; // Reset guess history
 
   gameMode = "timeAttack"; // timeAttack altyapisini kullan
   setHudForMode("timeAttack");
@@ -2323,6 +2374,9 @@ function finishChallengeGame() {
   submitChallengeScore(challengeSavedTeams?.type, challengeScore);
   challengeSavedTeams = null;
 
+  // Prepare share image for challenge
+  prepareAndPreRenderShareImage("challenge");
+
   setTimeout(() => {
     changeScreen("challenges-screen");
     loadChallenges(currentChallengeType);
@@ -2361,14 +2415,166 @@ function checkChallengeAnswer(name) {
   if (isCorrect) {
     challengeScore++;
     document.getElementById("score-display").textContent = challengeScore;
+    // Track guess for share card (keep last 3)
+    if (found) {
+      challengeGuessHistory.push(found.name);
+      if (challengeGuessHistory.length > 3) challengeGuessHistory.shift();
+    }
     gameFeedbackMessage.textContent = t("game.correct");
     gameFeedbackMessage.className = "feedback-message correct";
+    playCorrect();
   } else {
     gameFeedbackMessage.textContent = "";
     gameFeedbackMessage.className = "feedback-message";
     showGuessBubble(t("game.wrongTimePenalty", { seconds: 0 }), "warning");
+    playWrong();
   }
 }
 
 // BAŞLANGIÇ TETİKLEMESİ
 loadData();
+
+// PWA Service Worker registration
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js")
+      .then(reg => {
+        console.log("✅ SW registered:", reg.scope);
+      })
+      .catch(err => console.warn("⚠️ SW registration failed:", err));
+  });
+}
+
+// "Get the App" install prompt
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btn = document.getElementById("account-get-app-btn");
+  if (btn) btn.style.display = "block"; // Show button when installable
+});
+
+const getAppBtn = document.getElementById("account-get-app-btn");
+if (getAppBtn) {
+  getAppBtn.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) {
+      // Already installed or not supported; open app settings instead
+      if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+        alert("App already installed!");
+      } else {
+        alert("Install not available on this browser/device.");
+      }
+      return;
+    }
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    if (outcome === "accepted") {
+      console.log("✅ User accepted install");
+    }
+    deferredInstallPrompt = null;
+    getAppBtn.style.display = "none";
+  });
+}
+
+// ==========================================
+// SOUND MODULE (Web Audio API - no external files)
+// ==========================================
+let audioCtx = null;
+let soundEnabled = true;
+
+function getAudioContext() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function playTone(freq, duration, type = "sine", gain = 0.1, startTime = 0) {
+  if (!soundEnabled) return;
+  const ctx = getAudioContext();
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  g.gain.value = gain;
+  osc.connect(g).connect(ctx.destination);
+  const when = ctx.currentTime + startTime;
+  osc.start(when);
+  osc.stop(when + duration);
+}
+
+function playCorrect() {
+  playTone(523.25, 0.08, "sine", 0.12, 0);
+  playTone(659.25, 0.08, "sine", 0.1, 0.08);
+  playTone(783.99, 0.12, "sine", 0.08, 0.16);
+}
+
+function playWrong() {
+  playTone(110, 0.15, "sawtooth", 0.1, 0);
+}
+
+function playCountdownTick() {
+  playTone(800, 0.03, "square", 0.06, 0);
+}
+
+function playCountdownFinal() {
+  const ctx = getAudioContext();
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(440, ctx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.3);
+  g.gain.value = 0.08;
+  osc.connect(g).connect(ctx.destination);
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + 0.35);
+}
+
+function playSeriesWin() {
+  playTone(523.25, 0.1, "sine", 0.12, 0);
+  playTone(659.25, 0.1, "sine", 0.1, 0.1);
+  playTone(783.99, 0.1, "sine", 0.1, 0.2);
+  playTone(1046.5, 0.2, "sine", 0.1, 0.3);
+}
+
+function playSeriesLose() {
+  playTone(392, 0.15, "sine", 0.1, 0);
+  playTone(311.13, 0.15, "sine", 0.1, 0.15);
+  playTone(261.63, 0.3, "sine", 0.1, 0.3);
+}
+
+function playRouletteTick() {
+  playTone(1000, 0.02, "square", 0.05, 0);
+}
+
+function playRouletteSlowing() {
+  const baseFreq = 1200;
+  for (let i = 0; i < 8; i++) {
+    playTone(baseFreq - i * 100, 0.03, "square", 0.06, i * 0.08);
+  }
+}
+
+function toggleMute() {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById("account-mute-btn");
+  if (btn) {
+    btn.textContent = soundEnabled ? (t("accountMenu.mute") || "🔊 Sound") : (t("accountMenu.muted") || "🔇 Muted");
+    btn.setAttribute("aria-pressed", soundEnabled ? "false" : "true");
+  }
+}
+
+const muteBtn = document.getElementById("account-mute-btn");
+if (muteBtn) {
+  muteBtn.addEventListener("click", toggleMute);
+  const savedMute = localStorage.getItem("soundMuted");
+  if (savedMute === "true") {
+    soundEnabled = false;
+    muteBtn.textContent = t("accountMenu.muted") || "🔇 Muted";
+    muteBtn.setAttribute("aria-pressed", "true");
+  }
+}
+
+window.addEventListener("beforeunload", () => {
+  localStorage.setItem("soundMuted", (!soundEnabled).toString());
+});

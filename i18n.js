@@ -138,7 +138,9 @@ const translations = {
       howToPlay: "How to Play",
       myStats: "My Stats",
       contactUs: "Contact Us",
-      getTheApp: "Get the App"
+      getTheApp: "Get the App",
+      mute: "🔊 Sound",
+      muted: "🔇 Muted"
     },
     errors: {
       ROOM_NOT_FOUND: "Room not found. Check the code.",
@@ -281,7 +283,9 @@ const translations = {
       howToPlay: "Nasıl Oynanır",
       myStats: "İstatistiklerim",
       contactUs: "Bize Ulaşın",
-      getTheApp: "Uygulamayı Al"
+      getTheApp: "Uygulamayı Al",
+      mute: "🔊 Ses",
+      muted: "🔇 Sessiz"
     },
     errors: {
       ROOM_NOT_FOUND: "Oda bulunamadı. Kodu kontrol et.",
@@ -421,7 +425,9 @@ const translations = {
       howToPlay: "So wird gespielt",
       myStats: "Meine Statistiken",
       contactUs: "Kontakt",
-      getTheApp: "App holen"
+      getTheApp: "App holen",
+      mute: "🔊 Ton",
+      muted: "🔇 Stumm"
     },
     errors: {
       ROOM_NOT_FOUND: "Raum nicht gefunden. Code überprüfen.",
@@ -561,7 +567,9 @@ const translations = {
       howToPlay: "Cómo jugar",
       myStats: "Mis estadísticas",
       contactUs: "Contáctanos",
-      getTheApp: "Consigue la app"
+      getTheApp: "Consigue la app",
+      mute: "🔊 Sonido",
+      muted: "🔇 Silenciado"
     },
     errors: {
       ROOM_NOT_FOUND: "Sala no encontrada. Revisa el código.",
@@ -701,7 +709,9 @@ const translations = {
       howToPlay: "Comment jouer",
       myStats: "Mes stats",
       contactUs: "Nous contacter",
-      getTheApp: "Télécharger l'app"
+      getTheApp: "Télécharger l'app",
+      mute: "🔊 Son",
+      muted: "🔇 Muet"
     },
     errors: {
       ROOM_NOT_FOUND: "Salle introuvable. Vérifie le code.",

@@ -37,7 +37,11 @@ for index, row in all_players.iterrows():
         continue
 
 # JSON dosyasına yaz
-with open('nba_players_teams.json', 'w', encoding='utf-8') as f:
+import os
+output_dir = os.path.join(os.path.dirname(__file__), 'data')
+os.makedirs(output_dir, exist_ok=True)
+output_path = os.path.join(output_dir, 'players.json')
+with open(output_path, 'w', encoding='utf-8') as f:
     json.dump(player_data_list, f, ensure_ascii=False, indent=2)
 
-print("İşlem tamamlandı! 'nba_players_teams.json' dosyası hazır.")
+print(f"İşlem tamamlandı! '{output_path}' dosyası hazır.")
