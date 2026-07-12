@@ -18,6 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.js" defer></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -28,14 +29,14 @@
       <span class="nav-logo-fallback">hoopknowledge.com</span>
     </div>
     <div class="top-nav-links">
-      <button class="top-nav-link top-nav-link-active" data-nav="games">🎮 <span data-i18n="nav.games">Games</span></button>
-      <button class="top-nav-link" data-nav="leaderboards">🏆 <span data-i18n="nav.leaderboards">Leaderboards</span></button>
-      <button class="top-nav-link" data-nav="challenges">🎯 <span data-i18n="nav.challenges">Challenges</span></button>
-      <button class="top-nav-link" data-nav="mystats">📊 <span data-i18n="nav.mystats">My Stats</span></button>
+      <button class="top-nav-link top-nav-link-active" data-nav="games"><i data-lucide="gamepad-2"></i> <span data-i18n="nav.games">Games</span></button>
+      <button class="top-nav-link" data-nav="leaderboards"><i data-lucide="trophy"></i> <span data-i18n="nav.leaderboards">Leaderboards</span></button>
+      <button class="top-nav-link" data-nav="challenges"><i data-lucide="target"></i> <span data-i18n="nav.challenges">Challenges</span></button>
+      <button class="top-nav-link" data-nav="mystats"><i data-lucide="bar-chart-3"></i> <span data-i18n="nav.mystats">My Stats</span></button>
     </div>
     <div class="top-nav-actions">
       <div class="lang-switcher">
-        <button id="lang-toggle-btn" class="lang-toggle-btn" type="button">🌐 EN</button>
+        <button id="lang-toggle-btn" class="lang-toggle-btn" type="button"><i data-lucide="globe"></i> EN</button>
         <ul id="lang-dropdown" class="lang-dropdown">
           <li class="lang-option" data-lang="en">English</li>
           <li class="lang-option" data-lang="tr">Türkçe</li>
@@ -58,7 +59,7 @@
   <aside id="account-dropdown" class="account-dropdown">
     <div class="account-panel-header">
       <span class="account-panel-title" data-i18n="auth.panelTitle">Account</span>
-      <button id="close-account-panel-btn" class="account-panel-close-btn" type="button" aria-label="Close">✕</button>
+      <button id="close-account-panel-btn" class="account-panel-close-btn" type="button" aria-label="Close"><i data-lucide="x"></i></button>
     </div>
     <div class="account-row">
       <div id="account-avatar" class="account-avatar">G</div>
@@ -118,21 +119,21 @@
 
       <div class="mode-grid">
         <div class="mode-card" data-requires-auth="false">
-          <div class="mode-icon">⏱️</div>
+          <div class="mode-icon"><i data-lucide="timer"></i></div>
           <h3 class="mode-title" data-i18n="modes.offline.title">Time Attack</h3>
           <p class="mode-desc" data-i18n="modes.offline.desc">How many connections can you find in 60 seconds?</p>
           <button id="offline-play-btn" class="btn btn-primary btn-pill" data-i18n="common.play">PLAY</button>
         </div>
 
         <div class="mode-card mode-card-featured" data-requires-auth="false">
-          <div class="mode-icon">⚔️</div>
+          <div class="mode-icon"><i data-lucide="swords"></i></div>
           <h3 class="mode-title" data-i18n="modes.quick.title">1v1 Quick Play</h3>
           <p class="mode-desc" data-i18n="modes.quick.desc">Instant match with a random opponent.</p>
           <button id="quick-play-btn" class="btn btn-primary btn-pill" data-i18n="common.play">PLAY</button>
         </div>
 
         <div class="mode-card" data-requires-auth="false">
-          <div class="mode-icon">🚪</div>
+          <div class="mode-icon"><i data-lucide="door-open"></i></div>
           <h3 class="mode-title" data-i18n="modes.lobby.title">Join Lobby</h3>
           <p class="mode-desc" data-i18n="modes.lobby.desc">Create a room or join a friend's room.</p>
           <button id="open-lobby-hub-btn" class="btn btn-primary btn-pill" data-i18n="common.enter">ENTER</button>
@@ -193,9 +194,19 @@
     </section>
 
     <section id="game-screen" class="screen">
-      <div class="top-bar">
-        <div class="score"><span id="score-label" data-i18n="game.scoreLabel">Score</span>: <span id="score-display">0</span></div>
-        <div class="timer" id="time-attack-timer"><span data-i18n="game.timeLabel">Time</span>: <span id="time-display">60</span></div>
+      <div class="match-hud">
+        <div class="match-hud-side match-hud-you">
+          <span class="match-hud-tag" data-i18n="game.scoreLabel">Score</span>
+          <div class="score"><span id="score-label" class="sr-only" data-i18n="game.scoreLabel">Score</span><span id="score-display">0</span></div>
+        </div>
+        <div class="match-hud-center">
+          <div class="timer" id="time-attack-timer"><span data-i18n="game.timeLabel">Time</span>: <span id="time-display">60</span></div>
+          <div id="online-series-tracker" class="online-series-tracker"></div>
+        </div>
+        <div class="match-hud-side match-hud-opponent">
+          <span class="match-hud-tag">Opponent</span>
+          <div id="opponent-name-label" class="opponent-name-label"></div>
+        </div>
       </div>
 
       <div id="guess-bubble-track" class="guess-bubble-track"></div>
@@ -212,9 +223,7 @@
         </div>
       </div>
 
-      <button id="skip-team-btn" class="btn btn-secondary" style="font-size: 0.85rem; padding: 8px 16px; margin-bottom: 12px; width: 100%;" data-i18n="game.skipTeamBtn">🔄 Skip Team</button>
-      <div id="online-series-tracker" class="online-series-tracker"></div>
-      <div id="opponent-name-label" class="opponent-name-label"></div>
+      <button id="skip-team-btn" class="btn btn-secondary skip-team-btn" data-i18n="game.skipTeamBtn"><i data-lucide="refresh-cw" class="btn-icon"></i> Skip Team</button>
 
       <div class="input-area">
         <input
@@ -252,7 +261,7 @@
         </div>
       </div>
 
-      <button id="online-share-run-btn" class="btn btn-primary" data-i18n="onlineGameover.shareBtn">📤 Share Match</button>
+      <button id="online-share-run-btn" class="btn btn-primary" data-i18n="onlineGameover.shareBtn"><i data-lucide="share-2" class="btn-icon"></i> Share Match</button>
       <button id="online-restart-btn" class="btn btn-secondary" data-i18n="onlineGameover.backToMenuBtn">Back to Menu</button>
     </section>
 
@@ -331,7 +340,7 @@
       </div>
 
       <button id="copy-share-link-btn" class="btn btn-secondary" style="width:100%; margin-top:12px;" data-i18n="share.copyLink">Copy Link</button>
-      <button id="download-share-image-btn" class="btn btn-primary" style="width:100%; margin-top:8px;" data-i18n="share.downloadBtn">📥 Download / Share Image</button>
+      <button id="download-share-image-btn" class="btn btn-primary" style="width:100%; margin-top:8px;" data-i18n="share.downloadBtn"><i data-lucide="download" class="btn-icon"></i> Download / Share Image</button>
       <button id="close-share-btn" class="btn btn-secondary" style="width:100%; margin-top:8px;" data-i18n="share.closeBtn">Close</button>
       <p id="copy-confirm-msg" class="modal-hint" style="margin-top:4px;"></p>
     </div>
@@ -340,7 +349,7 @@
     <div class="modal-card auth-modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
       <div class="auth-modal-header">
         <h3 id="auth-modal-title" data-i18n="auth.modalTitle">Account</h3>
-        <button id="close-auth-modal-btn" class="auth-close-btn" type="button" aria-label="Close">✕</button>
+        <button id="close-auth-modal-btn" class="auth-close-btn" type="button" aria-label="Close"><i data-lucide="x"></i></button>
       </div>
       <div class="auth-tabs">
         <button id="auth-tab-signin" class="auth-tab active" data-i18n="auth.signInTab">Sign In</button>
@@ -374,7 +383,7 @@
   <!-- TUTORIAL MODAL -->
   <div id="tutorial-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
     <div class="modal-card tutorial-card">
-      <button id="tutorial-close-btn" class="tutorial-close-btn" type="button" aria-label="Close">✕</button>
+      <button id="tutorial-close-btn" class="tutorial-close-btn" type="button" aria-label="Close"><i data-lucide="x"></i></button>
       <h2 id="tutorial-title" class="tutorial-title" data-i18n="tutorial.title">How to Play</h2>
       <div class="tutorial-steps">
         <div class="tutorial-step">
@@ -412,22 +421,22 @@
 
   <nav class="bottom-nav">
   <button class="bottom-nav-item active" data-nav="games">
-    <span class="bn-icon">🎮</span>
+    <span class="bn-icon"><i data-lucide="gamepad-2"></i></span>
     <span data-i18n="nav.games">Games</span>
   </button>
   <button class="bottom-nav-item" data-nav="leaderboards">
-    <span class="bn-icon">🏆</span>
+    <span class="bn-icon"><i data-lucide="trophy"></i></span>
     <span data-i18n="nav.leaderboards">Leaderboards</span>
   </button>
   <button class="bottom-nav-item bottom-nav-play" id="bottom-nav-play-btn" data-nav="play" aria-label="Play" data-i18n-aria-label="common.play">
-    <span class="bn-icon">▶️</span>
+    <span class="bn-icon"><i data-lucide="play"></i></span>
   </button>
   <button class="bottom-nav-item" data-nav="challenges">
-    <span class="bn-icon">🎯</span>
+    <span class="bn-icon"><i data-lucide="target"></i></span>
     <span data-i18n="nav.challenges">Challenges</span>
   </button>
   <button class="bottom-nav-item" data-nav="mystats">
-    <span class="bn-icon">📊</span>
+    <span class="bn-icon"><i data-lucide="bar-chart-3"></i></span>
     <span data-i18n="nav.mystats">My Stats</span>
   </button>
 </nav>
@@ -439,5 +448,13 @@
   <script src="firebase-config.js"></script>
   <script src="i18n.js"></script>
   <script src="script.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+    });
+    // Call: document.dispatchEvent(new Event('lucide:refresh')) after any
+    // script.js render that injects new [data-lucide] elements dynamically.
+    document.addEventListener('lucide:refresh', () => window.lucide && lucide.createIcons());
+  </script>
 </body>
 </html>

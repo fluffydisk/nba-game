@@ -124,7 +124,7 @@ function renderOpponentLabel() {
   }
   const text = document.createElement("span");
   text.className = "opponent-inline-text";
-  text.textContent = t("game.opponentLabel", { name });
+  text.textContent = name;
   opponentNameLabel.appendChild(avatar);
   opponentNameLabel.appendChild(text);
 }
@@ -149,6 +149,10 @@ function setHudForMode(mode) {
   }
   if (timeAttackTimer) {
     timeAttackTimer.style.display = isTimeAttack ? "" : "none";
+  }
+  const opponentHudSide = opponentNameLabel ? opponentNameLabel.closest(".match-hud-opponent") : null;
+  if (opponentHudSide) {
+    opponentHudSide.style.display = isOnline ? "" : "none";
   }
   if (!isOnline && opponentNameLabel) {
     currentOpponentName = "";
@@ -1307,6 +1311,10 @@ homeLogo.addEventListener("click", async () => {
     const confirmed = await showConfirm(t("game.leaveConfirm"));
     if (!confirmed) return;
     socket.emit("leaveMatch");
+  }
+
+  if (activeScreen === "game-screen") {
+    setHudForMode(null);
   }
 
   if (activeScreen === "lobby-waiting-screen") {
