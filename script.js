@@ -2008,6 +2008,11 @@ document.querySelectorAll(".bottom-nav-item").forEach((btn) => {
       return;
     }
 
+    if (btn.dataset.nav === "games") {
+      changeScreen("start-screen");
+      return;
+    }
+
     if (btn.dataset.nav === "leaderboards") {
       changeScreen("leaderboard-screen");
       loadLeaderboard("timeAttack");
@@ -2026,10 +2031,35 @@ document.querySelectorAll(".bottom-nav-item").forEach((btn) => {
       return;
     }
 
-    // Henüz ayrı ekranı olmayan sekmeler mode-grid'e kaydırsın
     document.querySelector(".mode-grid")?.scrollIntoView({ behavior: "smooth" });
   });
 });
+
+// ---------- ÜST NAV (TOP NAV) ----------
+document.querySelectorAll(".top-nav-link").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".top-nav-link").forEach((b) => b.classList.remove("top-nav-link-active"));
+    document.querySelectorAll(".bottom-nav-item").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("top-nav-link-active");
+    const nav = btn.dataset.nav;
+
+    if (nav === "games") { changeScreen("start-screen"); return; }
+    if (nav === "leaderboards") { changeScreen("leaderboard-screen"); loadLeaderboard("timeAttack"); return; }
+    if (nav === "mystats") { changeScreen("mystats-screen"); loadMyStats(); return; }
+    if (nav === "challenges") { changeScreen("challenges-screen"); loadChallenges("daily"); return; }
+  });
+});
+
+// Home logo click
+if (homeLogo) {
+  homeLogo.addEventListener("click", () => {
+    changeScreen("start-screen");
+    document.querySelectorAll(".top-nav-link").forEach(b => b.classList.remove("top-nav-link-active"));
+    document.querySelectorAll(".bottom-nav-item").forEach(b => b.classList.remove("active"));
+    document.querySelector('.top-nav-link[data-nav="games"]')?.classList.add("top-nav-link-active");
+    document.querySelector('.bottom-nav-item[data-nav="games"]')?.classList.add("active");
+  });
+}
 
 // ==========================================
 // LIDERLIK TABLOSU
