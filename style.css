@@ -5,8 +5,8 @@
   --card-border: #223252;
   --text-primary: #eef1f8;
   --text-secondary: #8b93a7;
-  --accent: #ff7a00;
-  --accent-hover: #ff9433;
+  --accent: #f08030;
+  --accent-hover: #ffa050;
   --success: #2f9e44;
   --error: #e03131;
   --radius: 16px;
@@ -16,6 +16,26 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgba(240, 128, 48, 0.35);
+  color: #fff;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 body {
@@ -31,11 +51,15 @@ body {
   color: var(--text-primary);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   padding-top: 108px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior: none;
 }
 
 .app {
@@ -79,20 +103,34 @@ body {
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  position: relative;
+  overflow: hidden;
 }
 
 .btn:active {
   transform: scale(0.97);
 }
 
-.btn-primary {
-  background: var(--accent);
-  color: white;
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  pointer-events: none;
 }
 
-.btn-primary:hover {
+.btn:disabled:hover {
+  box-shadow: none;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
+  box-shadow: 0 0 20px rgba(240, 128, 48, 0.35);
 }
 
 .btn-secondary {
@@ -101,19 +139,9 @@ body {
   border: 1px solid var(--card-border);
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--text-primary);
-}
-
-.btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.btn:disabled:hover {
-  box-shadow: none;
 }
 
 /* ---------- ÜST BAR (SKOR / CAN) ---------- */
@@ -456,6 +484,7 @@ body {
   height: 92px;
   background: rgba(15, 17, 21, 0.35);
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
   align-items: center;
@@ -647,6 +676,12 @@ body {
   background: rgba(255, 255, 255, 0.03);
 }
 
+.account-mute-btn {
+  display: none;
+  width: calc(100% - 32px);
+  margin: 0 16px 10px;
+}
+
 .account-signout-btn {
   margin-top: auto;
   margin-bottom: 10px;
@@ -658,6 +693,7 @@ body {
 }
 
 .account-get-app-btn {
+  display: none;
   width: calc(100% - 32px);
   margin: 0 16px 12px;
   border: 1px solid var(--accent);
@@ -1041,6 +1077,7 @@ body {
   inset: 0;
   background: rgba(0,0,0,0.6);
   backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: none;
   align-items: center;
   justify-content: center;
@@ -1479,12 +1516,16 @@ body {
 
 @media (max-width: 420px) {
   .top-nav {
-    padding: 0 14px;
+    height: 64px;
+    padding: 0 12px;
   }
 
   .nav-logo-img {
-    width: 176px;
-    height: 38px;
+    max-height: 48px;
+  }
+
+  body {
+    padding-top: 80px;
   }
 
   .time-attack-feedback-card {
@@ -1644,11 +1685,8 @@ body {
 .guess-bubble-track {
   position: relative;
   width: 100%;
-  height: 6px;
-}
-
-#game-screen .teams-container {
-  margin-top: -36px;
+  height: 0;
+  z-index: 30;
 }
 
 .guess-bubble {

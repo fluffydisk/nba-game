@@ -1,6 +1,13 @@
 // ==========================================
 // GLOBAL DEĞİŞKENLER & DOM REFERANSLARI
 // ==========================================
+function escapeHtml(str) {
+  const s = String(str ?? "");
+  const div = document.createElement("div");
+  div.textContent = s;
+  return div.innerHTML;
+}
+
 let teamsData = [];
 let playersData = [];
 let fuseInstance = null; // Fuse.js fuzzy search instance
@@ -2064,14 +2071,14 @@ async function loadLeaderboard(mode) {
     topScores.forEach((entry, i) => {
       const rank = i + 1;
       const rankClass = rank <= 3 ? ` top-${rank}` : "";
-      const username = entry.username || entry.winnerUsername || t("auth.guestNameFallback");
+      const username = escapeHtml(entry.username || entry.winnerUsername || t("auth.guestNameFallback"));
       const photoURL = entry.photoURL || entry.winnerPhotoURL || "";
-      const displayScore = mode === "timeAttack" ? entry.score : `${entry.winnerScore || 0} - ${entry.loserScore || 0}`;
+      const displayScore = mode === "timeAttack" ? (entry.score || 0) : `${entry.winnerScore || 0} - ${entry.loserScore || 0}`;
 
       html += `<li class="leaderboard-item">
         <span class="leaderboard-rank${rankClass}">${rank}</span>
         <span class="leaderboard-player">
-          <span class="leaderboard-avatar${photoURL ? ' has-photo' : ''}"${photoURL ? ` style="background-image:url('${photoURL}')"` : ''}>${photoURL ? '' : getUserInitials(username)}</span>
+          <span class="leaderboard-avatar${photoURL ? ' has-photo' : ''}"${photoURL ? ` style="background-image:url('${escapeHtml(photoURL)}')"` : ''}>${photoURL ? '' : escapeHtml(getUserInitials(username))}</span>
           <span class="leaderboard-username">${username}</span>
         </span>
         <span class="leaderboard-score">${displayScore}</span>
@@ -2451,7 +2458,7 @@ window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
   const btn = document.getElementById("account-get-app-btn");
-  if (btn) btn.style.display = "block"; // Show button when installable
+  if (btn) btn.style.display = "block"; // Show button when installable (overrides CSS display:none) (CSS default hides it)
 });
 
 const getAppBtn = document.getElementById("account-get-app-btn");
@@ -2477,104 +2484,15 @@ if (getAppBtn) {
 }
 
 // ==========================================
-// SOUND MODULE (Web Audio API - no external files)
+// SOUND MODULE (disabled — no-op stubs preserve API compatibility)
 // ==========================================
-let audioCtx = null;
-let soundEnabled = true;
+function playCorrect() {}
+function playWrong() {}
+function playCountdownTick() {}
+function playCountdownFinal() {}
+function playSeriesWin() {}
+function playSeriesLose() {}
+function playRouletteTick() {}
+function playRouletteSlowing() {}
 
-function getAudioContext() {
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  }
-  if (audioCtx.state === "suspended") audioCtx.resume();
-  return audioCtx;
-}
-
-function playTone(freq, duration, type = "sine", gain = 0.1, startTime = 0) {
-  if (!soundEnabled) return;
-  const ctx = getAudioContext();
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = type;
-  osc.frequency.value = freq;
-  g.gain.value = gain;
-  osc.connect(g).connect(ctx.destination);
-  const when = ctx.currentTime + startTime;
-  osc.start(when);
-  osc.stop(when + duration);
-}
-
-function playCorrect() {
-  playTone(523.25, 0.08, "sine", 0.12, 0);
-  playTone(659.25, 0.08, "sine", 0.1, 0.08);
-  playTone(783.99, 0.12, "sine", 0.08, 0.16);
-}
-
-function playWrong() {
-  playTone(110, 0.15, "sawtooth", 0.1, 0);
-}
-
-function playCountdownTick() {
-  playTone(800, 0.03, "square", 0.06, 0);
-}
-
-function playCountdownFinal() {
-  const ctx = getAudioContext();
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(440, ctx.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.3);
-  g.gain.value = 0.08;
-  osc.connect(g).connect(ctx.destination);
-  osc.start(ctx.currentTime);
-  osc.stop(ctx.currentTime + 0.35);
-}
-
-function playSeriesWin() {
-  playTone(523.25, 0.1, "sine", 0.12, 0);
-  playTone(659.25, 0.1, "sine", 0.1, 0.1);
-  playTone(783.99, 0.1, "sine", 0.1, 0.2);
-  playTone(1046.5, 0.2, "sine", 0.1, 0.3);
-}
-
-function playSeriesLose() {
-  playTone(392, 0.15, "sine", 0.1, 0);
-  playTone(311.13, 0.15, "sine", 0.1, 0.15);
-  playTone(261.63, 0.3, "sine", 0.1, 0.3);
-}
-
-function playRouletteTick() {
-  playTone(1000, 0.02, "square", 0.05, 0);
-}
-
-function playRouletteSlowing() {
-  const baseFreq = 1200;
-  for (let i = 0; i < 8; i++) {
-    playTone(baseFreq - i * 100, 0.03, "square", 0.06, i * 0.08);
-  }
-}
-
-function toggleMute() {
-  soundEnabled = !soundEnabled;
-  const btn = document.getElementById("account-mute-btn");
-  if (btn) {
-    btn.textContent = soundEnabled ? (t("accountMenu.mute") || "🔊 Sound") : (t("accountMenu.muted") || "🔇 Muted");
-    btn.setAttribute("aria-pressed", soundEnabled ? "false" : "true");
-  }
-}
-
-const muteBtn = document.getElementById("account-mute-btn");
-if (muteBtn) {
-  muteBtn.addEventListener("click", toggleMute);
-  const savedMute = localStorage.getItem("soundMuted");
-  if (savedMute === "true") {
-    soundEnabled = false;
-    muteBtn.textContent = t("accountMenu.muted") || "🔇 Muted";
-    muteBtn.setAttribute("aria-pressed", "true");
-  }
-}
-
-window.addEventListener("beforeunload", () => {
-  localStorage.setItem("soundMuted", (!soundEnabled).toString());
-});
+// Mute button — permanently hidden since sounds removed (CSS default: display:none)
