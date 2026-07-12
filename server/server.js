@@ -254,21 +254,28 @@ async function saveTimeAttackScore(uid, username, photoURL, score) {
 
     // Kullanici istatistiklerini guncelle
     const statsRef = db.collection("userStats").doc(uid);
-    await statsRef.set({
-      username,
-      photoURL: photoURL || "",
-      totalTimeAttackGames: admin.firestore.FieldValue.increment(1),
-      bestTimeAttackScore: admin.firestore.FieldValue.increment(0), // placeholder
-      lastGameAt: now
-    }, { merge: true });
-
-    // En yuksek skoru ayri kontrol et
     const statsDoc = await statsRef.get();
+
     if (statsDoc.exists) {
+      // Mevcut dokümanı güncelle
       const data = statsDoc.data();
-      if (!data.bestTimeAttackScore || score > data.bestTimeAttackScore) {
-        await statsRef.update({ bestTimeAttackScore: score });
-      }
+      const currentBest = data.bestTimeAttackScore || 0;
+      await statsRef.update({
+        username,
+        photoURL: photoURL || "",
+        totalTimeAttackGames: admin.firestore.FieldValue.increment(1),
+        bestTimeAttackScore: score > currentBest ? score : currentBest,
+        lastGameAt: now
+      });
+    } else {
+      // Yeni doküman oluştur (increment kullanmadan direkt değerlerle)
+      await statsRef.set({
+        username,
+        photoURL: photoURL || "",
+        totalTimeAttackGames: 1,
+        bestTimeAttackScore: score,
+        lastGameAt: now
+      });
     }
 
     console.log(`Firestore: TimeAttack score saved - ${username}: ${score}`);

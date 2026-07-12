@@ -2131,27 +2131,59 @@ async function loadMyStats() {
   container.innerHTML = `<p class="mystats-loading">${t("common.loading") || "Loading..."}</p>`;
 
   const user = auth.currentUser;
+  console.log("[MyStats] Auth user:", user ? `uid=${user.uid}, isAnonymous=${user.isAnonymous}` : "null");
+
   if (!user || user.isAnonymous) {
+    console.log("[MyStats] User is anonymous or null, showing noData message");
     container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
     return;
   }
 
   try {
     const token = await user.getIdToken();
+    console.log("[MyStats] Token obtained, fetching stats for uid:", user.uid);
     const res = await fetch(`${SERVER_URL}/api/stats/${user.uid}`, {
       headers: { "Authorization": `Bearer ${token}` }
     });
-    if (!res.ok) throw new Error("fetch_failed");
+    console.log("[MyStats] API response status:", res.status);
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "unknown");
+      console.error("[MyStats] Fetch failed:", res.status, errText);
+      throw new Error(`fetch_failed: ${res.status} ${errText}`);
+    }
+
     const stats = await res.json();
+    console.log("[MyStats] Stats data received:", JSON.stringify(stats));
 
     if (!stats || Object.keys(stats).length === 0) {
+      console.log("[MyStats] Stats object is empty — userStats Firestore doc may not exist yet");
       container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
       return;
     }
 
-    const totalGames = (stats.totalTimeAttackGames || 0) + (stats.onlineWins || 0) + (stats.onlineLosses || 0);
+    if (stats.error) {
+      console.error("[MyStats] Server returned error:", stats.error);
+      container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
+      return;
+    }
+
+    // Remove Firestore document metadata fields (id, etc.) from counting as stats
+    const statKeys = Object.keys(stats).filter(k => !["id"].includes(k));
+    if (statKeys.length === 0) {
+      console.log("[MyStats] No actual stat fields found (only metadata)");
+      container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
+      return;
+    }
+
+    const totalTimeAttack = stats.totalTimeAttackGames || 0;
     const totalOnline = (stats.onlineWins || 0) + (stats.onlineLosses || 0);
+    const totalGames = totalTimeAttack + totalOnline;
     const winRate = totalOnline > 0 ? Math.round((stats.onlineWins || 0) / totalOnline * 100) + "%" : "-";
+    const bestScore = stats.bestTimeAttackScore != null ? stats.bestTimeAttackScore : "-";
+    const wins = stats.onlineWins || 0;
+
+    console.log("[MyStats] Computed values:", { totalGames, totalTimeAttack, totalOnline, winRate, bestScore, wins });
 
     container.innerHTML = `
       <div class="mystats-grid">
@@ -2160,11 +2192,11 @@ async function loadMyStats() {
           <div class="mystats-card-label" data-i18n="mystats.gamesPlayed">${t("mystats.gamesPlayed")}</div>
         </div>
         <div class="mystats-card">
-          <div class="mystats-card-value">${stats.bestTimeAttackScore || "-"}</div>
+          <div class="mystats-card-value">${bestScore}</div>
           <div class="mystats-card-label" data-i18n="mystats.bestScore">${t("mystats.bestScore")}</div>
         </div>
         <div class="mystats-card">
-          <div class="mystats-card-value">${stats.onlineWins || 0}</div>
+          <div class="mystats-card-value">${wins}</div>
           <div class="mystats-card-label" data-i18n="mystats.wins">${t("mystats.wins")}</div>
         </div>
         <div class="mystats-card">
@@ -2175,7 +2207,7 @@ async function loadMyStats() {
 
     applyStaticTranslations();
   } catch (err) {
-    console.error("Stats yukleme hatasi:", err);
+    console.error("[MyStats] Yukleme hatasi:", err);
     container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
   }
 }
