@@ -841,6 +841,20 @@ function isValidAvatarUrl(raw) {
   }
 }
 
+// Kullanicinin GUNCEL kimligini (username/photoURL) tek yerde, users/{uid} dokumaninda
+// tutar. Leaderboard join'inin okudugu TEK kaynak budur.
+async function syncUserProfile(uid, username, photoURL) {
+  try {
+    await db.collection("users").doc(uid).set({
+      username: username || "",
+      photoURL: photoURL || "",
+      updatedAt: Timestamp.now()
+    }, { merge: true });
+  } catch (err) {
+    console.error("User profile sync error:", err.message);
+  }
+}
+
 app.post("/api/user/update", express.json(), async (req, res) => {
   const { token, username, photoURL } = req.body || {};
   if (!token) return res.status(400).json({ error: "missing_token" });
