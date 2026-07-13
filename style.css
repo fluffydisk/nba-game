@@ -380,6 +380,15 @@ body {
   min-width: 0;
 }
 
+.you-name-label {
+  flex-direction: row;
+}
+
+.opponent-inline-avatar svg {
+  width: 14px;
+  height: 14px;
+}
+
 /* ---------- INPUT & AUTOCOMPLETE ---------- */
 .input-area {
   width: 100%;
@@ -1073,7 +1082,7 @@ body {
 }
 
 /* ---------- CONFIRM DIALOG ---------- */
-.confirm-dialog-card {
+.modal-card.confirm-dialog-card {
   max-width: 360px;
   padding: 28px 24px 20px;
   display: flex;

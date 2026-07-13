@@ -43,6 +43,7 @@ const roomPrivateCheckbox = document.getElementById("room-private-checkbox");
 const roomPasswordInput = document.getElementById("room-password-input");
 const publicRoomsList = document.getElementById("public-rooms-list");
 const opponentNameLabel = document.getElementById("opponent-name-label");
+const youNameLabel = document.getElementById("you-name-label");
 
 // Hesap (Firebase Auth) UI
 const accountPillBtn = document.getElementById("account-pill-btn");
@@ -80,7 +81,7 @@ const skipTeamBtn = document.getElementById("skip-team-btn");
 const offlinePlayBtn = document.getElementById("offline-play-btn");
 const roomSeriesLengthSelect = document.getElementById("room-series-length");
 const lobbyPlayerCount = document.getElementById("lobby-player-count");
-const scoreContainer = document.querySelector(".score");
+const scoreContainer = document.querySelector(".score"); // intentionally null after score UI removal — all usages below are optional-chained
 const timeAttackTimer = document.getElementById("time-attack-timer");
 const timeDisplay = document.getElementById("time-display");
 const gameScreen = document.getElementById("game-screen");
@@ -127,6 +128,36 @@ function renderOpponentLabel() {
   text.textContent = name;
   opponentNameLabel.appendChild(avatar);
   opponentNameLabel.appendChild(text);
+}
+
+function renderYouLabel() {
+  if (!youNameLabel) return;
+  const user = auth.currentUser;
+  const isSignedIn = !!(user && !user.isAnonymous);
+  youNameLabel.textContent = "";
+  const avatar = document.createElement("span");
+  avatar.className = "opponent-inline-avatar";
+  const text = document.createElement("span");
+  text.className = "opponent-inline-text";
+
+  if (isSignedIn) {
+    const name = currentUsernameForFallback(user);
+    const photoUrl = String(user.photoURL || "").trim() || getProviderPhotoUrl(user);
+    if (photoUrl) {
+      avatar.classList.add("has-photo");
+      avatar.style.backgroundImage = `url("${photoUrl}")`;
+    } else {
+      avatar.textContent = getUserInitials(name);
+    }
+    text.textContent = name;
+  } else {
+    avatar.innerHTML = '<i data-lucide="user"></i>';
+    text.textContent = t("auth.guestNameFallback");
+  }
+
+  youNameLabel.appendChild(avatar);
+  youNameLabel.appendChild(text);
+  document.dispatchEvent(new Event("lucide:refresh"));
 }
 
 function updateSeriesTracker(scores) {
@@ -282,6 +313,7 @@ function refreshAccountUi(user) {
   if (signOutBtn) {
     signOutBtn.style.display = isSignedIn ? "block" : "none";
   }
+  renderYouLabel();
 }
 
 function authErrorToMessageKey(code) {
@@ -900,7 +932,7 @@ socket.on("matchFound", ({ winTarget, opponent } = {}) => {
   currentWinTarget = winTarget || 4;
   onlineGuessHistory = [];
   onlineMatchResult = null;
-  scoreContainer.style.display = "none";
+  scoreContainer?.style && (scoreContainer.style.display = "none");
   renderSeriesTracker(0, 0, currentWinTarget);
   skipTeamBtn.textContent = t("game.skipTeamBtn");
   if (opponentNameLabel) {
@@ -1040,6 +1072,8 @@ function showConfirm(message) {
       return;
     }
     confirmDialogTitle.textContent = message;
+    confirmDialogYes.textContent = t("common.yes");
+    confirmDialogNo.textContent = t("common.no");
     confirmDialogOverlay.classList.add("active");
 
     const cleanup = () => {
@@ -1601,7 +1635,7 @@ function startTimeAttackGame() {
   timeAttackGuessHistory = []; // Reset guess history
   hideTimeAttackGameoverModal();
   hideTimeAttackFeedbackCard();
-  scoreContainer.style.display = "";
+  scoreContainer?.style && (scoreContainer.style.display = "");
   scoreLabel.textContent = t("game.foundLabel");
   document.getElementById("score-display").textContent = timeAttackScore;
   updateTimeAttackClock();
@@ -1987,55 +2021,81 @@ document.addEventListener("langchange", () => {
 });
 
 // ---------- ALT MENÜ (BOTTOM NAV) ----------
+function applyBottomNavTarget(btn) {
+  document.querySelectorAll(".bottom-nav-item").forEach((b) => b.classList.remove("active"));
+  btn.classList.add("active");
+
+  if (btn.dataset.nav === "play") {
+    document.getElementById("quick-play-btn")?.click();
+    return;
+  }
+
+  if (btn.dataset.nav === "games") {
+    changeScreen("start-screen");
+    return;
+  }
+
+  if (btn.dataset.nav === "leaderboards") {
+    changeScreen("leaderboard-screen");
+    loadLeaderboard("timeAttack");
+    return;
+  }
+
+  if (btn.dataset.nav === "mystats") {
+    changeScreen("mystats-screen");
+    loadMyStats();
+    return;
+  }
+
+  if (btn.dataset.nav === "challenges") {
+    changeScreen("challenges-screen");
+    loadChallenges("daily");
+    return;
+  }
+
+  document.querySelector(".mode-grid")?.scrollIntoView({ behavior: "smooth" });
+}
+
 document.querySelectorAll(".bottom-nav-item").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".bottom-nav-item").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
+  btn.addEventListener("click", async () => {
+    const activeScreen = document.querySelector(".screen.active")?.id;
+    const matchInProgress = activeScreen === "game-screen" && gameMode === "online";
 
-    if (btn.dataset.nav === "play") {
-      document.getElementById("quick-play-btn")?.click();
-      return;
+    if (matchInProgress) {
+      const confirmed = await showConfirm(t("game.leaveConfirm"));
+      if (!confirmed) return;
+      socket.emit("leaveMatch");
     }
 
-    if (btn.dataset.nav === "games") {
-      changeScreen("start-screen");
-      return;
-    }
-
-    if (btn.dataset.nav === "leaderboards") {
-      changeScreen("leaderboard-screen");
-      loadLeaderboard("timeAttack");
-      return;
-    }
-
-    if (btn.dataset.nav === "mystats") {
-      changeScreen("mystats-screen");
-      loadMyStats();
-      return;
-    }
-
-    if (btn.dataset.nav === "challenges") {
-      changeScreen("challenges-screen");
-      loadChallenges("daily");
-      return;
-    }
-
-    document.querySelector(".mode-grid")?.scrollIntoView({ behavior: "smooth" });
+    applyBottomNavTarget(btn);
   });
 });
 
 // ---------- ÜST NAV (TOP NAV) ----------
-document.querySelectorAll(".top-nav-link").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".top-nav-link").forEach((b) => b.classList.remove("top-nav-link-active"));
-    document.querySelectorAll(".bottom-nav-item").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("top-nav-link-active");
-    const nav = btn.dataset.nav;
+function applyTopNavTarget(btn) {
+  document.querySelectorAll(".top-nav-link").forEach((b) => b.classList.remove("top-nav-link-active"));
+  document.querySelectorAll(".bottom-nav-item").forEach((b) => b.classList.remove("active"));
+  btn.classList.add("top-nav-link-active");
+  const nav = btn.dataset.nav;
 
-    if (nav === "games") { changeScreen("start-screen"); return; }
-    if (nav === "leaderboards") { changeScreen("leaderboard-screen"); loadLeaderboard("timeAttack"); return; }
-    if (nav === "mystats") { changeScreen("mystats-screen"); loadMyStats(); return; }
-    if (nav === "challenges") { changeScreen("challenges-screen"); loadChallenges("daily"); return; }
+  if (nav === "games") { changeScreen("start-screen"); return; }
+  if (nav === "leaderboards") { changeScreen("leaderboard-screen"); loadLeaderboard("timeAttack"); return; }
+  if (nav === "mystats") { changeScreen("mystats-screen"); loadMyStats(); return; }
+  if (nav === "challenges") { changeScreen("challenges-screen"); loadChallenges("daily"); return; }
+}
+
+document.querySelectorAll(".top-nav-link").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const activeScreen = document.querySelector(".screen.active")?.id;
+    const matchInProgress = activeScreen === "game-screen" && gameMode === "online";
+
+    if (matchInProgress) {
+      const confirmed = await showConfirm(t("game.leaveConfirm"));
+      if (!confirmed) return;
+      socket.emit("leaveMatch");
+    }
+
+    applyTopNavTarget(btn);
   });
 });
 
@@ -2379,7 +2439,7 @@ function startChallengeGame(type, teamA, teamB) {
   setHudForMode("timeAttack");
   hideTimeAttackGameoverModal();
   hideTimeAttackFeedbackCard();
-  scoreContainer.style.display = "";
+  scoreContainer?.style && (scoreContainer.style.display = "");
   scoreLabel.textContent = t("game.foundLabel");
   document.getElementById("score-display").textContent = "0";
   updateTimeAttackClock();

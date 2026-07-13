@@ -23,7 +23,7 @@ const translations = {
       quick: { title: "1v1 Quick Match", desc: "Get matched instantly with a random opponent." },
       lobby: { title: "Join Lobby", desc: "Create a room or join a friend's room." }
     },
-    common: { play: "PLAY", enter: "ENTER", loading: "Loading..." },
+    common: { play: "PLAY", enter: "ENTER", loading: "Loading...", yes: "Yes", no: "No" },
     lobby: {
       tabJoin: "Open Lobbies", tabCreate: "Create Room", defaultRoomName: "Room",
       roomFromName: "{{name}}'s Room",
@@ -39,7 +39,7 @@ const translations = {
       hostClosedAlert: "The host closed the room."
     },
     game: {
-      scoreLabel: "Score", streakLabel: "Streak", foundLabel: "Found", timeLabel: "Time", scoreLabelOnline: "Score (You - Opp.)",
+      scoreLabel: "Score", streakLabel: "Streak", foundLabel: "Found", timeLabel: "Time", scoreLabelOnline: "Score (You - Opp.)", youTag: "You", opponentTag: "Opponent",
       teamALogoAlt: "Team A logo", teamBLogoAlt: "Team B logo",
       teamsLinkBadge: "LINK",
       opponentLabel: "Opponent: {{name}}",
@@ -111,7 +111,7 @@ const translations = {
       signInTab: "Sign In",
       signUpTab: "Sign Up",
       signInBtn: "Sign In",
-      signUpBtn: "Create Account",
+      signUpBtn: "Create Account", orDivider: "or",
       googleBtn: "Continue with Google",
       emailPlaceholder: "Email",
       passwordPlaceholder: "Password",
@@ -184,7 +184,7 @@ const translations = {
       hostClosedAlert: "Host odayı kapattı."
     },
     game: {
-      scoreLabel: "Skor", streakLabel: "Seri", foundLabel: "Bulduğun", timeLabel: "Süre", scoreLabelOnline: "Skor (Sen - Rakip)",
+      scoreLabel: "Skor", streakLabel: "Seri", foundLabel: "Bulduğun", timeLabel: "Süre", scoreLabelOnline: "Skor (Sen - Rakip)", youTag: "Sen", opponentTag: "Rakip",
       teamALogoAlt: "Takım A logosu", teamBLogoAlt: "Takım B logosu",
       teamsLinkBadge: "BAĞLANTI",
       opponentLabel: "Rakip: {{name}}",
@@ -256,7 +256,7 @@ const translations = {
       signInTab: "Giriş Yap",
       signUpTab: "Kayıt Ol",
       signInBtn: "Giriş Yap",
-      signUpBtn: "Hesap Oluştur",
+      signUpBtn: "Hesap Oluştur", orDivider: "veya",
       googleBtn: "Google ile Devam Et",
       emailPlaceholder: "E-posta",
       passwordPlaceholder: "Şifre",
@@ -326,7 +326,7 @@ const translations = {
       hostClosedAlert: "Der Host hat den Raum geschlossen."
     },
     game: {
-      scoreLabel: "Punktzahl", streakLabel: "Serie", foundLabel: "Gefunden", timeLabel: "Zeit", scoreLabelOnline: "Punktzahl (Du - Gegner)",
+      scoreLabel: "Punktzahl", streakLabel: "Serie", foundLabel: "Gefunden", timeLabel: "Zeit", scoreLabelOnline: "Punktzahl (Du - Gegner)", youTag: "Du", opponentTag: "Gegner",
       teamALogoAlt: "Team-A-Logo", teamBLogoAlt: "Team-B-Logo",
       teamsLinkBadge: "VERBINDUNG",
       opponentLabel: "Gegner: {{name}}",
@@ -398,7 +398,7 @@ const translations = {
       signInTab: "Anmelden",
       signUpTab: "Registrieren",
       signInBtn: "Anmelden",
-      signUpBtn: "Konto erstellen",
+      signUpBtn: "Konto erstellen", orDivider: "oder",
       googleBtn: "Mit Google fortfahren",
       emailPlaceholder: "E-Mail",
       passwordPlaceholder: "Passwort",
@@ -468,7 +468,7 @@ const translations = {
       hostClosedAlert: "El anfitrión cerró la sala."
     },
     game: {
-      scoreLabel: "Puntuación", streakLabel: "Racha", foundLabel: "Encontrados", timeLabel: "Tiempo", scoreLabelOnline: "Puntuación (Tú - Rival)",
+      scoreLabel: "Puntuación", streakLabel: "Racha", foundLabel: "Encontrados", timeLabel: "Tiempo", scoreLabelOnline: "Puntuación (Tú - Rival)", youTag: "Tú", opponentTag: "Rival",
       teamALogoAlt: "Logo del Equipo A", teamBLogoAlt: "Logo del Equipo B",
       teamsLinkBadge: "CONEXIÓN",
       opponentLabel: "Rival: {{name}}",
@@ -540,7 +540,7 @@ const translations = {
       signInTab: "Iniciar sesión",
       signUpTab: "Registrarse",
       signInBtn: "Iniciar sesión",
-      signUpBtn: "Crear cuenta",
+      signUpBtn: "Crear cuenta", orDivider: "o",
       googleBtn: "Continuar con Google",
       emailPlaceholder: "Correo",
       passwordPlaceholder: "Contraseña",
@@ -610,7 +610,7 @@ const translations = {
       hostClosedAlert: "L'hôte a fermé la salle."
     },
     game: {
-      scoreLabel: "Score", streakLabel: "Série", foundLabel: "Trouvés", timeLabel: "Temps", scoreLabelOnline: "Score (Toi - Adv.)",
+      scoreLabel: "Score", streakLabel: "Série", foundLabel: "Trouvés", timeLabel: "Temps", scoreLabelOnline: "Score (Toi - Adv.)", youTag: "Toi", opponentTag: "Adversaire",
       teamALogoAlt: "Logo de l'équipe A", teamBLogoAlt: "Logo de l'équipe B",
       teamsLinkBadge: "CONNEXION",
       opponentLabel: "Adversaire : {{name}}",
@@ -682,7 +682,7 @@ const translations = {
       signInTab: "Connexion",
       signUpTab: "Inscription",
       signInBtn: "Se connecter",
-      signUpBtn: "Créer un compte",
+      signUpBtn: "Créer un compte", orDivider: "ou",
       googleBtn: "Continuer avec Google",
       emailPlaceholder: "E-mail",
       passwordPlaceholder: "Mot de passe",
@@ -776,8 +776,8 @@ function applyStaticTranslations() {
     el.alt = t(el.getAttribute("data-i18n-alt"));
   });
 
-  const btn = document.getElementById("lang-toggle-btn");
-  if (btn) btn.textContent = `🌐 ${currentLang.toUpperCase()}`;
+  const langCode = document.getElementById("lang-toggle-code");
+  if (langCode) langCode.textContent = currentLang.toUpperCase();
 }
 
 function i18nSetLang(lang) {
