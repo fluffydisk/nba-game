@@ -1636,8 +1636,9 @@ function startTimeAttackGame() {
   hideTimeAttackGameoverModal();
   hideTimeAttackFeedbackCard();
   scoreContainer?.style && (scoreContainer.style.display = "");
-  scoreLabel.textContent = t("game.foundLabel");
-  document.getElementById("score-display").textContent = timeAttackScore;
+  scoreLabel && (scoreLabel.textContent = t("game.foundLabel"));
+  const scoreDisplayEl = document.getElementById("score-display");
+  scoreDisplayEl && (scoreDisplayEl.textContent = timeAttackScore);
   updateTimeAttackClock();
   updateTimeAttackSkipButton();
   gameFeedbackMessage.textContent = "";
@@ -1747,7 +1748,8 @@ function checkTimeAttackAnswer(name) {
 
   if (isCorrect) {
     timeAttackScore++;
-    document.getElementById("score-display").textContent = timeAttackScore;
+    const scoreDisplayEl = document.getElementById("score-display");
+    scoreDisplayEl && (scoreDisplayEl.textContent = timeAttackScore);
     // Track guess for share card (keep last 3)
     if (found) {
       timeAttackGuessHistory.push(found.name);
@@ -1999,7 +2001,7 @@ shareRedditBtn.addEventListener("click", () => {
 document.addEventListener("langchange", () => {
   refreshAccountUi(auth.currentUser);
   if (document.getElementById("game-screen").classList.contains("active")) {
-    scoreLabel.textContent = gameMode === "timeAttack" ? t("game.foundLabel") : t("game.streakLabel");
+    scoreLabel && (scoreLabel.textContent = gameMode === "timeAttack" ? t("game.foundLabel") : t("game.streakLabel"));
     if (gameMode === "timeAttack") updateTimeAttackSkipButton();
   }
 
@@ -2440,8 +2442,9 @@ function startChallengeGame(type, teamA, teamB) {
   hideTimeAttackGameoverModal();
   hideTimeAttackFeedbackCard();
   scoreContainer?.style && (scoreContainer.style.display = "");
-  scoreLabel.textContent = t("game.foundLabel");
-  document.getElementById("score-display").textContent = "0";
+  scoreLabel && (scoreLabel.textContent = t("game.foundLabel"));
+  const scoreDisplayEl = document.getElementById("score-display");
+  scoreDisplayEl && (scoreDisplayEl.textContent = "0");
   updateTimeAttackClock();
   updateTimeAttackSkipButton();
   gameFeedbackMessage.textContent = "";
@@ -2520,7 +2523,8 @@ function checkChallengeAnswer(name) {
 
   if (isCorrect) {
     challengeScore++;
-    document.getElementById("score-display").textContent = challengeScore;
+    const scoreDisplayEl = document.getElementById("score-display");
+    scoreDisplayEl && (scoreDisplayEl.textContent = challengeScore);
     // Track guess for share card (keep last 3)
     if (found) {
       challengeGuessHistory.push(found.name);
