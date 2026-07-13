@@ -7,9 +7,9 @@ const LANG_STORAGE_KEY = "nba-connect-lang";
 
 const translations = {
   en: {
-    nav: { title: "NBA Connect", games: "Games", leaderboards: "Leaderboards", challenges: "Challenges", mystats: "My Stats" },
+    nav: { title: "NBA Connect", games: "Games", leaderboards: "Leaderboards", challenges: "Challenges", mystats: "Game History" },
     leaderboard: { title: "Leaderboards", tabTimeAttack: "Time Attack", tabOnline: "1v1 Matches", noData: "No scores yet. Play a game!", rank: "#", player: "Player", score: "Score", date: "Date" },
-    mystats: { title: "My Stats", gamesPlayed: "Games Played", timeAttackGames: "Time Attack Games", onlineGames: "1v1 Matches", totalCorrect: "Total Correct", bestScore: "Best Score (TA)", winRate: "Win Rate", wins: "Wins", losses: "Losses", noData: "Play some games to see your stats!" },
+    mystats: { title: "Game History", gamesPlayed: "Games Played", timeAttackGames: "Time Attack Games", onlineGames: "1v1 Matches", totalCorrect: "Total Correct", bestScore: "Best Score (TA)", winRate: "Win Rate", wins: "Wins", losses: "Losses", noData: "Play some games to see your stats!", guestWarning: "You are viewing local history. Please sign in or create an account to permanently sync and safeguard your game history so you never lose your progress!" },
     challenges: { title: "Challenges", daily: "Daily Challenge", weekly: "Weekly Challenge", findPair: "Find players who played for both teams", yourScore: "Your Score", submitScore: "Submit Score", alreadySubmitted: "Score Submitted!", nextIn: "Next challenge in", leaderboard: "Challenge Leaderboard", noData: "No submissions yet. Play the challenge!" },
     matchmaking: { searching: "Searching for opponent..." },
     connection: { disconnected: "Disconnected. Reconnecting...", error: "Connection error. Retrying...", reconnecting: "Reconnecting..." },
@@ -136,7 +136,7 @@ const translations = {
     },
     accountMenu: {
       howToPlay: "How to Play",
-      myStats: "My Stats",
+      myStats: "Game History",
       contactUs: "Contact Us",
       getTheApp: "Get the App",
       mute: "🔊 Sound",
@@ -152,9 +152,9 @@ const translations = {
   },
 
   tr: {
-    nav: { title: "NBA Bağlantı", games: "Oyunlar", leaderboards: "Liderlik", challenges: "Görevler", mystats: "İstatistik" },
+    nav: { title: "NBA Bağlantı", games: "Oyunlar", leaderboards: "Liderlik", challenges: "Görevler", mystats: "Maç Geçmişi" },
     leaderboard: { title: "Liderlik", tabTimeAttack: "Zamana Karşı", tabOnline: "1v1 Maçlar", noData: "Henüz skor yok. Bir oyun oyna!", rank: "#", player: "Oyuncu", score: "Skor", date: "Tarih" },
-    mystats: { title: "İstatistiklerim", gamesPlayed: "Oynanan Oyun", timeAttackGames: "Zamana Karşı", onlineGames: "1v1 Maçlar", totalCorrect: "Toplam Doğru", bestScore: "En İyi Skor (TA)", winRate: "Kazanma Oranı", wins: "Galibiyet", losses: "Mağlubiyet", noData: "İstatistiklerin için birkaç oyun oyna!" },
+    mystats: { title: "Maç Geçmişim", gamesPlayed: "Oynanan Oyun", timeAttackGames: "Zamana Karşı", onlineGames: "1v1 Maçlar", totalCorrect: "Toplam Doğru", bestScore: "En İyi Skor (TA)", winRate: "Kazanma Oranı", wins: "Galibiyet", losses: "Mağlubiyet", noData: "İstatistiklerin için birkaç oyun oyna!", guestWarning: "Yerel geçmişi görüntülüyorsun. İlerlemeni asla kaybetmemek için lütfen giriş yap veya hesap oluştur; maç geçmişin kalıcı olarak senkronize edilip güvenceye alınsın!" },
     challenges: { title: "Görevler", daily: "Günlük Görev", weekly: "Haftalık Görev", findPair: "İki takımda da oynamış oyuncuları bul", yourScore: "Skorun", submitScore: "Skoru Gönder", alreadySubmitted: "Skor Gönderildi!", nextIn: "Sonraki göreve kalan", leaderboard: "Görev Liderlik Tablosu", noData: "Henüz kayıt yok. Görevi oyna!" },
     matchmaking: { searching: "Rakip aranıyor..." },
     connection: { disconnected: "Bağlantı koptu. Yeniden bağlanılıyor...", error: "Bağlantı hatası. Yeniden deneniyor...", reconnecting: "Yeniden bağlanılıyor..." },
@@ -281,7 +281,7 @@ const translations = {
     },
     accountMenu: {
       howToPlay: "Nasıl Oynanır",
-      myStats: "İstatistiklerim",
+      myStats: "Maç Geçmişim",
       contactUs: "Bize Ulaşın",
       getTheApp: "Uygulamayı Al",
       mute: "🔊 Ses",
@@ -297,7 +297,7 @@ const translations = {
   },
 
   de: {
-    nav: { title: "NBA Verbindung", games: "Spiele", leaderboards: "Bestenliste", challenges: "Herausforderungen", mystats: "Statistik" },
+    nav: { title: "NBA Verbindung", games: "Spiele", leaderboards: "Bestenliste", challenges: "Herausforderungen", mystats: "Spielverlauf" },
     matchmaking: { searching: "Gegner wird gesucht..." },
     connection: { disconnected: "Verbindung getrennt. Wiederverbinde...", error: "Verbindungsfehler. Versuche erneut...", reconnecting: "Wiederverbinde..." },
     tutorial: { title: "So wird gespielt", step1Title: "Zwei Teams werden angezeigt", step1Desc: "Sieh dir die beiden NBA-Teams auf dem Bildschirm an.", step2Title: "Nenne einen Spieler", step2Desc: "Gib den Namen eines NBA-Spielers ein, der für BEIDE Teams gespielt hat.", step3Title: "Punkte sammeln", step3Desc: "Richtige Antworten geben Punkte (und Bonuszeit im Zeitangriff-Modus). Falsche Antworten kosten dich etwas!", step4Title: "Andere herausfordern", step4Desc: "Spiele 1v1 gegen Freunde oder zufällige Gegner, teile deine Ergebnisse und erklimme die Bestenliste!", gotItBtn: "Verstanden!" },
@@ -423,7 +423,7 @@ const translations = {
     },
     accountMenu: {
       howToPlay: "So wird gespielt",
-      myStats: "Meine Statistiken",
+      myStats: "Spielverlauf",
       contactUs: "Kontakt",
       getTheApp: "App holen",
       mute: "🔊 Ton",
@@ -439,7 +439,7 @@ const translations = {
   },
 
   es: {
-    nav: { title: "NBA Conexión", games: "Juegos", leaderboards: "Clasificación", challenges: "Retos", mystats: "Mis Stats" },
+    nav: { title: "NBA Conexión", games: "Juegos", leaderboards: "Clasificación", challenges: "Retos", mystats: "Historial de Partidas" },
     matchmaking: { searching: "Buscando oponente..." },
     connection: { disconnected: "Desconectado. Reconectando...", error: "Error de conexión. Reintentando...", reconnecting: "Reconectando..." },
     tutorial: { title: "Cómo jugar", step1Title: "Se muestran dos equipos", step1Desc: "Mira los dos equipos NBA que aparecen en la pantalla.", step2Title: "Nombra un jugador", step2Desc: "Escribe el nombre de un jugador NBA que haya jugado en AMBOS equipos.", step3Title: "Gana puntos", step3Desc: "Las respuestas correctas dan puntos (y tiempo extra en el modo Contrarreloj). ¡Las incorrectas te cuestan!", step4Title: "Desafía a otros", step4Desc: "Juega 1v1 contra amigos u oponentes aleatorios, comparte tus resultados y ¡sube en la clasificación!", gotItBtn: "¡Entendido!" },
@@ -565,7 +565,7 @@ const translations = {
     },
     accountMenu: {
       howToPlay: "Cómo jugar",
-      myStats: "Mis estadísticas",
+      myStats: "Historial de Partidas",
       contactUs: "Contáctanos",
       getTheApp: "Consigue la app",
       mute: "🔊 Sonido",
@@ -581,7 +581,7 @@ const translations = {
   },
 
   fr: {
-    nav: { title: "NBA Connexion", games: "Jeux", leaderboards: "Classement", challenges: "Défis", mystats: "Mes Stats" },
+    nav: { title: "NBA Connexion", games: "Jeux", leaderboards: "Classement", challenges: "Défis", mystats: "Historique des Parties" },
     matchmaking: { searching: "Recherche d'un adversaire..." },
     connection: { disconnected: "Déconnecté. Reconnexion...", error: "Erreur de connexion. Nouvelle tentative...", reconnecting: "Reconnexion..." },
     tutorial: { title: "Comment jouer", step1Title: "Deux équipes sont affichées", step1Desc: "Regarde les deux équipes NBA affichées à l'écran.", step2Title: "Trouve un joueur", step2Desc: "Tape le nom d'un joueur NBA qui a joué pour les DEUX équipes.", step3Title: "Marque des points", step3Desc: "Les bonnes réponses rapportent des points (et du temps bonus en mode Contre-la-montre). Les mauvaises réponses coûtent cher !", step4Title: "Défie les autres", step4Desc: "Joue en 1v1 contre des amis ou des adversaires aléatoires, partage tes scores et grimpe dans le classement !", gotItBtn: "Compris !" },
@@ -707,7 +707,7 @@ const translations = {
     },
     accountMenu: {
       howToPlay: "Comment jouer",
-      myStats: "Mes stats",
+      myStats: "Historique des Parties",
       contactUs: "Nous contacter",
       getTheApp: "Télécharger l'app",
       mute: "🔊 Son",

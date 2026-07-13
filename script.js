@@ -998,8 +998,14 @@ socket.on("seriesOver", ({ winnerId, scores, playerName, teamA, teamB }) => {
   }
   if (iWon) playSeriesWin(); else playSeriesLose();
 
-  setTimeout(() => showOnlineGameoverScreen(iWon, scores), 1800);
-});
+  saveGameToHistory({
+    mode: "online",
+    score: scores[socket.id] || 0,
+    result: iWon ? "win" : "loss",
+    opponent: currentOpponentName || null
+  });
+
+  setTimeout(() => showOnlineGameoverScreen(iWon, scores), 1800);});
 
 socket.on("guessSubmitted", ({ playerId, playerName } = {}) => {
   showGuessBubbleOnce(playerId, playerName);
@@ -1694,6 +1700,7 @@ function finishTimeAttackGame() {
 
   // Skoru Firestore'a kaydet
   saveTimeAttackScoreToServer(timeAttackScore);
+  saveGameToHistory({ mode: "timeAttack", score: timeAttackScore });
 
   // Paylaşım kartını önceden hazırla ve görseli oluştur
   prepareAndPreRenderShareImage("timeAttack");
@@ -1715,6 +1722,37 @@ async function saveTimeAttackScoreToServer(score) {
     });
   } catch (err) {
     console.error("TimeAttack score save error:", err);
+  }
+}
+
+// ==========================================
+// GAME HISTORY - DUAL STORAGE ROUTER
+// ==========================================
+const GUEST_HISTORY_KEY = "guestGameHistory";
+
+async function saveGameToHistory(entry) {
+  const user = auth.currentUser;
+  const fullEntry = { ...entry, date: new Date().toISOString() };
+
+  if (user && !user.isAnonymous) {
+    try {
+      const token = await user.getIdToken();
+      await fetch(`${SERVER_URL}/api/game-history`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, entry: fullEntry })
+      });
+    } catch (err) {
+      console.error("[GameHistory] Server save error:", err);
+    }
+  } else {
+    try {
+      const existing = JSON.parse(localStorage.getItem(GUEST_HISTORY_KEY) || "[]");
+      existing.unshift(fullEntry);
+      localStorage.setItem(GUEST_HISTORY_KEY, JSON.stringify(existing.slice(0, 100)));
+    } catch (err) {
+      console.error("[GameHistory] Guest local save error:", err);
+    }
   }
 }
 
@@ -2045,7 +2083,7 @@ function applyBottomNavTarget(btn) {
 
   if (btn.dataset.nav === "mystats") {
     changeScreen("mystats-screen");
-    loadMyStats();
+    loadGameHistory();
     return;
   }
 
@@ -2082,7 +2120,7 @@ function applyTopNavTarget(btn) {
 
   if (nav === "games") { changeScreen("start-screen"); return; }
   if (nav === "leaderboards") { changeScreen("leaderboard-screen"); loadLeaderboard("timeAttack"); return; }
-  if (nav === "mystats") { changeScreen("mystats-screen"); loadMyStats(); return; }
+  if (nav === "mystats") { changeScreen("mystats-screen"); loadGameHistory(); return; }
   if (nav === "challenges") { changeScreen("challenges-screen"); loadChallenges("daily"); return; }
 }
 
@@ -2166,89 +2204,72 @@ async function loadLeaderboard(mode) {
 // ==========================================
 // ISTATISTIKLERIM
 // ==========================================
-async function loadMyStats() {
+async function loadGameHistory() {
   const container = document.getElementById("mystats-content");
   if (!container) return;
   container.innerHTML = `<p class="mystats-loading">${t("common.loading") || "Loading..."}</p>`;
 
   const user = auth.currentUser;
+  const isGuest = !user || user.isAnonymous;
+  let history = [];
 
-  if (!user || user.isAnonymous) {
-    container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
+  if (isGuest) {
+    try {
+      history = JSON.parse(localStorage.getItem(GUEST_HISTORY_KEY) || "[]");
+    } catch (err) {
+      console.error("[GameHistory] Guest local read error:", err);
+      history = [];
+    }
+  } else {
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(`${SERVER_URL}/api/game-history/${user.uid}`, {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (res.ok) {
+        history = await res.json();
+      } else {
+        console.error("[GameHistory] Fetch failed:", res.status);
+      }
+    } catch (err) {
+      console.error("[GameHistory] Fetch error:", err);
+    }
+  }
+
+  const guestWarningHtml = isGuest
+    ? `<div class="guest-history-warning">
+         <i data-lucide="alert-triangle"></i>
+         <p>${t("mystats.guestWarning")}</p>
+       </div>`
+    : "";
+
+  if (!history || history.length === 0) {
+    container.innerHTML = `${guestWarningHtml}<p class="mystats-empty">${t("mystats.noData")}</p>`;
+    document.dispatchEvent(new Event("lucide:refresh"));
     return;
   }
 
-  try {
-    const token = await user.getIdToken();
-    console.log("[MyStats] Token obtained, fetching stats for uid:", user.uid);
-    const res = await fetch(`${SERVER_URL}/api/stats/${user.uid}`, {
-      headers: { "Authorization": `Bearer ${token}` }
-    });
-    console.log("[MyStats] API response status:", res.status);
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "unknown");
-      console.error("[MyStats] Fetch failed:", res.status, errText);
-      throw new Error(`fetch_failed: ${res.status} ${errText}`);
-    }
-
-    const stats = await res.json();
-    console.log("[MyStats] Stats data received:", JSON.stringify(stats));
-
-    if (!stats || Object.keys(stats).length === 0) {
-      console.log("[MyStats] Stats object is empty — userStats Firestore doc may not exist yet");
-      container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
-      return;
-    }
-
-    if (stats.error) {
-      console.error("[MyStats] Server returned error:", stats.error);
-      container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
-      return;
-    }
-
-    // Remove Firestore document metadata fields (id, etc.) from counting as stats
-    const statKeys = Object.keys(stats).filter(k => !["id"].includes(k));
-    if (statKeys.length === 0) {
-      console.log("[MyStats] No actual stat fields found (only metadata)");
-      container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
-      return;
-    }
-
-    const totalTimeAttack = stats.totalTimeAttackGames || 0;
-    const totalOnline = (stats.onlineWins || 0) + (stats.onlineLosses || 0);
-    const totalGames = totalTimeAttack + totalOnline;
-    const winRate = totalOnline > 0 ? Math.round((stats.onlineWins || 0) / totalOnline * 100) + "%" : "-";
-    const bestScore = stats.bestTimeAttackScore != null ? stats.bestTimeAttackScore : "-";
-    const wins = stats.onlineWins || 0;
-
-    console.log("[MyStats] Computed values:", { totalGames, totalTimeAttack, totalOnline, winRate, bestScore, wins });
-
-    container.innerHTML = `
-      <div class="mystats-grid">
-        <div class="mystats-card">
-          <div class="mystats-card-value">${totalGames}</div>
-          <div class="mystats-card-label" data-i18n="mystats.gamesPlayed">${t("mystats.gamesPlayed")}</div>
-        </div>
-        <div class="mystats-card">
-          <div class="mystats-card-value">${bestScore}</div>
-          <div class="mystats-card-label" data-i18n="mystats.bestScore">${t("mystats.bestScore")}</div>
-        </div>
-        <div class="mystats-card">
-          <div class="mystats-card-value">${wins}</div>
-          <div class="mystats-card-label" data-i18n="mystats.wins">${t("mystats.wins")}</div>
-        </div>
-        <div class="mystats-card">
-          <div class="mystats-card-value">${winRate}</div>
-          <div class="mystats-card-label" data-i18n="mystats.winRate">${t("mystats.winRate")}</div>
-        </div>
+  const rows = history.map((g) => {
+    const dateStr = g.date ? new Date(g.date).toLocaleDateString() : "";
+    const modeLabel = g.mode === "timeAttack" ? t("mystats.timeAttackGames")
+      : g.mode === "online" ? t("mystats.onlineGames")
+      : (g.mode || "");
+    const resultLabel = g.result === "win"
+      ? `<span class="history-result win">${t("mystats.wins")}</span>`
+      : g.result === "loss"
+      ? `<span class="history-result loss">${t("mystats.losses")}</span>`
+      : "";
+    return `
+      <div class="history-row">
+        <div class="history-row-mode">${modeLabel}</div>
+        <div class="history-row-score">${g.score ?? "-"}</div>
+        ${resultLabel}
+        <div class="history-row-date">${dateStr}</div>
       </div>`;
+  }).join("");
 
-    applyStaticTranslations();
-  } catch (err) {
-    console.error("[MyStats] Yukleme hatasi:", err);
-    container.innerHTML = `<p class="mystats-empty">${t("mystats.noData")}</p>`;
-  }
+  container.innerHTML = `${guestWarningHtml}<div class="history-list">${rows}</div>`;
+  document.dispatchEvent(new Event("lucide:refresh"));
 }
 
 // ==========================================

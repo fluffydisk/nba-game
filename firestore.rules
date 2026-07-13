@@ -15,6 +15,17 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == userId;
     }
 
+    // Oyun gecmisi - sadece kullanici kendi gecmisini okuyabilir, server yazar
+    match /gameHistory/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false; // server-side writes only
+
+      match /games/{gameId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if false; // server-side writes only
+      }
+    }
+
     // Gunluk/Haftalik challenge kayitlari
     match /challenges/{challengeId} {
       allow read: if true;

@@ -2020,6 +2020,90 @@ body {
   font-size: 0.9rem;
 }
 
+/* ---------- GUEST HISTORY WARNING ---------- */
+.guest-history-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: linear-gradient(135deg, rgba(255, 90, 31, 0.12), var(--bg-color));
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.guest-history-warning i {
+  color: var(--accent);
+  flex-shrink: 0;
+  margin-top: 2px;
+  width: 20px;
+  height: 20px;
+}
+
+.guest-history-warning p {
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+/* ---------- GAME HISTORY LIST ---------- */
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+
+.history-row-mode {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  flex: 1;
+}
+
+.history-row-score {
+  font-weight: 800;
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+
+.history-result {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.history-result.win {
+  color: var(--success);
+  background: rgba(63, 185, 80, 0.12);
+}
+
+.history-result.loss {
+  color: var(--error);
+  background: rgba(248, 81, 73, 0.12);
+}
+
+.history-row-date {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
 /* ---------- GOREVLER (CHALLENGES) ---------- */
 .challenges-header {
   width: 100%;

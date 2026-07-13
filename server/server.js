@@ -36,7 +36,8 @@ app.use(express.json());
 app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", "*");
   res.header("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  res.header("Access-Control-Allow-Headers", "Content-Type");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
 
@@ -812,6 +813,58 @@ app.get("/api/stats/:uid", async (req, res) => {
     res.json({ id: doc.id, ...doc.data() });
   } catch (err) {
     console.error("Stats fetch error:", err);
+    res.status(500).json({ error: "fetch_failed" });
+  }
+});
+
+// Oyun gecmisi kaydet (Game History - logged-in users only)
+app.post("/api/game-history", express.json(), async (req, res) => {
+  const { token, entry } = req.body || {};
+  if (!token || !entry) {
+    return res.status(400).json({ error: "missing_token_or_entry" });
+  }
+  try {
+    const decoded = await admin.auth().verifyIdToken(token);
+    const historyEntry = {
+      mode: entry.mode || "unknown",
+      score: entry.score ?? null,
+      result: entry.result || null,
+      opponent: entry.opponent || null,
+      createdAt: Timestamp.now()
+    };
+    await db.collection("gameHistory").doc(decoded.uid).collection("games").add(historyEntry);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Game history save error:", err);
+    res.status(401).json({ error: "auth_failed" });
+  }
+});
+
+// Oyun gecmisini oku (Game History - logged-in users only)
+app.get("/api/game-history/:uid", async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.replace("Bearer ", "");
+    if (!token) return res.status(401).json({ error: "no_token" });
+    const decoded = await admin.auth().verifyIdToken(token);
+    if (decoded.uid !== req.params.uid) return res.status(403).json({ error: "forbidden" });
+    const snapshot = await db.collection("gameHistory").doc(req.params.uid)
+      .collection("games").orderBy("createdAt", "desc").limit(50).get();
+    const games = [];
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      games.push({
+        id: doc.id,
+        mode: data.mode,
+        score: data.score,
+        result: data.result,
+        opponent: data.opponent,
+        date: data.createdAt ? data.createdAt.toDate().toISOString() : null
+      });
+    });
+    res.json(games);
+  } catch (err) {
+    console.error("Game history fetch error:", err);
     res.status(500).json({ error: "fetch_failed" });
   }
 });
