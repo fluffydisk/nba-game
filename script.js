@@ -2172,7 +2172,7 @@ async function loadLeaderboard(mode) {
 
     const sorted = mode === "timeAttack"
       ? [...scores].sort((a, b) => (b.score || 0) - (a.score || 0))
-      : [...scores].sort((a, b) => (b.winnerScore || 0) - (a.winnerScore || 0));
+      : [...scores].sort((a, b) => (b.netPoints || 0) - (a.netPoints || 0) || (b.winPercentage || 0) - (a.winPercentage || 0));
 
     const topScores = sorted.slice(0, 100);
 
@@ -2182,7 +2182,8 @@ async function loadLeaderboard(mode) {
       const rankClass = rank <= 3 ? ` top-${rank}` : "";
       const username = escapeHtml(entry.username || entry.winnerUsername || t("auth.guestNameFallback"));
       const photoURL = entry.photoURL || entry.winnerPhotoURL || "";
-      const displayScore = mode === "timeAttack" ? (entry.score || 0) : `${entry.winnerScore || 0} - ${entry.loserScore || 0}`;
+      const displayScore = mode === "timeAttack" ? (entry.score || 0) : `${entry.roundsWon || 0} - ${entry.roundsLost || 0}`;
+      const netPointsLabel = mode === "timeAttack" ? "" : `<span class="leaderboard-score-sub">${(entry.netPoints || 0) >= 0 ? '+' : ''}${entry.netPoints || 0} NET</span>`;
 
       html += `<li class="leaderboard-item">
         <span class="leaderboard-rank${rankClass}">${rank}</span>
@@ -2190,7 +2191,10 @@ async function loadLeaderboard(mode) {
           <span class="leaderboard-avatar${photoURL ? ' has-photo' : ''}"${photoURL ? ` style="background-image:url('${escapeHtml(photoURL)}')"` : ''}>${photoURL ? '' : escapeHtml(getUserInitials(username))}</span>
           <span class="leaderboard-username">${username}</span>
         </span>
-        <span class="leaderboard-score">${displayScore}</span>
+        <span class="leaderboard-score-wrap">
+          <span class="leaderboard-score">${displayScore}</span>
+          ${netPointsLabel}
+        </span>
       </li>`;
     });
     html += '</ul>';

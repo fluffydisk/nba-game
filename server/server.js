@@ -228,22 +228,45 @@ async function saveOnlineMatchResult(winner, loser, winnerScore, loserScore, win
     // Top 100 liderlik tablosuna ekle (online galibiyet)
     await db.collection("leaderboards").doc("online").collection("scores").doc(`${winner.uid}_${Date.now()}`).set(matchData);
 
-    // Kullanici istatistiklerini guncelle
+    // Kullanici istatistiklerini guncelle (kariyer toplami - Net Points siralamasi icin)
     const winnerStatsRef = db.collection("userStats").doc(winner.uid);
-    await winnerStatsRef.set({
-      username: winner.username,
-      photoURL: winner.photoURL || "",
-      onlineWins: admin.firestore.FieldValue.increment(1),
-      lastGameAt: now
-    }, { merge: true });
-
     const loserStatsRef = db.collection("userStats").doc(loser.uid);
-    await loserStatsRef.set({
-      username: loser.username,
-      photoURL: loser.photoURL || "",
-      onlineLosses: admin.firestore.FieldValue.increment(1),
-      lastGameAt: now
-    }, { merge: true });
+
+    await db.runTransaction(async (tx) => {
+      const [winnerDoc, loserDoc] = await Promise.all([tx.get(winnerStatsRef), tx.get(loserStatsRef)]);
+      const wPrev = winnerDoc.exists ? winnerDoc.data() : {};
+      const lPrev = loserDoc.exists ? loserDoc.data() : {};
+
+      const wRoundsWon = (wPrev.roundsWon || 0) + winnerScore;
+      const wRoundsLost = (wPrev.roundsLost || 0) + loserScore;
+      const wPlayed = wRoundsWon + wRoundsLost;
+
+      const lRoundsWon = (lPrev.roundsWon || 0) + loserScore;
+      const lRoundsLost = (lPrev.roundsLost || 0) + winnerScore;
+      const lPlayed = lRoundsWon + lRoundsLost;
+
+      tx.set(winnerStatsRef, {
+        username: winner.username,
+        photoURL: winner.photoURL || "",
+        onlineWins: admin.firestore.FieldValue.increment(1),
+        roundsWon: wRoundsWon,
+        roundsLost: wRoundsLost,
+        netPoints: wRoundsWon - wRoundsLost,
+        winPercentage: wPlayed > 0 ? wRoundsWon / wPlayed : 0,
+        lastGameAt: now
+      }, { merge: true });
+
+      tx.set(loserStatsRef, {
+        username: loser.username,
+        photoURL: loser.photoURL || "",
+        onlineLosses: admin.firestore.FieldValue.increment(1),
+        roundsWon: lRoundsWon,
+        roundsLost: lRoundsLost,
+        netPoints: lRoundsWon - lRoundsLost,
+        winPercentage: lPlayed > 0 ? lRoundsWon / lPlayed : 0,
+        lastGameAt: now
+      }, { merge: true });
+    });
 
     console.log(`Firestore: Online match saved - ${winner.username} vs ${loser.username}`);
   } catch (err) {
@@ -782,6 +805,33 @@ app.get("/api/leaderboard/:mode/:limit?", async (req, res) => {
   }
 
   try {
+    if (mode === "online") {
+      // Kariyer bazli agregasyon: her kullanici tek satir, Net Points -> Win% siralamasi
+      const snapshot = await db.collection("userStats")
+        .orderBy("netPoints", "desc")
+        .limit(Math.min(limit * 3, 300))
+        .get();
+
+      let scores = [];
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        scores.push({
+          id: doc.id,
+          username: d.username || "",
+          photoURL: d.photoURL || "",
+          roundsWon: d.roundsWon || 0,
+          roundsLost: d.roundsLost || 0,
+          netPoints: d.netPoints || 0,
+          winPercentage: d.winPercentage || 0
+        });
+      });
+
+      scores.sort((a, b) => (b.netPoints - a.netPoints) || (b.winPercentage - a.winPercentage));
+      scores = scores.slice(0, limit);
+
+      return res.json(scores);
+    }
+
     const snapshot = await db.collection("leaderboards")
       .doc(mode)
       .collection("scores")
