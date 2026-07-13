@@ -246,8 +246,6 @@ async function saveOnlineMatchResult(winner, loser, winnerScore, loserScore, win
       const lPlayed = lRoundsWon + lRoundsLost;
 
       tx.set(winnerStatsRef, {
-        username: winner.username,
-        photoURL: winner.photoURL || "",
         onlineWins: admin.firestore.FieldValue.increment(1),
         roundsWon: wRoundsWon,
         roundsLost: wRoundsLost,
@@ -257,8 +255,6 @@ async function saveOnlineMatchResult(winner, loser, winnerScore, loserScore, win
       }, { merge: true });
 
       tx.set(loserStatsRef, {
-        username: loser.username,
-        photoURL: loser.photoURL || "",
         onlineLosses: admin.firestore.FieldValue.increment(1),
         roundsWon: lRoundsWon,
         roundsLost: lRoundsLost,
@@ -267,6 +263,12 @@ async function saveOnlineMatchResult(winner, loser, winnerScore, loserScore, win
         lastGameAt: now
       }, { merge: true });
     });
+
+    // Kimlik (username/photoURL) SADECE users/{uid} dokumaninda tutulur.
+    await Promise.all([
+      syncUserProfile(winner.uid, winner.username, winner.photoURL),
+      syncUserProfile(loser.uid, loser.username, loser.photoURL)
+    ]);
 
     console.log(`Firestore: Online match saved - ${winner.username} vs ${loser.username}`);
   } catch (err) {
@@ -285,7 +287,7 @@ async function saveTimeAttackScore(uid, username, photoURL, score) {
       createdAt: now
     });
 
-    // Kullanici istatistiklerini guncelle
+    // Kullanici istatistiklerini guncelle (username/photoURL BURADA TUTULMAZ)
     const statsRef = db.collection("userStats").doc(uid);
     const statsDoc = await statsRef.get();
 
@@ -294,8 +296,6 @@ async function saveTimeAttackScore(uid, username, photoURL, score) {
       const data = statsDoc.data();
       const currentBest = data.bestTimeAttackScore || 0;
       await statsRef.update({
-        username,
-        photoURL: photoURL || "",
         totalTimeAttackGames: admin.firestore.FieldValue.increment(1),
         bestTimeAttackScore: score > currentBest ? score : currentBest,
         lastGameAt: now
@@ -303,18 +303,46 @@ async function saveTimeAttackScore(uid, username, photoURL, score) {
     } else {
       // Yeni doküman oluştur (increment kullanmadan direkt değerlerle)
       await statsRef.set({
-        username,
-        photoURL: photoURL || "",
         totalTimeAttackGames: 1,
         bestTimeAttackScore: score,
         lastGameAt: now
       });
     }
 
+    await syncUserProfile(uid, username, photoURL);
+
     console.log(`Firestore: TimeAttack score saved - ${username}: ${score}`);
   } catch (err) {
     console.error("Firestore TimeAttack score save error:", err.message);
   }
+}
+
+// Skor kayitlarindaki username/photoURL alanlarini userStats koleksiyonundan
+// GUNCEL degerlerle "join" eder. userId, tum skor/submission dokumanlarinda
+// zaten mevcut (leaderboards/*/scores, challenges/*/submissions).
+async function attachCurrentProfiles(scores) {
+  const userIds = [...new Set(scores.map((s) => s.userId).filter(Boolean))];
+  if (userIds.length === 0) return scores;
+
+  const profileMap = new Map();
+  const CHUNK = 300; // Firestore getAll() icin guvenli parca boyutu
+  for (let i = 0; i < userIds.length; i += CHUNK) {
+    const chunk = userIds.slice(i, i + CHUNK).map((uid) => db.collection("userStats").doc(uid));
+    const docs = await db.getAll(...chunk);
+    docs.forEach((doc) => {
+      if (doc.exists) profileMap.set(doc.id, doc.data());
+    });
+  }
+
+  return scores.map((s) => {
+    const current = profileMap.get(s.userId);
+    if (!current) return s; // userStats dokumani yoksa eski degerle devam et
+    return {
+      ...s,
+      username: current.username || s.username,
+      photoURL: current.photoURL || s.photoURL || ""
+    };
+  });
 }
 
 function getPublicRoomsList() {
@@ -794,6 +822,71 @@ app.post("/api/score/timeattack", express.json(), async (req, res) => {
   }
 });
 
+// ==========================================
+// PROFIL GUNCELLEME (Identity Update)
+// ==========================================
+function sanitizeUsername(raw) {
+  return String(raw || "").trim().slice(0, 24);
+}
+
+function isValidAvatarUrl(raw) {
+  const value = String(raw || "").trim();
+  if (!value) return true; // bos = avatar kaldirilsin
+  if (value.length > 500) return false;
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+app.post("/api/user/update", express.json(), async (req, res) => {
+  const { token, username, photoURL } = req.body || {};
+  if (!token) return res.status(400).json({ error: "missing_token" });
+
+  try {
+    const decoded = await admin.auth().verifyIdToken(token);
+    const uid = decoded.uid;
+
+    const updates = {};
+    if (username !== undefined) {
+      const cleanUsername = sanitizeUsername(username);
+      if (cleanUsername.length < 2) {
+        return res.status(400).json({ error: "invalid_username" });
+      }
+      updates.displayName = cleanUsername;
+    }
+    if (photoURL !== undefined) {
+      if (!isValidAvatarUrl(photoURL)) {
+        return res.status(400).json({ error: "invalid_photo_url" });
+      }
+      updates.photoURL = String(photoURL || "").trim() || null;
+    }
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ error: "no_fields_to_update" });
+    }
+
+    // Firebase Auth kaydini guncelle - kimlik verisinin tek kaynagi burasi
+    const updatedRecord = await admin.auth().updateUser(uid, updates);
+
+    // Profilin TEK kaynagi: users/{uid}. Stats dokumaninda username hicbir zaman TUTULMAZ.
+    await syncUserProfile(uid, updatedRecord.displayName || "", updatedRecord.photoURL || "");
+
+    res.json({
+      success: true,
+      username: updatedRecord.displayName || "",
+      photoURL: updatedRecord.photoURL || ""
+    });
+  } catch (err) {
+    console.error("User update error:", err);
+    if (err?.code === "auth/id-token-expired" || err?.code === "auth/argument-error") {
+      return res.status(401).json({ error: "auth_failed" });
+    }
+    res.status(500).json({ error: "update_failed" });
+  }
+});
+
 // Liderlik tablosu oku
 app.get("/api/leaderboard/:mode/:limit?", async (req, res) => {
   const mode = req.params.mode;
@@ -806,7 +899,8 @@ app.get("/api/leaderboard/:mode/:limit?", async (req, res) => {
 
   try {
     if (mode === "online") {
-      // Kariyer bazli agregasyon: her kullanici tek satir, Net Points -> Win% siralamasi
+      // Kariyer bazli agregasyon: her kullanici userId ile TEK satir. Stats dokumaninda
+      // username/photoURL YOKTUR - asagida users koleksiyonundan dinamik "join" edilir.
       const snapshot = await db.collection("userStats")
         .orderBy("netPoints", "desc")
         .limit(Math.min(limit * 3, 300))
@@ -817,8 +911,9 @@ app.get("/api/leaderboard/:mode/:limit?", async (req, res) => {
         const d = doc.data();
         scores.push({
           id: doc.id,
-          username: d.username || "",
-          photoURL: d.photoURL || "",
+          userId: doc.id,
+          username: "",
+          photoURL: "",
           roundsWon: d.roundsWon || 0,
           roundsLost: d.roundsLost || 0,
           netPoints: d.netPoints || 0,
@@ -826,6 +921,7 @@ app.get("/api/leaderboard/:mode/:limit?", async (req, res) => {
         });
       });
 
+      scores = await attachCurrentProfiles(scores); // users/{userId} -> dinamik isim/foto join
       scores.sort((a, b) => (b.netPoints - a.netPoints) || (b.winPercentage - a.winPercentage));
       scores = scores.slice(0, limit);
 
@@ -843,7 +939,7 @@ app.get("/api/leaderboard/:mode/:limit?", async (req, res) => {
     snapshot.forEach(doc => {
       scores.push({ id: doc.id, ...doc.data() });
     });
-    res.json(scores);
+    res.json(await attachCurrentProfiles(scores));
   } catch (err) {
     console.error("Leaderboard fetch error:", err);
     res.status(500).json({ error: "fetch_failed" });
@@ -971,6 +1067,8 @@ app.post("/api/challenges/:type/submit", express.json(), async (req, res) => {
       submittedAt: Timestamp.now()
     });
 
+    await syncUserProfile(decoded.uid, username, photoURL);
+
     console.log(`Firestore: Challenge ${type} score saved - ${username}: ${score}`);
     res.json({ success: true });
   } catch (err) {
@@ -1004,7 +1102,7 @@ app.get("/api/challenges/:type/leaderboard", async (req, res) => {
     snapshot.forEach(doc => {
       scores.push({ id: doc.id, ...doc.data() });
     });
-    res.json(scores);
+    res.json(await attachCurrentProfiles(scores));
   } catch (err) {
     console.error("Challenge leaderboard fetch error:", err);
     res.status(500).json({ error: "fetch_failed" });

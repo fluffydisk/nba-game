@@ -55,7 +55,28 @@ const openAuthModalBtn = document.getElementById("open-auth-modal-btn");
 const signOutBtn = document.getElementById("sign-out-btn");
 const accountHowToPlayBtn = document.getElementById("account-how-to-play-btn");
 const accountMyStatsBtn = document.getElementById("account-my-stats-btn");
+const accountProfileBtn = document.getElementById("account-profile-btn");
 const accountContactBtn = document.getElementById("account-contact-btn");
+
+// Profile modal DOM
+const profileModalOverlay = document.getElementById("profile-modal-overlay");
+const closeProfileModalBtn = document.getElementById("close-profile-modal-btn");
+const profileAvatarPreview = document.getElementById("profile-avatar-preview");
+const profileAvatarPresets = document.getElementById("profile-avatar-presets");
+const profileUsernameInput = document.getElementById("profile-username-input");
+const profileAvatarUrlInput = document.getElementById("profile-avatar-url-input");
+const profileSaveBtn = document.getElementById("profile-save-btn");
+const profileFeedbackMessage = document.getElementById("profile-feedback-message");
+const profileGoogleBadge = document.getElementById("profile-google-badge");
+const profileEmailRow = document.getElementById("profile-email-row");
+const profileEmailValue = document.getElementById("profile-email-value");
+const profilePasswordSection = document.getElementById("profile-password-section");
+const profileCurrentPasswordInput = document.getElementById("profile-current-password-input");
+const profileNewPasswordInput = document.getElementById("profile-new-password-input");
+const profileConfirmPasswordInput = document.getElementById("profile-confirm-password-input");
+const profileChangePasswordBtn = document.getElementById("profile-change-password-btn");
+const profileForgotPasswordBtn = document.getElementById("profile-forgot-password-btn");
+const profilePasswordFeedbackMessage = document.getElementById("profile-password-feedback-message");
 const authModalOverlay = document.getElementById("auth-modal-overlay");
 const closeAuthModalBtn = document.getElementById("close-auth-modal-btn");
 const authTabSignin = document.getElementById("auth-tab-signin");
@@ -314,6 +335,9 @@ function refreshAccountUi(user) {
   if (signOutBtn) {
     signOutBtn.style.display = isSignedIn ? "block" : "none";
   }
+  if (accountProfileBtn) {
+    accountProfileBtn.style.display = isSignedIn ? "block" : "none";
+  }
   renderYouLabel();
 }
 
@@ -485,6 +509,211 @@ if (accountMyStatsBtn) {
   accountMyStatsBtn.addEventListener("click", () => {
     closeAccountPanel();
     document.querySelector('.bottom-nav-item[data-nav="mystats"]')?.click();
+  });
+}
+
+// ==========================================
+// PROFILE MODAL
+// ==========================================
+function setProfileFeedback(key, type = "") {
+  if (!profileFeedbackMessage) return;
+  profileFeedbackMessage.textContent = key ? t(key) : "";
+  profileFeedbackMessage.className = `feedback-message${type ? ` ${type}` : ""}`;
+}
+
+function setProfilePasswordFeedback(key, type = "") {
+  if (!profilePasswordFeedbackMessage) return;
+  profilePasswordFeedbackMessage.textContent = key ? t(key) : "";
+  profilePasswordFeedbackMessage.className = `feedback-message${type ? ` ${type}` : ""}`;
+}
+
+function updateProfileAvatarPreview(url, fallbackName) {
+  if (!profileAvatarPreview) return;
+  const clean = String(url || "").trim();
+  if (clean) {
+    profileAvatarPreview.textContent = "";
+    profileAvatarPreview.style.backgroundImage = `url("${clean}")`;
+    profileAvatarPreview.classList.add("has-photo");
+  } else {
+    profileAvatarPreview.style.backgroundImage = "";
+    profileAvatarPreview.classList.remove("has-photo");
+    profileAvatarPreview.textContent = getUserInitials(fallbackName);
+  }
+}
+
+function populateProfileModal(user) {
+  if (!user) return;
+  const displayName = currentUsernameForFallback(user);
+  if (profileUsernameInput) profileUsernameInput.value = user.displayName || "";
+  if (profileAvatarUrlInput) profileAvatarUrlInput.value = user.photoURL || "";
+  updateProfileAvatarPreview(user.photoURL || getProviderPhotoUrl(user), displayName);
+
+  const providerIds = (user.providerData || []).map((p) => p.providerId);
+  const hasGoogle = providerIds.includes("google.com");
+  const hasPassword = providerIds.includes("password");
+
+  if (profileGoogleBadge) profileGoogleBadge.style.display = hasGoogle ? "flex" : "none";
+  if (profileEmailRow) {
+    profileEmailRow.style.display = user.email ? "flex" : "none";
+    if (profileEmailValue) profileEmailValue.textContent = user.email || "";
+  }
+  if (profilePasswordSection) {
+    profilePasswordSection.style.display = hasPassword ? "flex" : "none";
+  }
+}
+
+function openProfileModal() {
+  if (!profileModalOverlay) return;
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) return;
+  populateProfileModal(user);
+  setProfileFeedback("");
+  setProfilePasswordFeedback("");
+  if (profileCurrentPasswordInput) profileCurrentPasswordInput.value = "";
+  if (profileNewPasswordInput) profileNewPasswordInput.value = "";
+  if (profileConfirmPasswordInput) profileConfirmPasswordInput.value = "";
+  profileModalOverlay.classList.add("active");
+}
+
+function closeProfileModal() {
+  if (!profileModalOverlay) return;
+  profileModalOverlay.classList.remove("active");
+}
+
+if (accountProfileBtn) {
+  accountProfileBtn.addEventListener("click", () => {
+    closeAccountPanel();
+    openProfileModal();
+  });
+}
+if (closeProfileModalBtn) {
+  closeProfileModalBtn.addEventListener("click", closeProfileModal);
+}
+if (profileModalOverlay) {
+  profileModalOverlay.addEventListener("click", (e) => {
+    if (e.target === profileModalOverlay) closeProfileModal();
+  });
+}
+if (profileAvatarPresets) {
+  profileAvatarPresets.addEventListener("click", (e) => {
+    const btn = e.target.closest(".profile-avatar-option");
+    if (!btn) return;
+    const url = btn.getAttribute("data-avatar-url") || "";
+    if (profileAvatarUrlInput) profileAvatarUrlInput.value = url;
+    updateProfileAvatarPreview(url, profileUsernameInput?.value);
+  });
+}
+if (profileAvatarUrlInput) {
+  profileAvatarUrlInput.addEventListener("input", () => {
+    updateProfileAvatarPreview(profileAvatarUrlInput.value, profileUsernameInput?.value);
+  });
+}
+
+if (profileSaveBtn) {
+  profileSaveBtn.addEventListener("click", async () => {
+    const user = auth.currentUser;
+    if (!user || user.isAnonymous) return;
+
+    const newUsername = getSafeUsername(profileUsernameInput?.value);
+    const newAvatarUrl = String(profileAvatarUrlInput?.value || "").trim();
+
+    if (newUsername.length < 2) {
+      setProfileFeedback("profile.errors.usernameTooShort", "wrong");
+      return;
+    }
+    if (newAvatarUrl) {
+      try { new URL(newAvatarUrl); } catch {
+        setProfileFeedback("profile.errors.invalidAvatarUrl", "wrong");
+        return;
+      }
+    }
+
+    profileSaveBtn.disabled = true;
+    try {
+      await user.updateProfile({
+        displayName: newUsername,
+        photoURL: newAvatarUrl || null
+      });
+
+      const token = await user.getIdToken();
+      const res = await fetch(`${SERVER_URL}/api/user/update`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, username: newUsername, photoURL: newAvatarUrl })
+      });
+      if (!res.ok) throw new Error("server_update_failed");
+
+      await auth.currentUser?.reload();
+      await auth.currentUser?.getIdToken(true);
+      refreshAccountUi(auth.currentUser);
+      reconnectSocketWithFreshAuth();
+      setProfileFeedback("profile.success.saved", "correct");
+    } catch (err) {
+      console.error("Profile save error:", err);
+      setProfileFeedback("profile.errors.saveFailed", "wrong");
+    } finally {
+      profileSaveBtn.disabled = false;
+    }
+  });
+}
+
+if (profileChangePasswordBtn) {
+  profileChangePasswordBtn.addEventListener("click", async () => {
+    const user = auth.currentUser;
+    if (!user || !user.email) return;
+
+    const currentPassword = String(profileCurrentPasswordInput?.value || "");
+    const newPassword = String(profileNewPasswordInput?.value || "");
+    const confirmPassword = String(profileConfirmPasswordInput?.value || "");
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setProfilePasswordFeedback("profile.errors.missingFields", "wrong");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setProfilePasswordFeedback("profile.errors.passwordMismatch", "wrong");
+      return;
+    }
+    if (newPassword.length < 6) {
+      setProfilePasswordFeedback("profile.errors.weakPassword", "wrong");
+      return;
+    }
+
+    profileChangePasswordBtn.disabled = true;
+    try {
+      const credential = firebase.auth.EmailAuthProvider.credential(user.email, currentPassword);
+      await user.reauthenticateWithCredential(credential);
+      await user.updatePassword(newPassword);
+      setProfilePasswordFeedback("profile.success.passwordChanged", "correct");
+      profileCurrentPasswordInput.value = "";
+      profileNewPasswordInput.value = "";
+      profileConfirmPasswordInput.value = "";
+    } catch (err) {
+      console.error("Password change error:", err);
+      if (err?.code === "auth/wrong-password") {
+        setProfilePasswordFeedback("profile.errors.wrongCurrentPassword", "wrong");
+      } else {
+        setProfilePasswordFeedback(authErrorToMessageKey(err?.code), "wrong");
+      }
+    } finally {
+      profileChangePasswordBtn.disabled = false;
+    }
+  });
+}
+
+if (profileForgotPasswordBtn) {
+  profileForgotPasswordBtn.addEventListener("click", async () => {
+    const user = auth.currentUser;
+    if (!user?.email) {
+      setProfilePasswordFeedback("profile.errors.noEmailOnAccount", "wrong");
+      return;
+    }
+    try {
+      await auth.sendPasswordResetEmail(user.email);
+      setProfilePasswordFeedback("profile.success.resetEmailSent", "correct");
+    } catch (err) {
+      setProfilePasswordFeedback(authErrorToMessageKey(err?.code), "wrong");
+    }
   });
 }
 

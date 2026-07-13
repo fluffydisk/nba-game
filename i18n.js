@@ -137,10 +137,41 @@ const translations = {
     accountMenu: {
       howToPlay: "How to Play",
       myStats: "Game History",
+      profile: "Profile",
       contactUs: "Contact Us",
       getTheApp: "Get the App",
       mute: "🔊 Sound",
       muted: "🔇 Muted"
+    },
+    profile: {
+      title: "Profile",
+      identityTitle: "Identity",
+      usernamePlaceholder: "Username",
+      avatarUrlPlaceholder: "Avatar image URL (optional)",
+      saveBtn: "Save Changes",
+      connectedTitle: "Connected Platforms",
+      connectedGoogle: "Connected with Google",
+      securityTitle: "Change Password",
+      currentPasswordPlaceholder: "Current Password",
+      newPasswordPlaceholder: "New Password",
+      confirmPasswordPlaceholder: "Confirm New Password",
+      changePasswordBtn: "Update Password",
+      forgotPassword: "Forgot Password?",
+      success: {
+        saved: "Profile updated successfully.",
+        passwordChanged: "Password updated successfully.",
+        resetEmailSent: "Password reset email sent."
+      },
+      errors: {
+        usernameTooShort: "Username must be at least 2 characters.",
+        invalidAvatarUrl: "Please enter a valid image URL.",
+        saveFailed: "Couldn't save your changes. Please try again.",
+        missingFields: "Please fill in all password fields.",
+        passwordMismatch: "New passwords don't match.",
+        weakPassword: "New password must be at least 6 characters.",
+        wrongCurrentPassword: "Current password is incorrect.",
+        noEmailOnAccount: "No email on this account to reset."
+      }
     },
     errors: {
       ROOM_NOT_FOUND: "Room not found. Check the code.",

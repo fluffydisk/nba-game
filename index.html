@@ -72,6 +72,7 @@
     <div class="account-panel-links">
       <button id="account-how-to-play-btn" class="account-link-btn" type="button" data-i18n="accountMenu.howToPlay">How to Play</button>
       <button id="account-my-stats-btn" class="account-link-btn" type="button" data-i18n="accountMenu.myStats">Game History</button>
+      <button id="account-profile-btn" class="account-link-btn" type="button" data-i18n="accountMenu.profile" style="display:none;">Profile</button>
       <button id="account-contact-btn" class="account-link-btn" type="button" data-i18n="accountMenu.contactUs">Contact Us</button>
     </div>
 
@@ -382,6 +383,53 @@
         <span data-i18n="auth.googleBtn">Continue with Google</span>
       </button>
       <p id="auth-feedback-message" class="feedback-message"></p>
+    </div>
+  </div>
+
+  <!-- PROFILE MODAL -->
+  <div id="profile-modal-overlay" class="modal-overlay">
+    <div class="modal-card profile-modal-card" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+      <div class="auth-modal-header">
+        <h3 id="profile-modal-title" data-i18n="profile.title">Profile</h3>
+        <button id="close-profile-modal-btn" class="auth-close-btn" type="button" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="profile-section">
+        <span class="profile-section-title" data-i18n="profile.identityTitle">Identity</span>
+        <div class="profile-avatar-row">
+          <div id="profile-avatar-preview" class="account-avatar profile-avatar-preview">G</div>
+          <div class="profile-avatar-presets" id="profile-avatar-presets">
+            <button type="button" class="profile-avatar-option" data-avatar-url="https://api.dicebear.com/7.x/bottts/svg?seed=Ball1" aria-label="Preset avatar 1">🏀</button>
+            <button type="button" class="profile-avatar-option" data-avatar-url="https://api.dicebear.com/7.x/bottts/svg?seed=Ball2" aria-label="Preset avatar 2">🏀</button>
+            <button type="button" class="profile-avatar-option" data-avatar-url="https://api.dicebear.com/7.x/bottts/svg?seed=Ball3" aria-label="Preset avatar 3">🏀</button>
+            <button type="button" class="profile-avatar-option" data-avatar-url="https://api.dicebear.com/7.x/bottts/svg?seed=Ball4" aria-label="Preset avatar 4">🏀</button>
+          </div>
+        </div>
+        <input id="profile-username-input" type="text" class="player-input" maxlength="24" data-i18n-placeholder="profile.usernamePlaceholder" placeholder="Username">
+        <input id="profile-avatar-url-input" type="url" class="player-input" data-i18n-placeholder="profile.avatarUrlPlaceholder" placeholder="Avatar image URL (optional)">
+        <button id="profile-save-btn" class="btn btn-primary" type="button" data-i18n="profile.saveBtn">Save Changes</button>
+        <p id="profile-feedback-message" class="feedback-message"></p>
+      </div>
+
+      <div class="profile-section">
+        <span class="profile-section-title" data-i18n="profile.connectedTitle">Connected Platforms</span>
+        <div id="profile-google-badge" class="profile-connection-badge" style="display:none;">
+          <i data-lucide="check-circle"></i> <span data-i18n="profile.connectedGoogle">Connected with Google</span>
+        </div>
+        <div id="profile-email-row" class="profile-connection-badge profile-connection-badge--muted" style="display:none;">
+          <i data-lucide="mail"></i> <span id="profile-email-value"></span>
+        </div>
+      </div>
+
+      <div class="profile-section" id="profile-password-section" style="display:none;">
+        <span class="profile-section-title" data-i18n="profile.securityTitle">Change Password</span>
+        <input id="profile-current-password-input" type="password" class="player-input" data-i18n-placeholder="profile.currentPasswordPlaceholder" placeholder="Current Password">
+        <input id="profile-new-password-input" type="password" class="player-input" data-i18n-placeholder="profile.newPasswordPlaceholder" placeholder="New Password">
+        <input id="profile-confirm-password-input" type="password" class="player-input" data-i18n-placeholder="profile.confirmPasswordPlaceholder" placeholder="Confirm New Password">
+        <button id="profile-change-password-btn" class="btn btn-secondary" type="button" data-i18n="profile.changePasswordBtn">Update Password</button>
+        <button id="profile-forgot-password-btn" class="profile-forgot-link" type="button" data-i18n="profile.forgotPassword">Forgot Password?</button>
+        <p id="profile-password-feedback-message" class="feedback-message"></p>
+      </div>
     </div>
   </div>
 
