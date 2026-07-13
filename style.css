@@ -329,6 +329,48 @@ body {
   gap: 6px;
 }
 
+.skip-combo-wrapper {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+#game-screen.mode-time-attack .skip-combo-wrapper {
+  display: flex;
+}
+
+.skip-combo-track {
+  width: 110px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.skip-combo-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.skip-combo-fill.combo-reward {
+  transition: width 0.35s ease, box-shadow 0.35s ease;
+  box-shadow: 0 0 10px 2px rgba(255, 90, 31, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-combo-fill {
+    transition: none;
+  }
+  .skip-combo-fill.combo-reward {
+    transition: none;
+    box-shadow: none;
+  }
+}
+
 .opponent-name-label {
   min-height: 22px;
   width: 100%;

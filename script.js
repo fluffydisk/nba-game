@@ -77,6 +77,7 @@ const cancelLobbyBtn = document.getElementById("cancel-lobby-btn");
 const lobbyWaitingName = document.getElementById("lobby-waiting-name");
 const lobbyWaitingCode = document.getElementById("lobby-waiting-code");
 const skipTeamBtn = document.getElementById("skip-team-btn");
+const skipComboFill = document.getElementById("skip-combo-fill");
 
 const offlinePlayBtn = document.getElementById("offline-play-btn");
 const roomSeriesLengthSelect = document.getElementById("room-series-length");
@@ -652,6 +653,7 @@ let timeAttackTimeLeft = 60;
 let timeAttackTimerId = null;
 let timeAttackSkipsLeft = 2;
 let timeAttackFinished = false;
+let timeAttackStreak = 0;
 
 // Time Attack: doğru bilinen oyuncuların geçmişi (son 3 tanesini paylaşım kartına ekle)
 let timeAttackGuessHistory = [];
@@ -670,6 +672,7 @@ let currentShareTextVars = {};
 const TIME_ATTACK_START_SECONDS = 60;
 const TIME_ATTACK_TIME_DELTA = 5;
 const TIME_ATTACK_SKIP_COUNT = 2;
+const TIME_ATTACK_STREAK_TARGET = 3;
 
 const scoreLabel = document.getElementById("score-label");
 const gameoverTitle = document.getElementById("gameover-title");
@@ -1304,7 +1307,7 @@ socket.on("publicRoomsList", (roomsList) => {
 // ==========================================
 // TAKIMI ATLA (OYLAMA)
 // ==========================================
-skipTeamBtn.addEventListener("click", () => {
+skipTeamBtn?.addEventListener("click", () => {
   if (gameMode === "timeAttack") {
     if (timeAttackSkipsLeft <= 0 || timeAttackTimeLeft <= 0) return;
     timeAttackSkipsLeft--;
@@ -1638,6 +1641,7 @@ function startTimeAttackGame() {
   timeAttackTimeLeft = TIME_ATTACK_START_SECONDS;
   timeAttackSkipsLeft = TIME_ATTACK_SKIP_COUNT;
   timeAttackFinished = false;
+  timeAttackStreak = 0;
   timeAttackGuessHistory = []; // Reset guess history
   hideTimeAttackGameoverModal();
   hideTimeAttackFeedbackCard();
@@ -1647,6 +1651,8 @@ function startTimeAttackGame() {
   scoreDisplayEl && (scoreDisplayEl.textContent = timeAttackScore);
   updateTimeAttackClock();
   updateTimeAttackSkipButton();
+  skipComboFill && skipComboFill.classList.remove("combo-reward");
+  updateSkipComboBar();
   gameFeedbackMessage.textContent = "";
   gameFeedbackMessage.className = "feedback-message";
   changeScreen("game-screen");
@@ -1685,6 +1691,12 @@ function adjustTimeAttackTime(delta) {
 function updateTimeAttackSkipButton() {
   skipTeamBtn.textContent = t("game.swapTeamsBtn", { count: timeAttackSkipsLeft });
   skipTeamBtn.disabled = timeAttackSkipsLeft <= 0 || timeAttackTimeLeft <= 0;
+}
+
+function updateSkipComboBar() {
+  if (!skipComboFill) return;
+  const pct = Math.min(100, (timeAttackStreak / TIME_ATTACK_STREAK_TARGET) * 100);
+  skipComboFill.style.width = `${pct}%`;
 }
 
 function finishTimeAttackGame() {
@@ -1797,6 +1809,21 @@ function checkTimeAttackAnswer(name) {
     gameFeedbackMessage.textContent = t("game.correct");
     gameFeedbackMessage.className = "feedback-message correct";
     playCorrect();
+
+    // Skip combo streak: fills 1/3 per correct answer, rewards +1 skip at 3-in-a-row
+    timeAttackStreak++;
+    updateSkipComboBar();
+    if (timeAttackStreak >= TIME_ATTACK_STREAK_TARGET) {
+      skipComboFill && skipComboFill.classList.add("combo-reward");
+      timeAttackSkipsLeft++;
+      updateTimeAttackSkipButton();
+      setTimeout(() => {
+        timeAttackStreak = 0;
+        updateSkipComboBar();
+        setTimeout(() => skipComboFill && skipComboFill.classList.remove("combo-reward"), 350);
+      }, 300);
+    }
+
     setTimeout(startTimeAttackRound, 650);
   } else {
     adjustTimeAttackTime(-TIME_ATTACK_TIME_DELTA);
@@ -1805,6 +1832,11 @@ function checkTimeAttackAnswer(name) {
     gameFeedbackMessage.className = "feedback-message";
     showGuessBubble(t("game.wrongTimePenalty", { seconds: TIME_ATTACK_TIME_DELTA }), "warning");
     playWrong();
+
+    // Wrong answer breaks the streak — bar smoothly empties back to 0
+    timeAttackStreak = 0;
+    updateSkipComboBar();
+
     setTimeout(startTimeAttackRound, 650);
   }
 }
@@ -2463,6 +2495,9 @@ function startChallengeGame(type, teamA, teamB) {
   challengeGuessHistory = []; // Reset guess history
 
   gameMode = "timeAttack"; // timeAttack altyapisini kullan
+  timeAttackStreak = 0;
+  skipComboFill && skipComboFill.classList.remove("combo-reward");
+  updateSkipComboBar();
   setHudForMode("timeAttack");
   hideTimeAttackGameoverModal();
   hideTimeAttackFeedbackCard();
