@@ -641,7 +641,14 @@ if (profileSaveBtn) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, username: newUsername, photoURL: newAvatarUrl })
       });
-      if (!res.ok) throw new Error("server_update_failed");
+
+      let payload = null;
+      try { payload = await res.json(); } catch { /* server returned non-JSON (e.g. 404 HTML page) */ }
+
+      if (!res.ok) {
+        console.error("Profile save failed:", res.status, payload);
+        throw new Error(payload?.error || `http_${res.status}`);
+      }
 
       await auth.currentUser?.reload();
       await auth.currentUser?.getIdToken(true);
