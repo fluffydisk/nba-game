@@ -881,6 +881,7 @@ if (authSigninForm) {
       await auth.currentUser?.reload();
       await auth.currentUser?.getIdToken(true);
       refreshAccountUi(auth.currentUser);
+      syncProfileWithServer(auth.currentUser);
       reconnectSocketWithFreshAuth();
       setAuthFeedback("auth.success.signedIn", "correct");
       closeAuthModal();
@@ -915,6 +916,7 @@ if (authSignupForm) {
       await auth.currentUser?.reload();
       await auth.currentUser?.getIdToken(true);
       refreshAccountUi(auth.currentUser);
+      syncProfileWithServer(auth.currentUser);
       reconnectSocketWithFreshAuth();
       setAuthFeedback("auth.success.signedUp", "correct");
       closeAuthModal();
@@ -955,6 +957,7 @@ if (authGoogleBtn) {
       await auth.currentUser?.reload();
       await auth.currentUser?.getIdToken(true);
       refreshAccountUi(auth.currentUser);
+      syncProfileWithServer(auth.currentUser);
       reconnectSocketWithFreshAuth();
       setAuthFeedback("auth.success.signedIn", "correct");
       closeAuthModal();
@@ -1192,6 +1195,29 @@ window.addEventListener("pagehide", () => {
   }
 });
 
+// Sunucuda users/{uid} dokumaninin var oldugunu garanti eder.
+// DOGRUDAN cagrilir (sadece onAuthStateChanged'e guvenilmez), cunku
+// Firebase linkWithCredential/linkWithPopup sonrasi (guest -> gercek
+// hesap yukseltmesi) onAuthStateChanged TEKRAR TETIKLENMEZ - uid ayni
+// kalir, sadece isAnonymous degisir. Bu yuzden sync eskiden hic calismiyordu.
+function syncProfileWithServer(user, attempt = 1) {
+  if (!user || user.isAnonymous) return;
+  (async () => {
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch(`${SERVER_URL}/api/user/sync-profile`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: idToken })
+      });
+      if (!res.ok) throw new Error(`http_${res.status}`);
+    } catch (err) {
+      console.error(`sync-profile attempt ${attempt} failed:`, err?.message || err);
+      if (attempt < 3) setTimeout(() => syncProfileWithServer(user, attempt + 1), attempt * 2000);
+    }
+  })();
+}
+
 auth.onAuthStateChanged(async (user) => {
   try {
     if (!user) {
@@ -1223,21 +1249,7 @@ auth.onAuthStateChanged(async (user) => {
       // Fire-and-forget: makes sure users/{uid} exists even if this is a
       // brand-new account that hasn't played a game or submitted a
       // challenge yet. Non-blocking so it never delays socket.connect().
-      const runSyncProfile = async (attempt = 1) => {
-        try {
-          const idToken = await user.getIdToken();
-          const res = await fetch(`${SERVER_URL}/api/user/sync-profile`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ token: idToken })
-          });
-          if (!res.ok) throw new Error(`http_${res.status}`);
-        } catch (err) {
-          console.error(`sync-profile attempt ${attempt} failed:`, err?.message || err);
-          if (attempt < 3) setTimeout(() => runSyncProfile(attempt + 1), attempt * 2000);
-        }
-      };
-      runSyncProfile();
+      syncProfileWithServer(user);
     }
     if (!socket.connected) socket.connect();
   } catch (err) {
