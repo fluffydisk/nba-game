@@ -342,11 +342,22 @@ function refreshAccountUi(user) {
   if (accountAdminBtn) {
     accountAdminBtn.style.display = "none"; // fail closed until confirmed
     if (isSignedIn && user?.uid) {
-      db.collection("users").doc(user.uid).get().then((doc) => {
-        if (doc.exists && doc.data().isAdmin === true) {
-          accountAdminBtn.style.display = "block";
-        }
-      }).catch(() => {}); // fail closed on any error too
+      db.collection("users")
+        .doc(user.uid)
+        .onSnapshot(
+          (doc) => {
+            const isAdmin =
+              doc.exists &&
+              doc.data()?.isAdmin === true;
+
+            accountAdminBtn.style.display =
+              isAdmin ? "block" : "none";
+          },
+          (err) => {
+            console.error("Admin listener:", err);
+            accountAdminBtn.style.display = "none";
+          }
+        ); // fail closed on any error too
     }
   }
   renderYouLabel();
@@ -1220,8 +1231,10 @@ async function syncProfileWithServer(user, attempt = 1) {
     console.log(`[sync-profile] POST ${SERVER_URL}/api/user/sync-profile`);
     const res = await fetch(`${SERVER_URL}/api/user/sync-profile`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: idToken })
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${idToken}`
+      }
     });
     console.log("[sync-profile] response status:", res.status);
     const data = await res.json().catch(() => ({}));
@@ -1271,13 +1284,22 @@ auth.onAuthStateChanged(async (user) => {
       }
     }
     refreshAccountUi(user);
+
     if (!user.isAnonymous) {
-      // Fire-and-forget: makes sure users/{uid} exists even if this is a
-      // brand-new account that hasn't played a game or submitted a
-      // challenge yet. Non-blocking so it never delays socket.connect().
-      syncProfileWithServer(user);
+      try {
+        // Wait until the server has created/updated users/{uid}
+        await syncProfileWithServer(user);
+
+        // Refresh the UI AFTER the document definitely exists.
+        refreshAccountUi(user);
+      } catch (err) {
+        console.error("Profile sync failed:", err);
+      }
     }
-    if (!socket.connected) socket.connect();
+
+    if (!socket.connected) {
+      socket.connect();
+    }
   } catch (err) {
     console.error("Auth state hazırlık hatası:", err);
   }

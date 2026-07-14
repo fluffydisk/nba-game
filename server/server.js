@@ -975,7 +975,20 @@ app.post("/api/user/update", express.json(), async (req, res) => {
 // every login, does not overwrite isAdmin (see syncUserProfile).
 // ==========================================
 app.post("/api/user/sync-profile", express.json(), async (req, res) => {
-  const { token } = req.body || {};
+  const authHeader = req.headers.authorization || "";
+
+  if (!authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({
+          error: "missing_token"
+      });
+  }
+
+  const token = authHeader.substring(7);
+
+  const decoded =
+      await admin.auth().verifyIdToken(token);
+
+  const uid = decoded.uid;
   if (!token) return res.status(400).json({ error: "missing_token" });
 
   try {
