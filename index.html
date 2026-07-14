@@ -73,6 +73,9 @@
       <button id="account-how-to-play-btn" class="account-link-btn" type="button" data-i18n="accountMenu.howToPlay">How to Play</button>
       <button id="account-my-stats-btn" class="account-link-btn" type="button" data-i18n="accountMenu.myStats">Game History</button>
       <button id="account-profile-btn" class="account-link-btn" type="button" data-i18n="accountMenu.profile" style="display:none;">Profile</button>
+      <button id="account-admin-btn" class="account-link-btn account-admin-link-btn" type="button" style="display:none;">
+        <i data-lucide="shield-check" style="width:16px;height:16px;margin-right:6px;vertical-align:-3px;"></i>Admin Panel
+      </button>
       <button id="account-contact-btn" class="account-link-btn" type="button" data-i18n="accountMenu.contactUs">Contact Us</button>
     </div>
 
@@ -469,6 +472,24 @@
         </div>
       </div>
       <button id="tutorial-got-it-btn" class="btn btn-primary" data-i18n="tutorial.gotItBtn">Got it!</button>
+    </div>
+  </div>
+
+  <div id="admin-dashboard-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="admin-dashboard-title">
+    <div class="modal-card admin-dashboard-card">
+      <button id="admin-dashboard-close-btn" class="tutorial-close-btn" type="button" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2 id="admin-dashboard-title" class="tutorial-title">Admin Analytics</h2>
+      <p id="admin-dashboard-status" class="admin-dashboard-status"></p>
+
+      <div class="admin-stat-card">
+        <span class="admin-stat-label">Current Active Users</span>
+        <span id="admin-active-users-value" class="admin-stat-value">—</span>
+      </div>
+
+      <div class="admin-chart-card">
+        <span class="admin-chart-title">Daily Visitors — Last 14 Days</span>
+        <div id="admin-visits-chart" class="admin-chart-body"></div>
+      </div>
     </div>
   </div>
 

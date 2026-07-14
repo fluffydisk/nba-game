@@ -24,6 +24,36 @@ async function getVerifiedUser(token) {
   const photoURL = String(userRecord.photoURL || "").trim();
   return { decoded, userRecord, username, photoURL };
 }
+
+// ==========================================
+// ADMIN GUARD
+// isAdmin is NEVER trusted from the client. It is looked up fresh on
+// every request from the users/{uid} Firestore document, which can only
+// ever be written by this server (see firestore.rules: write: if false).
+// ==========================================
+async function requireAdmin(req, res, next) {
+  try {
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
+    if (!token) return res.status(401).json({ error: "no_token" });
+
+    const decoded = await admin.auth().verifyIdToken(token);
+    const userDoc = await db.collection("users").doc(decoded.uid).get();
+    const isAdmin = userDoc.exists && userDoc.data().isAdmin === true;
+
+    if (!isAdmin) {
+      console.warn(`Admin guard: denied uid=${decoded.uid} on ${req.method} ${req.path}`);
+      return res.status(403).json({ error: "forbidden" });
+    }
+
+    req.adminUid = decoded.uid;
+    next();
+  } catch (err) {
+    console.error("Admin guard error:", err.message);
+    res.status(401).json({ error: "auth_failed" });
+  }
+}
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -845,11 +875,22 @@ function isValidAvatarUrl(raw) {
 // tutar. Leaderboard join'inin okudugu TEK kaynak budur.
 async function syncUserProfile(uid, username, photoURL) {
   try {
-    await db.collection("users").doc(uid).set({
+    const userRef = db.collection("users").doc(uid);
+    const payload = {
       username: username || "",
       photoURL: photoURL || "",
       updatedAt: Timestamp.now()
-    }, { merge: true });
+    };
+
+    // isAdmin is part of the user schema but is only ever initialized here,
+    // on first creation, and only ever flipped to true manually via the
+    // Firebase Admin SDK / console - no API route accepts it as input.
+    const existing = await userRef.get();
+    if (!existing.exists) {
+      payload.isAdmin = false;
+    }
+
+    await userRef.set(payload, { merge: true });
   } catch (err) {
     console.error("User profile sync error:", err.message);
   }
@@ -898,6 +939,30 @@ app.post("/api/user/update", express.json(), async (req, res) => {
       return res.status(401).json({ error: "auth_failed" });
     }
     res.status(500).json({ error: "update_failed" });
+  }
+});
+
+// ==========================================
+// LOGIN-TIME PROFILE SYNC
+// Ensures users/{uid} exists immediately after a real (non-anonymous)
+// sign-in, instead of only being created lazily the first time the user
+// finishes a game or submits a challenge. Idempotent - safe to call on
+// every login, does not overwrite isAdmin (see syncUserProfile).
+// ==========================================
+app.post("/api/user/sync-profile", express.json(), async (req, res) => {
+  const { token } = req.body || {};
+  if (!token) return res.status(400).json({ error: "missing_token" });
+
+  try {
+    const { decoded, username, photoURL } = await getVerifiedUser(token);
+    await syncUserProfile(decoded.uid, username, photoURL);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Login sync error:", err.message);
+    if (err?.code === "auth/id-token-expired" || err?.code === "auth/argument-error") {
+      return res.status(401).json({ error: "auth_failed" });
+    }
+    res.status(500).json({ error: "sync_failed" });
   }
 });
 
@@ -1138,6 +1203,55 @@ app.get("/api/data-version", (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ error: "data_not_found" });
+  }
+});
+
+// ==========================================
+// GDPR-COMPLIANT TRAFFIC TRACKING
+// No IP addresses, cookies, or fingerprints are ever read or stored.
+// The client calls this AT MOST once per browser session, gated by a
+// sessionStorage flag (cleared the moment the tab/browser closes), purely
+// to bump an aggregate daily counter. Nothing identifying is sent or kept.
+// ==========================================
+function getTodayDateId() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+app.post("/api/track-visit", express.json(), async (req, res) => {
+  try {
+    const dateId = getTodayDateId();
+    await db.collection("daily_analytics").doc(dateId).set({
+      date: dateId,
+      visits: admin.firestore.FieldValue.increment(1)
+    }, { merge: true });
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Visit tracking error:", err.message);
+    res.status(500).json({ error: "tracking_failed" });
+  }
+});
+
+// ==========================================
+// ADMIN ANALYTICS DASHBOARD (isAdmin-only)
+// ==========================================
+app.get("/api/admin/analytics", requireAdmin, async (req, res) => {
+  try {
+    const activeUsers = io.engine.clientsCount;
+
+    const snapshot = await db.collection("daily_analytics")
+      .orderBy("date", "desc")
+      .limit(14)
+      .get();
+
+    const historicalVisits = snapshot.docs
+      .map((doc) => ({ date: doc.id, visits: doc.data().visits || 0 }))
+      .reverse(); // oldest -> newest, easier to chart left-to-right
+
+    res.json({ activeUsers, historicalVisits });
+  } catch (err) {
+    console.error("Admin analytics fetch error:", err.message);
+    res.status(500).json({ error: "fetch_failed" });
   }
 });
 

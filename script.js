@@ -56,6 +56,7 @@ const signOutBtn = document.getElementById("sign-out-btn");
 const accountHowToPlayBtn = document.getElementById("account-how-to-play-btn");
 const accountMyStatsBtn = document.getElementById("account-my-stats-btn");
 const accountProfileBtn = document.getElementById("account-profile-btn");
+const accountAdminBtn = document.getElementById("account-admin-btn");
 const accountContactBtn = document.getElementById("account-contact-btn");
 
 // Profile modal DOM
@@ -338,6 +339,16 @@ function refreshAccountUi(user) {
   if (accountProfileBtn) {
     accountProfileBtn.style.display = isSignedIn ? "block" : "none";
   }
+  if (accountAdminBtn) {
+    accountAdminBtn.style.display = "none"; // fail closed until confirmed
+    if (isSignedIn && user?.uid) {
+      db.collection("users").doc(user.uid).get().then((doc) => {
+        if (doc.exists && doc.data().isAdmin === true) {
+          accountAdminBtn.style.display = "block";
+        }
+      }).catch(() => {}); // fail closed on any error too
+    }
+  }
   renderYouLabel();
 }
 
@@ -509,6 +520,92 @@ if (accountMyStatsBtn) {
   accountMyStatsBtn.addEventListener("click", () => {
     closeAccountPanel();
     document.querySelector('.bottom-nav-item[data-nav="mystats"]')?.click();
+  });
+}
+
+// ==========================================
+// ADMIN ANALYTICS DASHBOARD
+// ==========================================
+const adminDashboardOverlay = document.getElementById("admin-dashboard-overlay");
+const adminDashboardCloseBtn = document.getElementById("admin-dashboard-close-btn");
+const adminDashboardStatus = document.getElementById("admin-dashboard-status");
+const adminActiveUsersValue = document.getElementById("admin-active-users-value");
+const adminVisitsChart = document.getElementById("admin-visits-chart");
+
+function openAdminDashboard() {
+  if (!adminDashboardOverlay) return;
+  adminDashboardOverlay.classList.add("active");
+  loadAdminAnalytics();
+}
+
+function closeAdminDashboard() {
+  if (!adminDashboardOverlay) return;
+  adminDashboardOverlay.classList.remove("active");
+}
+
+if (adminDashboardCloseBtn) {
+  adminDashboardCloseBtn.addEventListener("click", closeAdminDashboard);
+}
+if (adminDashboardOverlay) {
+  adminDashboardOverlay.addEventListener("click", (e) => {
+    if (e.target === adminDashboardOverlay) closeAdminDashboard();
+  });
+}
+
+async function loadAdminAnalytics() {
+  const user = auth.currentUser;
+  if (!user) return;
+  if (adminDashboardStatus) adminDashboardStatus.textContent = "Loading…";
+  if (adminActiveUsersValue) adminActiveUsersValue.textContent = "—";
+  if (adminVisitsChart) adminVisitsChart.innerHTML = "";
+
+  try {
+    // getIdToken(true) forces a fresh token so a just-revoked admin can't
+    // keep using a cached one to view the panel.
+    const token = await user.getIdToken(true);
+    const res = await fetch(`${SERVER_URL}/api/admin/analytics`, {
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    if (res.status === 403) {
+      if (adminDashboardStatus) adminDashboardStatus.textContent = "Not authorized.";
+      return;
+    }
+    if (!res.ok) throw new Error(`status_${res.status}`);
+    const data = await res.json();
+    renderAdminDashboard(data);
+    if (adminDashboardStatus) adminDashboardStatus.textContent = "";
+  } catch (err) {
+    console.error("Admin analytics load error:", err);
+    if (adminDashboardStatus) adminDashboardStatus.textContent = "Couldn't load analytics.";
+  }
+}
+
+function renderAdminDashboard(data) {
+  if (adminActiveUsersValue) {
+    adminActiveUsersValue.textContent = String(data.activeUsers ?? 0);
+  }
+  if (!adminVisitsChart) return;
+
+  const history = Array.isArray(data.historicalVisits) ? data.historicalVisits : [];
+  const maxVisits = Math.max(1, ...history.map((d) => d.visits || 0));
+
+  adminVisitsChart.innerHTML = history.map((day) => {
+    const pct = Math.round(((day.visits || 0) / maxVisits) * 100);
+    return `
+      <div class="admin-chart-row">
+        <span class="admin-chart-date">${day.date}</span>
+        <div class="admin-chart-bar-track">
+          <div class="admin-chart-bar-fill" style="width:${pct}%"></div>
+        </div>
+        <span class="admin-chart-count">${day.visits || 0}</span>
+      </div>`;
+  }).join("");
+}
+
+if (accountAdminBtn) {
+  accountAdminBtn.addEventListener("click", () => {
+    closeAccountPanel();
+    openAdminDashboard();
   });
 }
 
@@ -1059,6 +1156,22 @@ function playTeamRouletteAnimation(finalTeamA, finalTeamB, onComplete) {
 // ==========================================
 const SERVER_URL = "https://nba-game-backend-u3a6.onrender.com"; // Deploy edince sunucu adresinle değiştir
 
+// ==========================================
+// GDPR-COMPLIANT VISIT TRACKING
+// No IP address, no cookie, no fingerprint. A flag lives only in
+// sessionStorage (wiped when the tab/browser closes), so each browser
+// session pings the server at most once, purely to bump a daily counter.
+// ==========================================
+(function trackVisitOnce() {
+  try {
+    if (sessionStorage.getItem("hk_visit_tracked")) return;
+    sessionStorage.setItem("hk_visit_tracked", "1");
+    fetch(`${SERVER_URL}/api/track-visit`, { method: "POST" }).catch(() => {});
+  } catch (err) {
+    // sessionStorage unavailable (e.g. some private-browsing edge cases) - skip silently
+  }
+})();
+
 const socket = io(SERVER_URL, {
   autoConnect: false, // auth hazır olmadan bağlanma
   auth: (cb) => {
@@ -1106,6 +1219,18 @@ auth.onAuthStateChanged(async (user) => {
       }
     }
     refreshAccountUi(user);
+    if (!user.isAnonymous) {
+      // Fire-and-forget: makes sure users/{uid} exists even if this is a
+      // brand-new account that hasn't played a game or submitted a
+      // challenge yet. Non-blocking so it never delays socket.connect().
+      user.getIdToken().then((idToken) => {
+        fetch(`${SERVER_URL}/api/user/sync-profile`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: idToken })
+        }).catch(() => {});
+      }).catch(() => {});
+    }
     if (!socket.connected) socket.connect();
   } catch (err) {
     console.error("Auth state hazırlık hatası:", err);
