@@ -871,29 +871,54 @@ function isValidAvatarUrl(raw) {
   }
 }
 
+// usernames/{normalizedName} dokumani = tekillik kilidi. doc verisi { uid }.
+// Transaction icinde okunup yazilir, boylece iki es zamanli istek ayni ismi
+// asla ayni anda alamaz (basit "query then write" burada YETERSIZ kalirdi).
+async function reserveUsername(uid, rawUsername) {
+  const normalized = String(rawUsername || "").trim().toLowerCase();
+  if (!normalized) throw Object.assign(new Error("invalid_username"), { code: "invalid_username" });
+
+  const userRef = db.collection("users").doc(uid);
+  const newNameRef = db.collection("usernames").doc(normalized);
+
+  await db.runTransaction(async (tx) => {
+    const [userSnap, nameSnap] = await Promise.all([tx.get(userRef), tx.get(newNameRef)]);
+
+    if (nameSnap.exists && nameSnap.data().uid !== uid) {
+      throw Object.assign(new Error("username_taken"), { code: "username_taken" });
+    }
+
+    const previousNormalized = userSnap.exists ? String(userSnap.data().usernameNormalized || "") : "";
+    if (previousNormalized && previousNormalized !== normalized) {
+      tx.delete(db.collection("usernames").doc(previousNormalized));
+    }
+
+    tx.set(newNameRef, { uid, updatedAt: Timestamp.now() });
+  });
+}
+
 // Kullanicinin GUNCEL kimligini (username/photoURL) tek yerde, users/{uid} dokumaninda
 // tutar. Leaderboard join'inin okudugu TEK kaynak budur.
 async function syncUserProfile(uid, username, photoURL) {
-  try {
-    const userRef = db.collection("users").doc(uid);
-    const payload = {
-      username: username || "",
-      photoURL: photoURL || "",
-      updatedAt: Timestamp.now()
-    };
+  const userRef = db.collection("users").doc(uid);
 
-    // isAdmin is part of the user schema but is only ever initialized here,
-    // on first creation, and only ever flipped to true manually via the
-    // Firebase Admin SDK / console - no API route accepts it as input.
-    const existing = await userRef.get();
-    if (!existing.exists) {
-      payload.isAdmin = false;
-    }
-
-    await userRef.set(payload, { merge: true });
-  } catch (err) {
-    console.error("User profile sync error:", err.message);
+  if (username) {
+    await reserveUsername(uid, username); // throws username_taken - let it propagate
   }
+
+  const payload = {
+    username: username || "",
+    usernameNormalized: String(username || "").trim().toLowerCase(),
+    photoURL: photoURL || "",
+    updatedAt: Timestamp.now()
+  };
+
+  const existing = await userRef.get();
+  if (!existing.exists) {
+    payload.isAdmin = false;
+  }
+
+  await userRef.set(payload, { merge: true });
 }
 
 app.post("/api/user/update", express.json(), async (req, res) => {
@@ -959,6 +984,9 @@ app.post("/api/user/sync-profile", express.json(), async (req, res) => {
     res.json({ success: true });
   } catch (err) {
     console.error("Login sync error:", err.message);
+    if (err?.code === "username_taken") {
+      return res.status(409).json({ error: "username_taken" });
+    }
     if (err?.code === "auth/id-token-expired" || err?.code === "auth/argument-error") {
       return res.status(401).json({ error: "auth_failed" });
     }

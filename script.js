@@ -354,6 +354,7 @@ function refreshAccountUi(user) {
 
 function authErrorToMessageKey(code) {
   const normalized = String(code || "").toLowerCase();
+  if (normalized.includes("username_taken")) return "auth.errors.usernameTaken";
   if (normalized.includes("email-already-in-use")) return "auth.errors.emailInUse";
   if (normalized.includes("invalid-email")) return "auth.errors.invalidEmail";
   if (normalized.includes("weak-password")) return "auth.errors.weakPassword";
@@ -915,12 +916,14 @@ if (authSignupForm) {
       }
       await auth.currentUser?.reload();
       await auth.currentUser?.getIdToken(true);
+      console.log("[signup] auth ready, uid:", auth.currentUser?.uid, "isAnonymous:", auth.currentUser?.isAnonymous);
       refreshAccountUi(auth.currentUser);
-      syncProfileWithServer(auth.currentUser);
+      await syncProfileWithServer(auth.currentUser);
       reconnectSocketWithFreshAuth();
       setAuthFeedback("auth.success.signedUp", "correct");
       closeAuthModal();
     } catch (err) {
+      console.error("[signup] failed:", err?.code || err?.message || err);
       setAuthFeedback(authErrorToMessageKey(err?.code), "wrong");
     }
   });
@@ -1200,22 +1203,45 @@ window.addEventListener("pagehide", () => {
 // Firebase linkWithCredential/linkWithPopup sonrasi (guest -> gercek
 // hesap yukseltmesi) onAuthStateChanged TEKRAR TETIKLENMEZ - uid ayni
 // kalir, sadece isAnonymous degisir. Bu yuzden sync eskiden hic calismiyordu.
-function syncProfileWithServer(user, attempt = 1) {
-  if (!user || user.isAnonymous) return;
-  (async () => {
-    try {
-      const idToken = await user.getIdToken();
-      const res = await fetch(`${SERVER_URL}/api/user/sync-profile`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: idToken })
-      });
-      if (!res.ok) throw new Error(`http_${res.status}`);
-    } catch (err) {
-      console.error(`sync-profile attempt ${attempt} failed:`, err?.message || err);
-      if (attempt < 3) setTimeout(() => syncProfileWithServer(user, attempt + 1), attempt * 2000);
+async function syncProfileWithServer(user, attempt = 1) {
+  console.log(`[sync-profile] called, attempt ${attempt}, uid=${user?.uid}, isAnonymous=${user?.isAnonymous}`);
+  if (!user) {
+    console.warn("[sync-profile] aborted: no user object passed");
+    return { ok: false, reason: "no_user" };
+  }
+  if (user.isAnonymous) {
+    console.warn("[sync-profile] aborted: user is anonymous, skipping sync", user.uid);
+    return { ok: false, reason: "anonymous" };
+  }
+  try {
+    console.log("[sync-profile] fetching idToken...");
+    const idToken = await user.getIdToken();
+    console.log("[sync-profile] idToken acquired, length:", idToken?.length);
+    console.log(`[sync-profile] POST ${SERVER_URL}/api/user/sync-profile`);
+    const res = await fetch(`${SERVER_URL}/api/user/sync-profile`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: idToken })
+    });
+    console.log("[sync-profile] response status:", res.status);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      console.error("[sync-profile] server rejected sync:", data);
+      const err = new Error(data?.error || `http_${res.status}`);
+      err.code = data?.error || `http_${res.status}`;
+      throw err;
     }
-  })();
+    console.log("[sync-profile] success:", data);
+    return { ok: true, data };
+  } catch (err) {
+    console.error(`[sync-profile] attempt ${attempt} failed:`, err?.code || err?.message || err);
+    if (err?.code === "username_taken") throw err; // don't retry, this is final
+    if (attempt < 3) {
+      await new Promise((r) => setTimeout(r, attempt * 2000));
+      return syncProfileWithServer(user, attempt + 1);
+    }
+    throw err;
+  }
 }
 
 auth.onAuthStateChanged(async (user) => {
