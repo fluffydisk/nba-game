@@ -1223,13 +1223,21 @@ auth.onAuthStateChanged(async (user) => {
       // Fire-and-forget: makes sure users/{uid} exists even if this is a
       // brand-new account that hasn't played a game or submitted a
       // challenge yet. Non-blocking so it never delays socket.connect().
-      user.getIdToken().then((idToken) => {
-        fetch(`${SERVER_URL}/api/user/sync-profile`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token: idToken })
-        }).catch(() => {});
-      }).catch(() => {});
+      const runSyncProfile = async (attempt = 1) => {
+        try {
+          const idToken = await user.getIdToken();
+          const res = await fetch(`${SERVER_URL}/api/user/sync-profile`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: idToken })
+          });
+          if (!res.ok) throw new Error(`http_${res.status}`);
+        } catch (err) {
+          console.error(`sync-profile attempt ${attempt} failed:`, err?.message || err);
+          if (attempt < 3) setTimeout(() => runSyncProfile(attempt + 1), attempt * 2000);
+        }
+      };
+      runSyncProfile();
     }
     if (!socket.connected) socket.connect();
   } catch (err) {
