@@ -7,6 +7,7 @@ const LANG_STORAGE_KEY = "nba-connect-lang";
 
 const translations = {
   en: {
+    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Legal Notice", privacy: "Privacy Policy", contact: "Contact" },
     nav: { title: "NBA Connect", games: "Games", leaderboards: "Leaderboards", challenges: "Challenges", mystats: "Game History" },
     leaderboard: { title: "Leaderboards", tabTimeAttack: "Time Attack", tabOnline: "1v1 Matches", noData: "No scores yet. Play a game!", rank: "#", player: "Player", score: "Score", date: "Date" },
     mystats: { title: "Game History", gamesPlayed: "Games Played", timeAttackGames: "Time Attack Games", onlineGames: "1v1 Matches", totalCorrect: "Total Correct", bestScore: "Best Score (TA)", winRate: "Win Rate", wins: "Wins", losses: "Losses", noData: "Play some games to see your stats!", guestWarning: "You are viewing local history. Please sign in or create an account to permanently sync and safeguard your game history so you never lose your progress!" },
@@ -158,6 +159,12 @@ const translations = {
       confirmPasswordPlaceholder: "Confirm New Password",
       changePasswordBtn: "Update Password",
       forgotPassword: "Forgot Password?",
+      dangerTitle: "Danger Zone",
+      deleteAccountDesc: "This permanently deletes your account and all your data (stats, game history, leaderboard entries). This cannot be undone.",
+      deleteAccountBtn: "Delete Account",
+      deleteAccountConfirm: "Are you sure you want to permanently delete your account? This cannot be undone.",
+      deleteAccountSuccess: "Your account has been deleted.",
+      deleteAccountError: "Something went wrong while deleting your account. Please try again or contact support.",
       success: {
         saved: "Profile updated successfully.",
         passwordChanged: "Password updated successfully.",
@@ -184,6 +191,7 @@ const translations = {
   },
 
   tr: {
+    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Yasal Bilgiler", privacy: "Gizlilik Politikası", contact: "İletişim" },
     nav: { title: "NBA Bağlantı", games: "Oyunlar", leaderboards: "Liderlik", challenges: "Görevler", mystats: "Maç Geçmişi" },
     leaderboard: { title: "Liderlik", tabTimeAttack: "Zamana Karşı", tabOnline: "1v1 Maçlar", noData: "Henüz skor yok. Bir oyun oyna!", rank: "#", player: "Oyuncu", score: "Skor", date: "Tarih" },
     mystats: { title: "Maç Geçmişim", gamesPlayed: "Oynanan Oyun", timeAttackGames: "Zamana Karşı", onlineGames: "1v1 Maçlar", totalCorrect: "Toplam Doğru", bestScore: "En İyi Skor (TA)", winRate: "Kazanma Oranı", wins: "Galibiyet", losses: "Mağlubiyet", noData: "İstatistiklerin için birkaç oyun oyna!", guestWarning: "Yerel geçmişi görüntülüyorsun. İlerlemeni asla kaybetmemek için lütfen giriş yap veya hesap oluştur; maç geçmişin kalıcı olarak senkronize edilip güvenceye alınsın!" },
@@ -330,6 +338,7 @@ const translations = {
   },
 
   de: {
+    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Impressum", privacy: "Datenschutz", contact: "Kontakt" },
     nav: { title: "NBA Verbindung", games: "Spiele", leaderboards: "Bestenliste", challenges: "Herausforderungen", mystats: "Spielverlauf" },
     matchmaking: { searching: "Gegner wird gesucht..." },
     connection: { disconnected: "Verbindung getrennt. Wiederverbinde...", error: "Verbindungsfehler. Versuche erneut...", reconnecting: "Wiederverbinde..." },
@@ -473,6 +482,7 @@ const translations = {
   },
 
   es: {
+    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Aviso Legal", privacy: "Privacidad", contact: "Contacto" },
     nav: { title: "NBA Conexión", games: "Juegos", leaderboards: "Clasificación", challenges: "Retos", mystats: "Historial de Partidas" },
     matchmaking: { searching: "Buscando oponente..." },
     connection: { disconnected: "Desconectado. Reconectando...", error: "Error de conexión. Reintentando...", reconnecting: "Reconectando..." },
@@ -616,6 +626,7 @@ const translations = {
   },
 
   fr: {
+    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Mentions légales", privacy: "Confidentialité", contact: "Contact" },
     nav: { title: "NBA Connexion", games: "Jeux", leaderboards: "Classement", challenges: "Défis", mystats: "Historique des Parties" },
     matchmaking: { searching: "Recherche d'un adversaire..." },
     connection: { disconnected: "Déconnecté. Reconnexion...", error: "Erreur de connexion. Nouvelle tentative...", reconnecting: "Reconnexion..." },

@@ -77,6 +77,7 @@ const profileNewPasswordInput = document.getElementById("profile-new-password-in
 const profileConfirmPasswordInput = document.getElementById("profile-confirm-password-input");
 const profileChangePasswordBtn = document.getElementById("profile-change-password-btn");
 const profileForgotPasswordBtn = document.getElementById("profile-forgot-password-btn");
+const profileDeleteAccountBtn = document.getElementById("profile-delete-account-btn");
 const profilePasswordFeedbackMessage = document.getElementById("profile-password-feedback-message");
 const authModalOverlay = document.getElementById("auth-modal-overlay");
 const closeAuthModalBtn = document.getElementById("close-auth-modal-btn");
@@ -991,6 +992,37 @@ if (signOutBtn) {
       closeAccountPanel();
     } catch (err) {
       setAuthFeedback(authErrorToMessageKey(err?.code), "wrong");
+    }
+  });
+}
+
+if (profileDeleteAccountBtn) {
+  profileDeleteAccountBtn.addEventListener("click", async () => {
+    const user = auth.currentUser;
+    if (!user || user.isAnonymous) return;
+
+    const confirmed = await showConfirm(t("profile.deleteAccountConfirm"));
+    if (!confirmed) return;
+
+    profileDeleteAccountBtn.disabled = true;
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(`${SERVER_URL}/api/account/delete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token })
+      });
+      if (!res.ok) throw new Error("delete_failed");
+
+      await auth.signOut();
+      showToast(t("profile.deleteAccountSuccess"), "success");
+      closeProfileModal();
+      closeAccountPanel();
+      setTimeout(() => window.location.reload(), 1200);
+    } catch (err) {
+      console.error("Account delete error:", err);
+      showToast(t("profile.deleteAccountError"), "error");
+      profileDeleteAccountBtn.disabled = false;
     }
   });
 }

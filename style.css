@@ -151,6 +151,30 @@ body {
   color: var(--text-primary);
 }
 
+.btn-danger {
+  background: transparent;
+  color: var(--error);
+  border: 1px solid var(--error);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--error);
+  color: #ffffff;
+}
+
+.profile-section-danger {
+  border-top: 1px solid var(--card-border);
+  padding-top: 16px;
+  margin-top: 8px;
+}
+
+.profile-danger-desc {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
 /* ---------- MATCH HUD (SCORE / TIMER / OPPONENT) ---------- */
 .match-hud {
   width: 100%;
@@ -2602,4 +2626,80 @@ body {
   font-weight: 700;
   color: var(--text-primary);
   text-align: right;
+}
+
+.site-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  background: rgba(15, 17, 21, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.site-footer-copy,
+.site-footer-links a {
+  pointer-events: auto;
+}
+
+.site-footer-links {
+  display: flex;
+  gap: 16px;
+}
+
+.site-footer-links a {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.site-footer-links a:hover {
+  color: var(--accent);
+}
+
+@media (max-width: 800px) {
+  .site-footer {
+    bottom: 64px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom));
+    background: transparent;
+    backdrop-filter: none;
+  }
+}
+
+.legal-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+  color: var(--text-primary);
+  line-height: 1.7;
+}
+
+.legal-page h1 {
+  font-family: var(--font-display, inherit);
+  font-size: 2.4rem;
+  margin-bottom: 24px;
+}
+
+.legal-page h2 {
+  font-size: 1.15rem;
+  margin: 28px 0 8px;
+  color: var(--accent);
+}
+
+.legal-back-link {
+  display: inline-block;
+  margin-bottom: 24px;
+  color: var(--text-secondary);
+  text-decoration: none;
 }

@@ -968,6 +968,58 @@ app.post("/api/user/update", express.json(), async (req, res) => {
 });
 
 // ==========================================
+// ACCOUNT DELETION (DSGVO Art. 17 - Recht auf Löschung)
+// Kullaniciya ait tum Firestore verilerini ve Firebase Auth kaydini
+// kalici olarak siler. Geri alinamaz - client tarafinda onay zaten alinmis
+// olmali (bkz. script.js showConfirm).
+// ==========================================
+async function deleteCollectionDocs(query) {
+  const snapshot = await query.get();
+  if (snapshot.empty) return;
+  const batch = db.batch();
+  snapshot.forEach((doc) => batch.delete(doc.ref));
+  await batch.commit();
+}
+
+async function deleteUserData(uid) {
+  // gameHistory/{uid}/games/{gameId} alt koleksiyonu once, sonra ana dokuman
+  await deleteCollectionDocs(db.collection("gameHistory").doc(uid).collection("games"));
+  await db.collection("gameHistory").doc(uid).delete();
+
+  await db.collection("userStats").doc(uid).delete();
+  await db.collection("users").doc(uid).delete();
+
+  // leaderboards/timeAttack/scores altindaki bu kullaniciya ait tum kayitlar
+  await deleteCollectionDocs(
+    db.collection("leaderboards").doc("timeAttack").collection("scores").where("userId", "==", uid)
+  );
+
+  // Tum challenge dokumanlari altindaki submissions/{uid} kayitlari (collectionGroup)
+  await deleteCollectionDocs(db.collectionGroup("submissions").where("userId", "==", uid));
+
+  // En son adim: Firebase Auth kaydi (bu, mevcut ID token'i da gecersiz kilar)
+  await admin.auth().deleteUser(uid);
+}
+
+app.post("/api/account/delete", express.json(), async (req, res) => {
+  const { token } = req.body || {};
+  if (!token) return res.status(400).json({ error: "missing_token" });
+
+  try {
+    const decoded = await admin.auth().verifyIdToken(token);
+    await deleteUserData(decoded.uid);
+    console.log(`Account deleted - uid=${decoded.uid}`);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Account delete error:", err);
+    if (err?.code === "auth/id-token-expired" || err?.code === "auth/argument-error") {
+      return res.status(401).json({ error: "auth_failed" });
+    }
+    res.status(500).json({ error: "delete_failed" });
+  }
+});
+
+// ==========================================
 // LOGIN-TIME PROFILE SYNC
 // Ensures users/{uid} exists immediately after a real (non-anonymous)
 // sign-in, instead of only being created lazily the first time the user
