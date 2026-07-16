@@ -7,7 +7,7 @@ const crypto = require("crypto");
 const sharp = require("sharp"); // npm install sharp
 const { initializeApp, cert } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
-const { getFirestore, Timestamp } = require("firebase-admin/firestore");
+const { getFirestore, Timestamp, FieldValue } = require("firebase-admin/firestore");
 const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
 const firebaseApp = initializeApp({ credential: cert(serviceAccount) });
 const admin = {
@@ -276,7 +276,7 @@ async function saveOnlineMatchResult(winner, loser, winnerScore, loserScore, win
       const lPlayed = lRoundsWon + lRoundsLost;
 
       tx.set(winnerStatsRef, {
-        onlineWins: admin.firestore.FieldValue.increment(1),
+        onlineWins: FieldValue.increment(1),
         roundsWon: wRoundsWon,
         roundsLost: wRoundsLost,
         netPoints: wRoundsWon - wRoundsLost,
@@ -285,7 +285,7 @@ async function saveOnlineMatchResult(winner, loser, winnerScore, loserScore, win
       }, { merge: true });
 
       tx.set(loserStatsRef, {
-        onlineLosses: admin.firestore.FieldValue.increment(1),
+        onlineLosses: FieldValue.increment(1),
         roundsWon: lRoundsWon,
         roundsLost: lRoundsLost,
         netPoints: lRoundsWon - lRoundsLost,
@@ -326,7 +326,7 @@ async function saveTimeAttackScore(uid, username, photoURL, score) {
       const data = statsDoc.data();
       const currentBest = data.bestTimeAttackScore || 0;
       await statsRef.update({
-        totalTimeAttackGames: admin.firestore.FieldValue.increment(1),
+        totalTimeAttackGames: FieldValue.increment(1),
         bestTimeAttackScore: score > currentBest ? score : currentBest,
         lastGameAt: now
       });
@@ -902,9 +902,8 @@ async function reserveUsername(uid, rawUsername) {
 async function syncUserProfile(uid, username, photoURL) {
   const userRef = db.collection("users").doc(uid);
 
-  if (username) {
-    await reserveUsername(uid, username); // throws username_taken - let it propagate
-  }
+  // Not: kullanici adi essiz olmak zorunda degil - birden fazla hesap
+  // ayni ismi kullanabilir (reserveUsername kasitli olarak cagrilmiyor).
 
   const payload = {
     username: username || "",
@@ -982,23 +981,57 @@ async function deleteCollectionDocs(query) {
 }
 
 async function deleteUserData(uid) {
-  // gameHistory/{uid}/games/{gameId} alt koleksiyonu once, sonra ana dokuman
-  await deleteCollectionDocs(db.collection("gameHistory").doc(uid).collection("games"));
-  await db.collection("gameHistory").doc(uid).delete();
+  const stepErrors = [];
 
-  await db.collection("userStats").doc(uid).delete();
-  await db.collection("users").doc(uid).delete();
+  try {
+    await deleteCollectionDocs(db.collection("gameHistory").doc(uid).collection("games"));
+    await db.collection("gameHistory").doc(uid).delete();
+  } catch (err) {
+    stepErrors.push("gameHistory");
+    console.error(`deleteUserData[${uid}] gameHistory step failed:`, err.message);
+  }
 
-  // leaderboards/timeAttack/scores altindaki bu kullaniciya ait tum kayitlar
-  await deleteCollectionDocs(
-    db.collection("leaderboards").doc("timeAttack").collection("scores").where("userId", "==", uid)
-  );
+  try {
+    await db.collection("userStats").doc(uid).delete();
+  } catch (err) {
+    stepErrors.push("userStats");
+    console.error(`deleteUserData[${uid}] userStats step failed:`, err.message);
+  }
 
-  // Tum challenge dokumanlari altindaki submissions/{uid} kayitlari (collectionGroup)
-  await deleteCollectionDocs(db.collectionGroup("submissions").where("userId", "==", uid));
+  try {
+    await db.collection("users").doc(uid).delete();
+  } catch (err) {
+    stepErrors.push("users");
+    console.error(`deleteUserData[${uid}] users step failed:`, err.message);
+  }
 
-  // En son adim: Firebase Auth kaydi (bu, mevcut ID token'i da gecersiz kilar)
+  try {
+    await deleteCollectionDocs(
+      db.collection("leaderboards").doc("timeAttack").collection("scores").where("userId", "==", uid)
+    );
+  } catch (err) {
+    stepErrors.push("leaderboards");
+    console.error(`deleteUserData[${uid}] leaderboards step failed:`, err.message);
+  }
+
+  try {
+    await deleteCollectionDocs(db.collectionGroup("submissions").where("userId", "==", uid));
+  } catch (err) {
+    stepErrors.push("challengeSubmissions");
+    console.error(
+      `deleteUserData[${uid}] challenge submissions step failed (muhtemelen eksik Firestore ` +
+      `collection-group index - Firebase Console > Firestore > Indexes altinda olustur):`,
+      err.message
+    );
+  }
+
+  // En kritik adim: Auth kaydi. Bu basarisiz olursa yukarida veri kismen silinmis
+  // olsa bile hata firlatilir, cunku kullanici hala giris yapabiliyor demektir.
   await admin.auth().deleteUser(uid);
+
+  if (stepErrors.length > 0) {
+    console.warn(`deleteUserData[${uid}] tamamlandi ama su adimlar basarisiz oldu: ${stepErrors.join(", ")}`);
+  }
 }
 
 app.post("/api/account/delete", express.json(), async (req, res) => {
@@ -1316,7 +1349,7 @@ app.post("/api/track-visit", express.json(), async (req, res) => {
     const dateId = getTodayDateId();
     await db.collection("daily_analytics").doc(dateId).set({
       date: dateId,
-      visits: admin.firestore.FieldValue.increment(1)
+      visits: FieldValue.increment(1)
     }, { merge: true });
     res.json({ success: true });
   } catch (err) {
