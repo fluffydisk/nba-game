@@ -499,6 +499,14 @@
     </div>
   </div>
 
+  <div id="cookie-consent-banner" class="cookie-consent-banner" hidden>
+    <p class="cookie-consent-text" data-i18n="cookie.text">
+      We only use technically necessary storage (login session, language preference). See our
+    </p>
+    <a href="/datenschutz.html" class="cookie-consent-link" data-i18n="cookie.link">Privacy Policy</a>
+    <button id="cookie-consent-ok" class="cookie-consent-ok" data-i18n="cookie.ok">Got it</button>
+  </div>
+
   <footer class="site-footer">
     <span class="site-footer-copy" data-i18n="footer.copy">© 2026 hoopknowledge.com</span>
     <div class="site-footer-links">
@@ -538,6 +546,22 @@
   <script src="firebase-config.js"></script>
   <script src="i18n.js"></script>
   <script src="script.js"></script>
+  <script>
+    (function () {
+      var CONSENT_KEY = "nba-connect-cookie-notice-dismissed";
+      var banner = document.getElementById("cookie-consent-banner");
+      var okBtn = document.getElementById("cookie-consent-ok");
+      if (!banner || !okBtn) return;
+
+      if (!localStorage.getItem(CONSENT_KEY)) {
+        banner.hidden = false;
+      }
+      okBtn.addEventListener("click", function () {
+        localStorage.setItem(CONSENT_KEY, "1");
+        banner.hidden = true;
+      });
+    })();
+  </script>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
       if (window.lucide) lucide.createIcons();
