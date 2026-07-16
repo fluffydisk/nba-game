@@ -966,10 +966,10 @@ if (accountContactBtn) {
 
 // Social media button links
 const SOCIAL_URLS = {
-  x: "https://x.com/hoopknowledge",
-  discord: "https://discord.gg/hoopknowledge",
-  instagram: "https://instagram.com/hoopknowledge",
-  tiktok: "https://tiktok.com/@hoopknowledge"
+  x: "https://x.com/h00pknowledge",
+  discord: "https://www.discord.com/invite/CJNPCJhHFg/",
+  instagram: "https://www.instagram.com/hoopknowledgecom/",
+  tiktok: "https://www.tiktok.com/@hoopknowledgecom"
 };
 document.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-social]");
