@@ -591,8 +591,22 @@ function startAdminLivePolling() {
       stopAdminLivePolling();
       return;
     }
+    const user = auth.currentUser;
+    if (!user) {
+      stopAdminLivePolling();
+      return;
+    }
     try {
-      const res = await fetch(`${SERVER_URL}/api/admin/live`);
+      // /api/admin/* is guarded server-side (requireAdmin), so every call
+      // here - even this "cheap" one - needs a fresh Bearer token.
+      const token = await user.getIdToken();
+      const res = await fetch(`${SERVER_URL}/api/admin/live`, {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (res.status === 401 || res.status === 403) {
+        stopAdminLivePolling();
+        return;
+      }
       if (!res.ok) return;
       const data = await res.json();
       if (adminActiveUsersValue) adminActiveUsersValue.textContent = String(data.activeUsers ?? 0);
@@ -1502,7 +1516,13 @@ function reconnectSocketWithFreshAuth() {
 // Socket baglanti durumu gostergesi
 const connectionIndicator = document.getElementById("connection-indicator");
 
+// Local dev (VS Code Live Server, etc.) still points SERVER_URL at the
+// production API cross-origin, so it will legitimately fail/retry forever
+// there. Mute the banner entirely in that case instead of nagging locally.
+const isLocalDevHost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+
 function showConnectionIndicator(text, className = "") {
+  if (isLocalDevHost) return;
   if (!connectionIndicator) return;
   connectionIndicator.textContent = text;
   connectionIndicator.className = "connection-indicator" + (className ? ` ${className}` : "");
