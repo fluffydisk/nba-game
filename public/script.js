@@ -321,6 +321,8 @@ function refreshAccountAvatar(user, displayName) {
   accountAvatar.textContent = getUserInitials(displayName);
 }
 
+let adminSnapshotUnsub = null; // holds the unsubscribe fn for the current isAdmin listener
+
 function refreshAccountUi(user) {
   const displayName = currentUsernameForFallback(user);
   if (accountDisplayName) {
@@ -342,8 +344,12 @@ function refreshAccountUi(user) {
   }
   if (accountAdminBtn) {
     accountAdminBtn.style.display = "none"; // fail closed until confirmed
+    if (adminSnapshotUnsub) {
+      adminSnapshotUnsub();
+      adminSnapshotUnsub = null;
+    }
     if (isSignedIn && user?.uid) {
-      db.collection("users")
+      adminSnapshotUnsub = db.collection("users")
         .doc(user.uid)
         .onSnapshot(
           (doc) => {
