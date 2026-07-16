@@ -1014,6 +1014,9 @@ if (profileDeleteAccountBtn) {
       });
       if (!res.ok) throw new Error("delete_failed");
 
+      // GÜNCELLEME: Sayfa yenilenme sürecine girdi, auth tetiklenmelerini engelle
+      window.isTransitioning = true; 
+
       await auth.signOut();
       showToast(t("profile.deleteAccountSuccess"), "success");
       closeProfileModal();
@@ -1290,6 +1293,12 @@ async function syncProfileWithServer(user, attempt = 1) {
 }
 
 auth.onAuthStateChanged(async (user) => {
+  // GÜNCELLEME: Eğer geçiş/yenileme aşamasındaysak arka plan işlemlerini çalıştırma
+  if (window.isTransitioning) {
+    console.log("[auth] Sayfa yenilenme sürecinde, auth hazırlığı pas geçildi.");
+    return;
+  }
+
   try {
     if (!user) {
       await auth.signInAnonymously();
