@@ -539,48 +539,90 @@ if (accountMyStatsBtn) {
 // ==========================================
 // ADMIN ANALYTICS DASHBOARD
 // ==========================================
-const adminDashboardOverlay = document.getElementById("admin-dashboard-overlay");
-const adminDashboardCloseBtn = document.getElementById("admin-dashboard-close-btn");
+const adminDashboardBackBtn = document.getElementById("admin-dashboard-back-btn");
 const adminDashboardStatus = document.getElementById("admin-dashboard-status");
 const adminActiveUsersValue = document.getElementById("admin-active-users-value");
-const adminVisitsChart = document.getElementById("admin-visits-chart");
+const adminTotalUsersValue = document.getElementById("admin-total-users-value");
+const adminConversionRateValue = document.getElementById("admin-conversion-rate-value");
+const adminDatePicker = document.getElementById("admin-date-picker");
+const adminRefreshBtn = document.getElementById("admin-refresh-btn");
+let adminHourlyChartInstance = null;
+let adminSourceChartInstance = null;
+let adminGameModeChartInstance = null;
+let adminLivePollTimer = null; // cheap: activeUsers only, no Firestore reads
+
+function getTodayIsoDate() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+if (adminDatePicker) {
+  adminDatePicker.addEventListener("change", () => loadAdminAnalytics());
+}
+if (adminRefreshBtn) {
+  adminRefreshBtn.addEventListener("click", () => loadAdminAnalytics());
+}
 
 function openAdminDashboard() {
-  if (!adminDashboardOverlay) return;
-  adminDashboardOverlay.classList.add("active");
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) {
+    changeScreen("start-screen"); // instant redirect, fail closed
+    return;
+  }
+  changeScreen("admin-dashboard-screen");
+  if (adminDatePicker && !adminDatePicker.value) adminDatePicker.value = getTodayIsoDate();
   loadAdminAnalytics();
+  startAdminLivePolling();
 }
 
 function closeAdminDashboard() {
-  if (!adminDashboardOverlay) return;
-  adminDashboardOverlay.classList.remove("active");
+  stopAdminLivePolling();
+  changeScreen("start-screen");
 }
 
-if (adminDashboardCloseBtn) {
-  adminDashboardCloseBtn.addEventListener("click", closeAdminDashboard);
+if (adminDashboardBackBtn) {
+  adminDashboardBackBtn.addEventListener("click", closeAdminDashboard);
 }
-if (adminDashboardOverlay) {
-  adminDashboardOverlay.addEventListener("click", (e) => {
-    if (e.target === adminDashboardOverlay) closeAdminDashboard();
-  });
+
+function startAdminLivePolling() {
+  stopAdminLivePolling();
+  adminLivePollTimer = setInterval(async () => {
+    if (!document.getElementById("admin-dashboard-screen")?.classList.contains("active")) {
+      stopAdminLivePolling();
+      return;
+    }
+    try {
+      const res = await fetch(`${SERVER_URL}/api/admin/live`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (adminActiveUsersValue) adminActiveUsersValue.textContent = String(data.activeUsers ?? 0);
+    } catch (err) {
+      // silent - this is a cosmetic live counter, not the main data load
+    }
+  }, 5000);
+}
+
+function stopAdminLivePolling() {
+  if (adminLivePollTimer) clearInterval(adminLivePollTimer);
+  adminLivePollTimer = null;
 }
 
 async function loadAdminAnalytics() {
   const user = auth.currentUser;
   if (!user) return;
   if (adminDashboardStatus) adminDashboardStatus.textContent = "Loading…";
-  if (adminActiveUsersValue) adminActiveUsersValue.textContent = "—";
-  if (adminVisitsChart) adminVisitsChart.innerHTML = "";
 
   try {
     // getIdToken(true) forces a fresh token so a just-revoked admin can't
     // keep using a cached one to view the panel.
     const token = await user.getIdToken(true);
-    const res = await fetch(`${SERVER_URL}/api/admin/analytics`, {
+    const chosenDate = adminDatePicker?.value || getTodayIsoDate();
+    const res = await fetch(`${SERVER_URL}/api/admin/analytics?date=${encodeURIComponent(chosenDate)}`, {
       headers: { "Authorization": `Bearer ${token}` }
     });
     if (res.status === 403) {
       if (adminDashboardStatus) adminDashboardStatus.textContent = "Not authorized.";
+      stopAdminLivePolling();
       return;
     }
     if (!res.ok) throw new Error(`status_${res.status}`);
@@ -594,25 +636,92 @@ async function loadAdminAnalytics() {
 }
 
 function renderAdminDashboard(data) {
-  if (adminActiveUsersValue) {
-    adminActiveUsersValue.textContent = String(data.activeUsers ?? 0);
-  }
-  if (!adminVisitsChart) return;
+  if (adminActiveUsersValue) adminActiveUsersValue.textContent = String(data.activeUsers ?? 0);
+  if (adminTotalUsersValue) adminTotalUsersValue.textContent = String(data.totalRegisteredUsers ?? 0);
+  if (adminConversionRateValue) adminConversionRateValue.textContent = `${data.conversionRate ?? 0}%`;
 
-  const history = Array.isArray(data.historicalVisits) ? data.historicalVisits : [];
-  const maxVisits = Math.max(1, ...history.map((d) => d.visits || 0));
+  const hourlyTitleEl = document.querySelector('#admin-hourly-chart')?.closest(".admin-chart-panel")?.querySelector(".admin-chart-title");
+  const sourceTitleEl = document.querySelector('#admin-source-chart')?.closest(".admin-chart-panel")?.querySelector(".admin-chart-title");
+  if (hourlyTitleEl) hourlyTitleEl.textContent = `Hourly Peak Traffic (${data.selectedDate || ""})`;
+  if (sourceTitleEl) sourceTitleEl.textContent = `Traffic Source Breakdown (${data.selectedDate || ""})`;
 
-  adminVisitsChart.innerHTML = history.map((day) => {
-    const pct = Math.round(((day.visits || 0) / maxVisits) * 100);
-    return `
-      <div class="admin-chart-row">
-        <span class="admin-chart-date">${day.date}</span>
-        <div class="admin-chart-bar-track">
-          <div class="admin-chart-bar-fill" style="width:${pct}%"></div>
-        </div>
-        <span class="admin-chart-count">${day.visits || 0}</span>
-      </div>`;
-  }).join("");
+  if (typeof Chart === "undefined") return; // CDN script still loading/blocked
+
+  const accent = "#ff5a1f";
+  const gridColor = "rgba(255,255,255,0.06)";
+  const textColor = "#8f9096";
+
+  // --- Hourly Peak Traffic ---
+  const hourly = Array.isArray(data.hourlyDistribution) ? data.hourlyDistribution : new Array(24).fill(0);
+  const hourLabels = Array.from({ length: 24 }, (_, h) => `${h}:00`);
+  if (adminHourlyChartInstance) adminHourlyChartInstance.destroy();
+  adminHourlyChartInstance = new Chart(document.getElementById("admin-hourly-chart"), {
+    type: "line",
+    data: {
+      labels: hourLabels,
+      datasets: [{
+        label: "Visits",
+        data: hourly,
+        borderColor: accent,
+        backgroundColor: "rgba(255,90,31,0.18)",
+        fill: true,
+        tension: 0.35,
+        pointRadius: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: textColor, maxRotation: 0, autoSkip: true }, grid: { color: gridColor } },
+        y: { ticks: { color: textColor, precision: 0 }, grid: { color: gridColor }, beginAtZero: true }
+      }
+    }
+  });
+
+  // --- Traffic Source Breakdown ---
+  const referrals = data.referrals || {};
+  const sourceLabels = Object.keys(referrals);
+  const sourceValues = sourceLabels.map((k) => referrals[k] || 0);
+  const sourceColors = ["#ff5a1f", "#ff7a45", "#8f9096", "#3fb950", "#f85149", "#6b8cff", "#c084fc", "#5a5c62"];
+  if (adminSourceChartInstance) adminSourceChartInstance.destroy();
+  adminSourceChartInstance = new Chart(document.getElementById("admin-source-chart"), {
+    type: "doughnut",
+    data: {
+      labels: sourceLabels,
+      datasets: [{ data: sourceValues, backgroundColor: sourceColors, borderColor: "#17181b", borderWidth: 2 }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { color: textColor, boxWidth: 12 } } }
+    }
+  });
+
+  // --- Game Mode Popularity ---
+  const modes = data.gameModes || {};
+  if (adminGameModeChartInstance) adminGameModeChartInstance.destroy();
+  adminGameModeChartInstance = new Chart(document.getElementById("admin-gamemode-chart"), {
+    type: "bar",
+    data: {
+      labels: ["Time Rush", "1v1 Matches", "Challenges"],
+      datasets: [{
+        data: [modes.time_rush || 0, modes.one_vs_one || 0, modes.challenges || 0],
+        backgroundColor: accent,
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: textColor }, grid: { display: false } },
+        y: { ticks: { color: textColor, precision: 0 }, grid: { color: gridColor }, beginAtZero: true }
+      }
+    }
+  });
 }
 
 if (accountAdminBtn) {
@@ -920,6 +1029,7 @@ if (authSignupForm) {
         const credential = firebase.auth.EmailAuthProvider.credential(email, password);
         await currentUser.linkWithCredential(credential);
         await currentUser.updateProfile({ displayName: username });
+        trackEngagementEvent("conversion_guest_to_registered");
       } else {
         const cred = await auth.createUserWithEmailAndPassword(email, password);
         if (cred.user) {
@@ -1218,11 +1328,41 @@ const SERVER_URL = "https://api.hoopknowledge.com";
   try {
     if (sessionStorage.getItem("hk_visit_tracked")) return;
     sessionStorage.setItem("hk_visit_tracked", "1");
-    fetch(`${SERVER_URL}/api/track-visit`, { method: "POST" }).catch(() => {});
+
+    const params = new URLSearchParams(window.location.search);
+    const utmSource = (params.get("utm_source") || params.get("ref") || "").toLowerCase();
+    let referrerHost = "";
+    try { referrerHost = new URL(document.referrer).hostname.toLowerCase(); } catch (e) {}
+
+    const haystack = `${utmSource} ${referrerHost}`;
+    let source = "direct";
+    if (haystack.includes("tiktok")) source = "tiktok";
+    else if (haystack.includes("instagram")) source = "instagram";
+    else if (haystack.includes("twitter") || haystack.includes("x.com")) source = "twitter";
+    else if (haystack.includes("facebook")) source = "facebook";
+    else if (haystack.includes("youtube")) source = "youtube";
+    else if (haystack.includes("google")) source = "google";
+    else if (referrerHost && !referrerHost.includes("hoopknowledge")) source = "other";
+
+    fetch(`${SERVER_URL}/api/track-visit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source })
+    }).catch(() => {});
   } catch (err) {
     // sessionStorage unavailable (e.g. some private-browsing edge cases) - skip silently
   }
 })();
+
+function trackEngagementEvent(eventName) {
+  try {
+    fetch(`${SERVER_URL}/api/track-event`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event: eventName })
+    }).catch(() => {});
+  } catch (err) {}
+}
 
 const socket = io(SERVER_URL, {
   autoConnect: false, // auth hazır olmadan bağlanma
@@ -1401,6 +1541,7 @@ socket.on("waitingForOpponent", () => {
 socket.on("matchFound", ({ winTarget, opponent } = {}) => {
   hideMatchmakingOverlay();
   gameMode = "online";
+  trackEngagementEvent("game_start_one_vs_one");
   setHudForMode("online");
   currentWinTarget = winTarget || 4;
   onlineGuessHistory = [];
@@ -2106,6 +2247,7 @@ function hideTimeAttackGameoverModal() {
 function startTimeAttackGame() {
   stopTimeAttackTimer();
   gameMode = "timeAttack";
+  trackEngagementEvent("game_start_time_rush");
   setHudForMode("timeAttack");
   timeAttackScore = 0;
   timeAttackTimeLeft = TIME_ATTACK_START_SECONDS;
@@ -2592,6 +2734,7 @@ function applyBottomNavTarget(btn) {
   if (btn.dataset.nav === "challenges") {
     changeScreen("challenges-screen");
     loadChallenges("daily");
+    trackEngagementEvent("game_start_challenges");
     return;
   }
 
@@ -2623,7 +2766,7 @@ function applyTopNavTarget(btn) {
   if (nav === "games") { changeScreen("start-screen"); return; }
   if (nav === "leaderboards") { changeScreen("leaderboard-screen"); loadLeaderboard("timeAttack"); return; }
   if (nav === "mystats") { changeScreen("mystats-screen"); loadGameHistory(); return; }
-  if (nav === "challenges") { changeScreen("challenges-screen"); loadChallenges("daily"); return; }
+  if (nav === "challenges") { changeScreen("challenges-screen"); loadChallenges("daily"); trackEngagementEvent("game_start_challenges"); return; }
 }
 
 document.querySelectorAll(".top-nav-link").forEach((btn) => {

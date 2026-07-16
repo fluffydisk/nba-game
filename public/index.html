@@ -19,6 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -481,23 +482,56 @@
     </div>
   </div>
 
-  <div id="admin-dashboard-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="admin-dashboard-title">
-    <div class="modal-card admin-dashboard-card">
-      <button id="admin-dashboard-close-btn" class="tutorial-close-btn" type="button" aria-label="Close"><i data-lucide="x"></i></button>
-      <h2 id="admin-dashboard-title" class="tutorial-title">Admin Analytics</h2>
-      <p id="admin-dashboard-status" class="admin-dashboard-status"></p>
+  <section id="admin-dashboard-screen" class="screen screen-wide admin-dashboard-screen">
+   <div class="admin-dashboard-inner">
+    <div class="admin-dashboard-header">
+      <h2 class="admin-dashboard-title">Analytics Dashboard</h2>
+      <button id="admin-dashboard-back-btn" class="btn btn-secondary admin-dashboard-back-btn" type="button">
+        <i data-lucide="arrow-left" style="width:16px;height:16px;margin-right:6px;vertical-align:-3px;"></i>Back
+      </button>
+    </div>
 
+    <div class="admin-dashboard-controls">
+      <label class="admin-date-label" for="admin-date-picker">Viewing day:</label>
+      <input type="date" id="admin-date-picker" class="admin-date-picker">
+      <button id="admin-refresh-btn" class="btn btn-secondary admin-refresh-btn" type="button">
+        <i data-lucide="refresh-cw" style="width:14px;height:14px;margin-right:6px;vertical-align:-2px;"></i>Refresh
+      </button>
+    </div>
+
+    <p id="admin-dashboard-status" class="admin-dashboard-status"></p>
+
+    <div class="admin-kpi-grid">
       <div class="admin-stat-card">
-        <span class="admin-stat-label">Current Active Users</span>
-        <span id="admin-active-users-value" class="admin-stat-value">—</span>
+        <span class="admin-stat-label">Active Connections</span>
+        <span id="admin-active-users-value" class="admin-stat-value admin-stat-pulse">—</span>
       </div>
-
-      <div class="admin-chart-card">
-        <span class="admin-chart-title">Daily Visitors — Last 14 Days</span>
-        <div id="admin-visits-chart" class="admin-chart-body"></div>
+      <div class="admin-stat-card">
+        <span class="admin-stat-label">Total Registered Users</span>
+        <span id="admin-total-users-value" class="admin-stat-value">—</span>
+      </div>
+      <div class="admin-stat-card">
+        <span class="admin-stat-label">Conversion Rate</span>
+        <span id="admin-conversion-rate-value" class="admin-stat-value">—</span>
       </div>
     </div>
-  </div>
+
+    <div class="admin-charts-grid">
+      <div class="admin-chart-panel">
+        <span class="admin-chart-title">Hourly Peak Traffic (Today)</span>
+        <div class="admin-chart-canvas-wrap"><canvas id="admin-hourly-chart"></canvas></div>
+      </div>
+      <div class="admin-chart-panel">
+        <span class="admin-chart-title">Traffic Source Breakdown (Today)</span>
+        <div class="admin-chart-canvas-wrap"><canvas id="admin-source-chart"></canvas></div>
+      </div>
+      <div class="admin-chart-panel admin-chart-panel-wide">
+        <span class="admin-chart-title">Game Mode Popularity</span>
+        <div class="admin-chart-canvas-wrap admin-chart-canvas-wrap-short"><canvas id="admin-gamemode-chart"></canvas></div>
+      </div>
+    </div>
+   </div>
+  </section>
 
   <div id="cookie-consent-banner" class="cookie-consent-banner" hidden>
     <p class="cookie-consent-text" data-i18n="cookie.text">

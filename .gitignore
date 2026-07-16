@@ -9,3 +9,5 @@ server/node_modules/
 
 # Local Firebase cache
 .firebase/
+
+.old/
