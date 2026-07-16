@@ -1148,6 +1148,9 @@ body {
 }
 
 /* ---------- CONFIRM DIALOG ---------- */
+#confirm-dialog {
+  z-index: 240; 
+}
 .modal-card.confirm-dialog-card {
   max-width: 360px;
   padding: 28px 24px 20px;
