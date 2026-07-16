@@ -54,10 +54,17 @@ async function requireAdmin(req, res, next) {
   }
 }
 
+const ALLOWED_ORIGINS = [
+  "https://hoopknowledge.com",
+  "https://www.hoopknowledge.com",
+  "http://localhost:5000",
+  "http://127.0.0.1:5000"
+];
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: "*" },
+  cors: { origin: ALLOWED_ORIGINS },
   pingInterval: 10000,
   pingTimeout: 8000
 });

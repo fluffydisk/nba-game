@@ -1206,7 +1206,7 @@ function playTeamRouletteAnimation(finalTeamA, finalTeamB, onComplete) {
 // ==========================================
 // ONLINE MOD - SOCKET.IO BAĞLANTISI
 // ==========================================
-const SERVER_URL = "https://nba-game-backend-u3a6.onrender.com"; // Deploy edince sunucu adresinle değiştir
+const SERVER_URL = "https://api.hoopknowledge.com";
 
 // ==========================================
 // GDPR-COMPLIANT VISIT TRACKING
