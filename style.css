@@ -2707,6 +2707,10 @@ body {
   text-decoration: none;
 }
 
+.cookie-consent-banner[hidden] {
+  display: none;
+}
+
 .cookie-consent-banner {
   position: fixed;
   left: 16px;
