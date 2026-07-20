@@ -232,8 +232,9 @@
         <div class="skip-combo-track">
           <div id="skip-combo-fill" class="skip-combo-fill"></div>
         </div>
-        <button id="skip-team-btn" class="btn btn-secondary skip-team-btn" data-i18n="game.swapTeamsBtn">Swap Teams</button>
       </div>
+
+      <button id="skip-team-btn" class="btn btn-secondary skip-team-btn" data-i18n="game.swapTeamsBtn">Swap Teams</button>
 
       <div class="input-area">
         <input
@@ -311,6 +312,44 @@
       <div id="challenge-content" class="challenge-content">
         <p class="challenge-loading">Loading...</p>
       </div>
+    </section>
+
+    <!-- CROSSOVER INTERSECTION CHALLENGE SCREEN (Phase 1: static layout + local logic) -->
+    <section id="crossover-screen" class="screen">
+      <button id="crossover-back-btn" class="btn btn-secondary crossover-back-btn">← Back</button>
+
+      <div class="crossover-header">
+        <div class="crossover-team-badge">
+          <img id="crossover-team-a-logo" src="" alt="Team A logo" class="crossover-team-logo">
+          <span id="crossover-team-a-name" class="crossover-team-name">-</span>
+        </div>
+        <div class="crossover-vs">✕</div>
+        <div class="crossover-team-badge">
+          <img id="crossover-team-b-logo" src="" alt="Team B logo" class="crossover-team-logo">
+          <span id="crossover-team-b-name" class="crossover-team-name">-</span>
+        </div>
+      </div>
+
+      <div class="input-area">
+        <input
+          type="text"
+          id="crossover-player-input"
+          class="player-input"
+          placeholder="Type a player's name..."
+          autocomplete="off"
+        >
+        <ul id="crossover-suggestions-list" class="suggestions-list"></ul>
+      </div>
+
+      <div id="crossover-feedback-message" class="feedback-message"></div>
+
+      <div class="crossover-guesses-section">
+        <h3 class="crossover-guesses-title">Correct Guesses <span id="crossover-guesses-count" class="crossover-guesses-count">(0)</span></h3>
+        <ul id="crossover-guesses-list" class="crossover-guesses-list"></ul>
+      </div>
+
+      <button id="crossover-submit-btn" class="btn btn-primary crossover-submit-btn">Submit Score</button>
+      <div id="crossover-submitted-badge" class="challenge-submitted-badge" style="display:none;">✅ Score submitted for this challenge</div>
     </section>
   </div>
 

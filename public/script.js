@@ -1172,7 +1172,6 @@ let timeAttackStreak = 0;
 
 // Time Attack: doğru bilinen oyuncuların geçmişi (son 3 tanesini paylaşım kartına ekle)
 let timeAttackGuessHistory = [];
-let challengeGuessHistory = [];
 
 // Online mod: doğru bilinen oyuncuların geçmişi (oyun bitiş ekranında gösterilecek)
 let onlineGuessHistory = [];
@@ -2207,9 +2206,7 @@ playerInput.addEventListener("keydown", (event) => {
     if (firstSuggestion) {
       firstSuggestion.click();
     } else if (playerInput.value.trim() !== "") {
-      if (challengeActive) {
-        checkChallengeAnswer(playerInput.value.trim());
-      } else if (gameMode === "timeAttack") {
+      if (gameMode === "timeAttack") {
         checkTimeAttackAnswer(playerInput.value.trim());
       } else {
         const submittedName = playerInput.value.trim();
@@ -2562,11 +2559,6 @@ async function prepareAndPreRenderShareImage(type = "timeAttack") {
     if (type === "timeAttack" && timeAttackGuessHistory.length > 0) {
       shareCardPlayersEl.style.display = "flex";
       shareCardPlayersEl.innerHTML = timeAttackGuessHistory.slice(-3).map(name =>
-        `<span class="share-player-badge">${name}</span>`
-      ).join("");
-    } else if (type === "challenge" && challengeGuessHistory.length > 0) {
-      shareCardPlayersEl.style.display = "flex";
-      shareCardPlayersEl.innerHTML = challengeGuessHistory.slice(-3).map(name =>
         `<span class="share-player-badge">${name}</span>`
       ).join("");
     } else {
@@ -3021,10 +3013,6 @@ function getIsoWeek(date) {
   return { year: t.getUTCFullYear(), week };
 }
 
-let challengeScore = 0;
-let challengeTimerId = null;
-let challengeTimeLeft = 60;
-let challengeActive = false;
 
 async function loadChallenges(type) {
   const container = document.getElementById("challenge-content");
@@ -3081,7 +3069,7 @@ async function loadChallenges(type) {
   // Challenge play butonunu bagla
   const playBtn = document.getElementById("challenge-play-btn");
   if (playBtn) {
-    playBtn.addEventListener("click", () => startChallengeGame(type, teamA, teamB));
+    playBtn.addEventListener("click", () => openCrossoverChallenge(type, teamA, teamB));
   }
 
   // Challenge liderlik tablosunu yukle
@@ -3124,76 +3112,9 @@ async function loadChallengeLeaderboard(type) {
   }
 }
 
-let challengeSavedTeams = null;
-
-function startChallengeGame(type, teamA, teamB) {
-  challengeSavedTeams = { type, teamA, teamB };
-  challengeScore = 0;
-  challengeTimeLeft = 60;
-  challengeActive = true;
-  challengeGuessHistory = []; // Reset guess history
-
-  gameMode = "timeAttack"; // timeAttack altyapisini kullan
-  timeAttackStreak = 0;
-  skipComboFill && skipComboFill.classList.remove("combo-reward");
-  updateSkipComboBar();
-  setHudForMode("timeAttack");
-  hideTimeAttackGameoverModal();
-  hideTimeAttackFeedbackCard();
-  scoreContainer?.style && (scoreContainer.style.display = "");
-  scoreLabel && (scoreLabel.textContent = t("game.foundLabel"));
-  const scoreDisplayEl = document.getElementById("score-display");
-  scoreDisplayEl && (scoreDisplayEl.textContent = "0");
-  updateTimeAttackClock();
-  updateTimeAttackSkipButton();
-  gameFeedbackMessage.textContent = "";
-  gameFeedbackMessage.className = "feedback-message";
-
-  // Challenge'a ozel takimlari ayarla
-  timeAttackTeamA = teamA;
-  timeAttackTeamB = teamB;
-
-  changeScreen("game-screen");
-  playerInput.value = "";
-  playerInput.disabled = false;
-  playerInput.focus();
-
-  challengeTimerId = setInterval(() => {
-    challengeTimeLeft--;
-    if (timeDisplay) timeDisplay.textContent = Math.max(0, challengeTimeLeft);
-    gameScreen.classList.toggle("time-warning", challengeTimeLeft <= 15 && challengeTimeLeft > 5);
-    gameScreen.classList.toggle("time-critical", challengeTimeLeft <= 5);
-    if (challengeTimeLeft <= 0) finishChallengeGame();
-  }, 1000);
-}
-
-function finishChallengeGame() {
-  if (!challengeActive) return;
-  challengeActive = false;
-  clearInterval(challengeTimerId);
-  playerInput.disabled = true;
-  playerInput.value = "";
-  suggestionsList.classList.remove("active");
-  gameFeedbackMessage.textContent = t("game.timeUp");
-  gameFeedbackMessage.className = "feedback-message wrong";
-  skipTeamBtn.disabled = true;
-
-  // Skoru sunucuya gonder
-  submitChallengeScore(challengeSavedTeams?.type, challengeScore);
-  challengeSavedTeams = null;
-
-  // Prepare share image for challenge
-  prepareAndPreRenderShareImage("challenge");
-
-  setTimeout(() => {
-    changeScreen("challenges-screen");
-    loadChallenges(currentChallengeType);
-  }, 1000);
-}
-
 async function submitChallengeScore(type, score) {
   const user = auth.currentUser;
-  if (!user || user.isAnonymous || score <= 0) return;
+  if (!user || user.isAnonymous || score <= 0) return false;
   try {
     const token = await user.getIdToken();
     const res = await fetch(`${SERVER_URL}/api/challenges/${type}/submit`, {
@@ -3203,42 +3124,338 @@ async function submitChallengeScore(type, score) {
     });
     if (res.ok) {
       localStorage.setItem(`challenge_${type}_${user.uid}`, "true");
+      return true;
     }
+    return false;
   } catch (err) {
     console.error("Challenge submit error:", err);
+    return false;
   }
 }
 
-// Challenge cevap kontrolu - normal Time Attack cevap kontrolune yonlendir
-function checkChallengeAnswer(name) {
-  if (!challengeActive || challengeTimeLeft <= 0) return;
-  if (!timeAttackTeamA || !timeAttackTeamB) return;
+// ==========================================
+// CROSSOVER INTERSECTION CHALLENGE (Phase 2: real daily/weekly rotation + backend submission)
+// ==========================================
+let currentCorrectGuesses = [];
+let crossoverTeamA = null;
+let crossoverTeamB = null;
+let crossoverActiveType = "daily"; // which challenge (daily/weekly) is currently loaded
 
-  const normalizedGuess = normalizeText(name);
+// Keyed per challenge type so daily and weekly progress never overwrite each other.
+function getCrossoverStorageKey(type) {
+  return `local_challenge_guesses_${type}`;
+}
+
+// Saves the in-progress guess list, tagged to the current team pair so a future
+// daily/weekly rotation (different pair) naturally invalidates old progress
+// instead of us having to manually clear it.
+function saveCrossoverProgress() {
+  try {
+    const payload = {
+      teamA: crossoverTeamA?.abbr || null,
+      teamB: crossoverTeamB?.abbr || null,
+      guesses: currentCorrectGuesses.map((p) => p.name)
+    };
+    localStorage.setItem(getCrossoverStorageKey(crossoverActiveType), JSON.stringify(payload));
+  } catch (err) {
+    console.warn("Crossover progress could not be saved:", err);
+  }
+}
+
+function loadCrossoverProgress(type) {
+  try {
+    const raw = localStorage.getItem(getCrossoverStorageKey(type));
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (err) {
+    console.warn("Crossover progress could not be parsed:", err);
+    return null;
+  }
+}
+
+function initCrossoverChallenge(type, teamA, teamB) {
+  crossoverActiveType = type;
+  crossoverTeamA = teamA;
+  crossoverTeamB = teamB;
+  currentCorrectGuesses = [];
+
+  const guessesListEl = document.getElementById("crossover-guesses-list");
+  if (guessesListEl) guessesListEl.innerHTML = "";
+
+  const guessesCountEl = document.getElementById("crossover-guesses-count");
+  if (guessesCountEl) guessesCountEl.textContent = "(0)";
+
+  const feedbackEl = document.getElementById("crossover-feedback-message");
+  if (feedbackEl) {
+    feedbackEl.textContent = "";
+    feedbackEl.className = "feedback-message";
+  }
+
+  const suggestionsEl = document.getElementById("crossover-suggestions-list");
+  if (suggestionsEl) {
+    suggestionsEl.classList.remove("active");
+    suggestionsEl.innerHTML = "";
+  }
+
+  const inputEl = document.getElementById("crossover-player-input");
+  if (inputEl) {
+    inputEl.value = "";
+    inputEl.disabled = false;
+    inputEl.classList.remove("shake-error");
+  }
+
+  if (crossoverTeamA) {
+    const logoA = document.getElementById("crossover-team-a-logo");
+    const nameA = document.getElementById("crossover-team-a-name");
+    if (logoA) logoA.src = `${LOGO_BASE_URL}/${crossoverTeamA.id}/global/L/logo.svg`;
+    if (nameA) nameA.textContent = crossoverTeamA.name;
+  }
+  if (crossoverTeamB) {
+    const logoB = document.getElementById("crossover-team-b-logo");
+    const nameB = document.getElementById("crossover-team-b-name");
+    if (logoB) logoB.src = `${LOGO_BASE_URL}/${crossoverTeamB.id}/global/L/logo.svg`;
+    if (nameB) nameB.textContent = crossoverTeamB.name;
+  }
+
+  // Restore any in-progress guesses for this exact team pair — only a genuinely
+  // new challenge (different team pair) should ever wipe this key.
+  const saved = loadCrossoverProgress(type);
+  if (
+    saved &&
+    saved.teamA === crossoverTeamA?.abbr &&
+    saved.teamB === crossoverTeamB?.abbr &&
+    Array.isArray(saved.guesses)
+  ) {
+    saved.guesses.forEach((name) => {
+      const player = playersData.find((p) => p.name === name);
+      if (player && !currentCorrectGuesses.some((p) => p.name === player.name)) {
+        currentCorrectGuesses.push(player);
+        renderCrossoverGuess(player);
+      }
+    });
+  }
+
+  // Reflect whether this challenge type was already submitted (same flag the
+  // Challenges card itself reads to hide/show its own submit button)
+  const user = auth.currentUser;
+  const alreadySubmitted =
+    !!user && !user.isAnonymous && localStorage.getItem(`challenge_${type}_${user.uid}`) === "true";
+
+  const submitBtn = document.getElementById("crossover-submit-btn");
+  const submittedBadge = document.getElementById("crossover-submitted-badge");
+  if (submitBtn) submitBtn.style.display = alreadySubmitted ? "none" : "";
+  if (submittedBadge) submittedBadge.style.display = alreadySubmitted ? "" : "none";
+}
+
+function openCrossoverChallenge(type, teamA, teamB) {
+  if (!teamA || !teamB) return;
+  initCrossoverChallenge(type, teamA, teamB);
+  changeScreen("crossover-screen");
+  const inputEl = document.getElementById("crossover-player-input");
+  if (inputEl) inputEl.focus();
+}
+
+function renderCrossoverGuess(player) {
+  const listEl = document.getElementById("crossover-guesses-list");
+  if (!listEl) return;
+
+  const li = document.createElement("li");
+  li.className = "crossover-guess-item";
+
+  const avatar = document.createElement("span");
+  avatar.className = "crossover-guess-avatar";
+  avatar.textContent = getUserInitials(player.name);
+
+  const nameSpan = document.createElement("span");
+  nameSpan.className = "crossover-guess-name";
+  nameSpan.textContent = player.name;
+
+  const check = document.createElement("i");
+  check.setAttribute("data-lucide", "check-circle-2");
+  check.className = "crossover-guess-check";
+
+  li.appendChild(avatar);
+  li.appendChild(nameSpan);
+  li.appendChild(check);
+  listEl.appendChild(li);
+
+  if (window.lucide) lucide.createIcons();
+
+  const guessesCountEl = document.getElementById("crossover-guesses-count");
+  if (guessesCountEl) guessesCountEl.textContent = `(${currentCorrectGuesses.length})`;
+}
+
+function showCrossoverFeedback(message, type) {
+  const feedbackEl = document.getElementById("crossover-feedback-message");
+  if (feedbackEl) {
+    feedbackEl.textContent = message;
+    feedbackEl.className = `feedback-message ${type}`;
+  }
+}
+
+function triggerCrossoverShake() {
+  const inputEl = document.getElementById("crossover-player-input");
+  if (!inputEl) return;
+  inputEl.classList.remove("shake-error");
+  void inputEl.offsetWidth; // force reflow so the animation can replay
+  inputEl.classList.add("shake-error");
+}
+
+function submitCrossoverGuess(rawName) {
+  if (!crossoverTeamA || !crossoverTeamB) return;
+  const trimmed = (rawName || "").trim();
+  if (trimmed === "") return;
+
+  const inputEl = document.getElementById("crossover-player-input");
+  const normalizedGuess = normalizeText(trimmed);
   const found = playersData.find((p) => normalizeText(p.name) === normalizedGuess);
-  const isCorrect = found &&
-    found.teams.includes(timeAttackTeamA.abbr) &&
-    found.teams.includes(timeAttackTeamB.abbr);
 
-  if (isCorrect) {
-    challengeScore++;
-    const scoreDisplayEl = document.getElementById("score-display");
-    scoreDisplayEl && (scoreDisplayEl.textContent = challengeScore);
-    // Track guess for share card (keep last 3)
-    if (found) {
-      challengeGuessHistory.push(found.name);
-      if (challengeGuessHistory.length > 3) challengeGuessHistory.shift();
-    }
-    gameFeedbackMessage.textContent = t("game.correct");
-    gameFeedbackMessage.className = "feedback-message correct";
+  if (!found) {
+    showCrossoverFeedback("Player not found!", "wrong");
+    triggerCrossoverShake();
+    playWrong();
+    return;
+  }
+
+  const alreadyGuessed = currentCorrectGuesses.some((p) => p.name === found.name);
+  if (alreadyGuessed) {
+    showCrossoverFeedback("You already guessed this player!", "wrong");
+    triggerCrossoverShake();
+    if (inputEl) inputEl.value = "";
+    return;
+  }
+
+  const isValid =
+    found.teams.includes(crossoverTeamA.abbr) && found.teams.includes(crossoverTeamB.abbr);
+
+  if (isValid) {
+    currentCorrectGuesses.push(found);
+    renderCrossoverGuess(found);
+    saveCrossoverProgress();
+    showCrossoverFeedback("Player Found! 🏀", "correct");
     playCorrect();
+    if (inputEl) {
+      inputEl.value = "";
+      inputEl.focus();
+    }
+    const suggestionsEl = document.getElementById("crossover-suggestions-list");
+    if (suggestionsEl) {
+      suggestionsEl.classList.remove("active");
+      suggestionsEl.innerHTML = "";
+    }
   } else {
-    gameFeedbackMessage.textContent = "";
-    gameFeedbackMessage.className = "feedback-message";
-    showGuessBubble(t("game.wrongTimePenalty", { seconds: 0 }), "warning");
+    showCrossoverFeedback("This player did not play for both teams!", "wrong");
+    triggerCrossoverShake();
     playWrong();
   }
 }
+
+// Dedicated Fuse.js-powered suggestions for the Crossover input (isolated from the
+// shared #player-input, which stays wired to Time Attack / 1v1 logic)
+function showCrossoverSuggestions(inputValue) {
+  const suggestionsEl = document.getElementById("crossover-suggestions-list");
+  const inputEl = document.getElementById("crossover-player-input");
+  if (!suggestionsEl || !inputEl) return;
+
+  suggestionsEl.innerHTML = "";
+
+  if (inputValue.trim().length === 0) {
+    suggestionsEl.classList.remove("active");
+    return;
+  }
+
+  let matches;
+  if (fuseInstance) {
+    matches = fuseInstance.search(inputValue.trim(), { limit: 20 }).map((r) => r.item);
+  } else {
+    const normalizedInput = normalizeText(inputValue);
+    const inputWords = normalizedInput.split(/\s+/).filter((w) => w.length > 0);
+    matches = playersData.filter((player) => {
+      const nameParts = normalizeText(player.name).split(/\s+/);
+      return inputWords.every((word) => nameParts.some((part) => part.startsWith(word)));
+    });
+  }
+
+  if (matches.length === 0) {
+    suggestionsEl.classList.remove("active");
+    return;
+  }
+
+  matches.forEach((player) => {
+    const li = document.createElement("li");
+    li.textContent = player.name;
+    li.addEventListener("click", () => {
+      inputEl.value = player.name;
+      suggestionsEl.classList.remove("active");
+      suggestionsEl.innerHTML = "";
+      submitCrossoverGuess(player.name);
+    });
+    suggestionsEl.appendChild(li);
+  });
+
+  suggestionsEl.classList.add("active");
+}
+
+let crossoverInputDebounceTimer = null;
+document.getElementById("crossover-player-input")?.addEventListener("input", (e) => {
+  clearTimeout(crossoverInputDebounceTimer);
+  crossoverInputDebounceTimer = setTimeout(() => showCrossoverSuggestions(e.target.value), 150);
+});
+
+document.getElementById("crossover-player-input")?.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  const suggestionsEl = document.getElementById("crossover-suggestions-list");
+  const firstSuggestion = suggestionsEl?.querySelector("li");
+  if (firstSuggestion) {
+    firstSuggestion.click();
+  } else {
+    submitCrossoverGuess(event.target.value.trim());
+  }
+});
+
+document.addEventListener("click", (e) => {
+  const suggestionsEl = document.getElementById("crossover-suggestions-list");
+  const inputEl = document.getElementById("crossover-player-input");
+  if (suggestionsEl && e.target !== inputEl) {
+    suggestionsEl.classList.remove("active");
+  }
+});
+
+async function submitCrossoverScore() {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) {
+    showCrossoverFeedback("Sign in to submit your score!", "wrong");
+    return;
+  }
+  if (currentCorrectGuesses.length <= 0) {
+    showCrossoverFeedback("Find at least one player before submitting!", "wrong");
+    return;
+  }
+
+  const submitBtn = document.getElementById("crossover-submit-btn");
+  if (submitBtn) submitBtn.disabled = true;
+
+  const success = await submitChallengeScore(crossoverActiveType, currentCorrectGuesses.length);
+
+  if (success) {
+    const submittedBadge = document.getElementById("crossover-submitted-badge");
+    if (submitBtn) submitBtn.style.display = "none";
+    if (submittedBadge) submittedBadge.style.display = "";
+    showCrossoverFeedback("Score submitted! 🏆", "correct");
+    loadChallenges(currentChallengeType); // keep the Challenges card in sync
+  } else {
+    if (submitBtn) submitBtn.disabled = false;
+    showCrossoverFeedback("Submission failed — try again.", "wrong");
+  }
+}
+
+document.getElementById("crossover-submit-btn")?.addEventListener("click", submitCrossoverScore);
+
+document.getElementById("crossover-back-btn")?.addEventListener("click", () => {
+  changeScreen("challenges-screen");
+  loadChallenges(currentChallengeType);
+});
 
 // BAŞLANGIÇ TETİKLEMESİ
 loadData();

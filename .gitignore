@@ -11,3 +11,5 @@ server/node_modules/
 .firebase/
 
 .old/
+
+documentation/
