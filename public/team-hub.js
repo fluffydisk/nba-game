@@ -76,9 +76,9 @@ async function loadData() {
 }
 
 function resolveTeamFromUrl() {
-  const slug = new URLSearchParams(window.location.search).get("team") || "";
+  const slug = window.location.pathname.replace(/^\/+|\/+$/g, "").toLowerCase().trim();
   if (!slug) return null;
-  const normalizedSlug = slug.toLowerCase().trim();
+  const normalizedSlug = slug;
   const abbr = Object.keys(brandMap).find((a) => brandMap[a].slug === normalizedSlug);
   if (!abbr) return null;
   return teamsData.find((t) => t.abbr === abbr) || null;
@@ -274,6 +274,10 @@ function redirectHome() {
   window.location.href = "/";
 }
 
+function redirectToTeams() {
+  window.location.href = "/teams";
+}
+
 async function init() {
   const loadingEl = document.getElementById("team-hub-loading");
 
@@ -288,7 +292,7 @@ async function init() {
   currentTeam = resolveTeamFromUrl();
   if (!currentTeam) {
     if (typeof t === "function") loadingEl.textContent = t("teamHub.notFound");
-    setTimeout(redirectHome, 1200);
+    setTimeout(redirectToTeams, 1200);
     return;
   }
 
@@ -322,6 +326,10 @@ async function init() {
 
   document.getElementById("mystery-next-btn").addEventListener("click", startNewRound);
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (window.lucide) lucide.createIcons();
+});
 
 init();
 

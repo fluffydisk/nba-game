@@ -5,6 +5,10 @@
       "firebase.json",
       "**/.*",
       "**/node_modules/**"
+    ],
+    "rewrites": [
+      { "source": "/teams", "destination": "/teams.html" },
+      { "source": "/:teamSlug", "destination": "/team-hub.html" }
     ]
   },
   "firestore": {

@@ -917,7 +917,7 @@ body {
 /* ---------- MOD KARTLARI ---------- */
 .mode-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 240px));
+  grid-template-columns: repeat(4, minmax(0, 240px));
   justify-content: center;
   gap: 20px;
   width: 100%;
@@ -1080,7 +1080,7 @@ body {
   .hero-subtitle { font-size: 0.78rem; margin-top: 4px; }
 
   .mode-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
     margin-top: 14px;
   }

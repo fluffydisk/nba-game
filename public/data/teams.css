@@ -1,0 +1,170 @@
+/* ==========================================
+   TEAMS — /teams team-picker grid
+   Loaded alongside style.css. Each .team-pick-card gets its
+   --card-primary / --card-secondary custom properties set inline
+   by teams.js from data/team-brand.json, so the hover/border/badge
+   accents are per-team while everything else stays on the shared
+   court-at-night tokens from style.css.
+   ========================================== */
+
+.teams-header {
+  max-width: 720px;
+  margin: 96px auto 8px;
+  padding: 0 20px;
+  text-align: center;
+}
+
+.teams-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 3.1rem);
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.teams-subtitle {
+  color: var(--text-secondary);
+  font-size: 1rem;
+  margin-bottom: 24px;
+}
+
+.teams-search-row {
+  position: relative;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.teams-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.teams-search-input {
+  padding-left: 42px;
+}
+
+.teams-grid-wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+}
+
+.teams-empty-state {
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 40px 0;
+}
+
+.teams-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+.team-pick-card {
+  --card-primary: var(--accent);
+  --card-secondary: var(--accent-hover);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 20px 10px;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.team-pick-card:hover,
+.team-pick-card:focus-visible {
+  border-color: var(--card-primary);
+  background: var(--card-bg-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--card-primary) inset;
+  outline: none;
+}
+
+.team-pick-card:active {
+  transform: translateY(-2px) scale(0.97);
+}
+
+.team-pick-logo {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--card-primary) 45%, transparent));
+}
+
+.team-pick-name {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.88rem;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.team-pick-swatch {
+  display: flex;
+  gap: 4px;
+}
+
+.team-pick-swatch span {
+  width: 14px;
+  height: 6px;
+  border-radius: 100px;
+}
+
+.team-pick-swatch span:first-child {
+  background: var(--card-primary);
+}
+
+.team-pick-swatch span:last-child {
+  background: var(--card-secondary);
+}
+
+@media (max-width: 800px) {
+  .teams-header {
+    margin-top: 72px;
+  }
+
+  .teams-grid {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+  }
+
+  .team-pick-card {
+    padding: 14px 6px;
+  }
+
+  .team-pick-logo {
+    width: 44px;
+    height: 44px;
+  }
+
+  .team-pick-name {
+    font-size: 0.78rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-pick-card {
+    transition: none;
+  }
+
+  .team-pick-card:hover,
+  .team-pick-card:focus-visible {
+    transform: none;
+  }
+}

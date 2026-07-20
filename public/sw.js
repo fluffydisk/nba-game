@@ -1,4 +1,4 @@
-const CACHE_NAME = "hoopknowledge-v3";
+const CACHE_NAME = "hoopknowledge-v5";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -9,6 +9,9 @@ const STATIC_ASSETS = [
   "/team-hub.html",
   "/team-hub.css",
   "/team-hub.js",
+  "/teams.html",
+  "/teams.css",
+  "/teams.js",
   "/data/players.json",
   "/data/teams.json",
   "/data/team-brand.json",

@@ -24,6 +24,14 @@ const translations = {
         empty: "No player data available for this team yet."
       }
     },
+    teamsPage: {
+      title: "Choose Your Team",
+      subtitle: "Pick an NBA team and guess the mystery player from their career path.",
+      searchPlaceholder: "Search teams…",
+      loading: "Loading teams…",
+      loadError: "Couldn't load teams. Please refresh.",
+      noResults: "No teams match your search."
+    },
     leaderboard: { title: "Liderlik", tabTimeAttack: "Zamana Karşı", tabOnline: "1v1 Maçlar", noData: "Henüz skor yok. Bir oyun oyna!", rank: "#", player: "Oyuncu", score: "Skor", date: "Tarih" },
     mystats: { title: "Game History", gamesPlayed: "Games Played", timeAttackGames: "Time Attack Games", onlineGames: "1v1 Matches", totalCorrect: "Total Correct", bestScore: "Best Score (TA)", winRate: "Win Rate", wins: "Wins", losses: "Losses", noData: "Play some games to see your stats!", guestWarning: "You are viewing local history. Please sign in or create an account to permanently sync and safeguard your game history so you never lose your progress!" },
     challenges: { title: "Challenges", daily: "Daily Challenge", weekly: "Weekly Challenge", findPair: "Find players who played for both teams", yourScore: "Your Score", submitScore: "Submit Score", alreadySubmitted: "Score Submitted!", nextIn: "Next challenge in", leaderboard: "Challenge Leaderboard", noData: "No submissions yet. Play the challenge!" },
@@ -37,7 +45,8 @@ const translations = {
     modes: {
       offline: { title: "Time Attack", desc: "How many links can you find in 60 seconds?" },
       quick: { title: "1v1 Quick Match", desc: "Get matched instantly with a random opponent." },
-      lobby: { title: "Join Lobby", desc: "Create a room or join a friend's room." }
+      lobby: { title: "Join Lobby", desc: "Create a room or join a friend's room." },
+      teamHub: { title: "Team Fan Hub", desc: "Pick your team and guess the mystery player." }
     },
     common: { play: "PLAY", enter: "ENTER", loading: "Loading...", yes: "Yes", no: "No" },
     lobby: {
@@ -223,6 +232,14 @@ const translations = {
         empty: "Bu takım için henüz oyuncu verisi yok."
       }
     },
+    teamsPage: {
+      title: "Takımını Seç",
+      subtitle: "Bir NBA takımı seç ve kariyer yolculuğundan gizemli oyuncuyu tahmin et.",
+      searchPlaceholder: "Takım ara…",
+      loading: "Takımlar yükleniyor…",
+      loadError: "Takımlar yüklenemedi. Lütfen sayfayı yenile.",
+      noResults: "Aramanla eşleşen takım yok."
+    },
     leaderboard: { title: "Liderlik", tabTimeAttack: "Zamana Karşı", tabOnline: "1v1 Maçlar", noData: "Henüz skor yok. Bir oyun oyna!", rank: "#", player: "Oyuncu", score: "Skor", date: "Tarih" },
     mystats: { title: "Maç Geçmişim", gamesPlayed: "Oynanan Oyun", timeAttackGames: "Zamana Karşı", onlineGames: "1v1 Maçlar", totalCorrect: "Toplam Doğru", bestScore: "En İyi Skor (TA)", winRate: "Kazanma Oranı", wins: "Galibiyet", losses: "Mağlubiyet", noData: "İstatistiklerin için birkaç oyun oyna!", guestWarning: "Yerel geçmişi görüntülüyorsun. İlerlemeni asla kaybetmemek için lütfen giriş yap veya hesap oluştur; maç geçmişin kalıcı olarak senkronize edilip güvenceye alınsın!" },
     challenges: { title: "Görevler", daily: "Günlük Görev", weekly: "Haftalık Görev", findPair: "İki takımda da oynamış oyuncuları bul", yourScore: "Skorun", submitScore: "Skoru Gönder", alreadySubmitted: "Skor Gönderildi!", nextIn: "Sonraki göreve kalan", leaderboard: "Görev Liderlik Tablosu", noData: "Henüz kayıt yok. Görevi oyna!" },
@@ -236,7 +253,8 @@ const translations = {
     modes: {
       offline: { title: "Zamana Karşı", desc: "60 saniyede kaç bağlantı bulabilirsin?" },
       quick: { title: "1v1 Hızlı Oyun", desc: "Rastgele rakiple anında eşleş." },
-      lobby: { title: "Lobiye Katıl", desc: "Oda kur veya arkadaşının odasına katıl." }
+      lobby: { title: "Lobiye Katıl", desc: "Oda kur veya arkadaşının odasına katıl." },
+      teamHub: { title: "Takım Hayran Merkezi", desc: "Takımını seç ve gizemli oyuncuyu tahmin et." }
     },
     common: { play: "OYNA", enter: "GİR", loading: "Yükleniyor..." },
     lobby: {
@@ -385,6 +403,14 @@ const translations = {
         empty: "Für dieses Team sind noch keine Spielerdaten verfügbar."
       }
     },
+    teamsPage: {
+      title: "Wähle dein Team",
+      subtitle: "Wähle ein NBA-Team und errate den Mystery-Spieler anhand seiner Karrierestationen.",
+      searchPlaceholder: "Team suchen…",
+      loading: "Teams werden geladen…",
+      loadError: "Teams konnten nicht geladen werden. Bitte aktualisieren.",
+      noResults: "Keine Teams gefunden."
+    },
     leaderboard: { title: "Bestenliste", tabTimeAttack: "Zeitangriff", tabOnline: "1v1-Matches", timeframeAll: "Allzeit", timeframeWeekly: "Diese Woche", noData: "Noch keine Punkte. Spiel eine Runde!", playToGetPlaced: "Spiel eine Runde, um auf die Liste zu kommen! 🚀", beatTopScore: "Erziele {score} Punkte, um die Liste anzuführen! 🏆", rank: "#", player: "Spieler", score: "Punkte", date: "Datum" },
     matchmaking: { searching: "Gegner wird gesucht..." },
     connection: { disconnected: "Verbindung getrennt. Wiederverbinde...", error: "Verbindungsfehler. Versuche erneut...", reconnecting: "Wiederverbinde..." },
@@ -396,7 +422,8 @@ const translations = {
     modes: {
       offline: { title: "Zeitangriff", desc: "Wie viele Verbindungen findest du in 60 Sekunden?" },
       quick: { title: "1v1-Schnellspiel", desc: "Werde sofort mit einem zufälligen Gegner gematcht." },
-      lobby: { title: "Lobby beitreten", desc: "Erstelle einen Raum oder tritt dem Raum eines Freundes bei." }
+      lobby: { title: "Lobby beitreten", desc: "Erstelle einen Raum oder tritt dem Raum eines Freundes bei." },
+      teamHub: { title: "Team-Fan-Hub", desc: "Wähle dein Team und errate den Mystery-Spieler." }
     },
     common: { play: "SPIELEN", enter: "BETRETEN" },
     lobby: {
@@ -545,6 +572,14 @@ const translations = {
         empty: "Aún no hay datos de jugadores para este equipo."
       }
     },
+    teamsPage: {
+      title: "Elige tu equipo",
+      subtitle: "Elige un equipo de la NBA y adivina al jugador misterioso por su trayectoria.",
+      searchPlaceholder: "Buscar equipos…",
+      loading: "Cargando equipos…",
+      loadError: "No se pudieron cargar los equipos. Actualiza la página.",
+      noResults: "Ningún equipo coincide con tu búsqueda."
+    },
     leaderboard: { title: "Clasificación", tabTimeAttack: "Contrarreloj", tabOnline: "Partidas 1v1", timeframeAll: "General", timeframeWeekly: "Esta Semana", noData: "Aún no hay puntuaciones. ¡Juega una partida!", playToGetPlaced: "¡Juega una partida para entrar en la lista! 🚀", beatTopScore: "¡Consigue {score} puntos para ser el número uno! 🏆", rank: "#", player: "Jugador", score: "Puntuación", date: "Fecha" },
     matchmaking: { searching: "Buscando oponente..." },
     connection: { disconnected: "Desconectado. Reconectando...", error: "Error de conexión. Reintentando...", reconnecting: "Reconectando..." },
@@ -556,7 +591,8 @@ const translations = {
     modes: {
       offline: { title: "Contrarreloj", desc: "¿Cuántas conexiones puedes encontrar en 60 segundos?" },
       quick: { title: "1v1 Partida Rápida", desc: "Emparéjate al instante con un oponente aleatorio." },
-      lobby: { title: "Unirse al Lobby", desc: "Crea una sala o únete a la sala de un amigo." }
+      lobby: { title: "Unirse al Lobby", desc: "Crea una sala o únete a la sala de un amigo." },
+      teamHub: { title: "Centro de Aficionados", desc: "Elige tu equipo y adivina al jugador misterioso." }
     },
     common: { play: "JUGAR", enter: "ENTRAR" },
     lobby: {
@@ -705,6 +741,14 @@ const translations = {
         empty: "Aucune donnée de joueur disponible pour cette équipe pour le moment."
       }
     },
+    teamsPage: {
+      title: "Choisis ton équipe",
+      subtitle: "Choisis une équipe NBA et devine le joueur mystère grâce à son parcours.",
+      searchPlaceholder: "Rechercher une équipe…",
+      loading: "Chargement des équipes…",
+      loadError: "Impossible de charger les équipes. Merci de rafraîchir.",
+      noResults: "Aucune équipe ne correspond à ta recherche."
+    },
     leaderboard: { title: "Classement", tabTimeAttack: "Contre-la-montre", tabOnline: "Matchs 1v1", timeframeAll: "Général", timeframeWeekly: "Cette Semaine", noData: "Pas encore de scores. Joue une partie !", playToGetPlaced: "Joue une partie pour apparaître sur la liste ! 🚀", beatTopScore: "Marque {score} points pour être en tête du classement ! 🏆", rank: "#", player: "Joueur", score: "Score", date: "Date" },
     matchmaking: { searching: "Recherche d'un adversaire..." },
     connection: { disconnected: "Déconnecté. Reconnexion...", error: "Erreur de connexion. Nouvelle tentative...", reconnecting: "Reconnexion..." },
@@ -716,7 +760,8 @@ const translations = {
     modes: {
       offline: { title: "Contre-la-montre", desc: "Combien de connexions peux-tu trouver en 60 secondes ?" },
       quick: { title: "1v1 Match Rapide", desc: "Sois mis en relation instantanément avec un adversaire aléatoire." },
-      lobby: { title: "Rejoindre un Lobby", desc: "Crée une salle ou rejoins celle d'un ami." }
+      lobby: { title: "Rejoindre un Lobby", desc: "Crée une salle ou rejoins celle d'un ami." },
+      teamHub: { title: "Espace Fans par Équipe", desc: "Choisis ton équipe et devine le joueur mystère." }
     },
     common: { play: "JOUER", enter: "ENTRER" },
     lobby: {
