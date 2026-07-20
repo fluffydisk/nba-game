@@ -95,7 +95,11 @@ function renderGrid(list) {
   grid.hidden = false;
 
   const fragment = document.createDocumentFragment();
-  list.forEach((team) => fragment.appendChild(buildCard(team)));
+  list.forEach((team, i) => {
+    const card = buildCard(team);
+    card.style.setProperty("--i", i);
+    fragment.appendChild(card);
+  });
   grid.appendChild(fragment);
 
   countEl.textContent = list.length === teamsData.length
