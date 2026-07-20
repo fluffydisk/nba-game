@@ -2019,31 +2019,44 @@ body {
   font-weight: 800;
 }
 
+/* Pill segmented control -- matches the button-primary/pill tokens per DESIGN.md */
 .leaderboard-timeframe-toggle {
   display: flex;
-  gap: 8px;
+  gap: 2px;
   width: 100%;
-  max-width: 400px;
-  margin-bottom: 16px;
+  max-width: 280px;
+  margin-bottom: 20px;
+  padding: 3px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 100px;
 }
 
 .leaderboard-timeframe-btn {
   flex: 1;
-  padding: 8px 12px;
-  border: 1px solid var(--card-border);
-  border-radius: 10px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 100px;
   background: transparent;
   color: var(--text-secondary);
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.leaderboard-timeframe-btn:hover:not(.active) {
+  color: var(--text-primary);
 }
 
 .leaderboard-timeframe-btn.active {
-  border-color: var(--accent);
-  color: var(--text-primary);
-  background: rgba(255, 122, 0, 0.12);
+  color: #ffffff;
+  background: var(--accent);
+  box-shadow: 0 2px 8px rgba(255, 90, 31, 0.35);
+}
+
+.leaderboard-timeframe-btn:active {
+  transform: scale(0.97);
 }
 
 .leaderboard-grid {
@@ -2063,6 +2076,10 @@ body {
 }
 
 .leaderboard-panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   font-size: 1rem;
   font-weight: 800;
   color: var(--text-primary);
@@ -2070,13 +2087,21 @@ body {
   text-align: center;
 }
 
+.leaderboard-panel-title [data-lucide] {
+  color: var(--text-secondary);
+  width: 0.9em;
+  height: 0.9em;
+}
+
+/* The frame is the single elevated surface for this panel -- rows inside it
+   stay flat to avoid nesting a card inside a card. */
 .leaderboard-frame {
   flex: 1;
   width: 100%;
-  background: var(--card-bg-hover, #1e1f23);
+  background: var(--card-bg);
   border: 1px solid var(--card-border);
   border-radius: 16px;
-  padding: 20px;
+  padding: 10px;
 }
 
 .leaderboard-content {
@@ -2094,6 +2119,60 @@ body {
   }
 }
 
+/* ---------- Skeleton loading state ---------- */
+.leaderboard-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 4px;
+}
+
+.leaderboard-skeleton-row {
+  display: grid;
+  grid-template-columns: 28px 28px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+}
+
+.sk {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--card-border) 25%, rgba(255, 255, 255, 0.07) 37%, var(--card-border) 63%);
+  background-size: 400% 100%;
+  animation: sk-shimmer 1.4s ease-in-out infinite;
+}
+
+.sk-rank,
+.sk-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.sk-name {
+  height: 12px;
+  width: 60%;
+}
+
+.sk-score {
+  height: 12px;
+  width: 34px;
+  justify-self: end;
+}
+
+@keyframes sk-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
 .leaderboard-loading,
 .mystats-loading {
   color: var(--text-secondary);
@@ -2105,31 +2184,86 @@ body {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
   width: 100%;
 }
 
+/* Flat row, not a card -- avoids stacking a card inside the .leaderboard-frame card. */
 .leaderboard-item {
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 32px 1fr auto;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
+  padding: 10px;
+  border-radius: 10px;
+  border-bottom: 1px solid var(--card-border);
+  transition: background 0.15s ease;
+  animation: lb-item-in 0.28s cubic-bezier(0.25, 1, 0.5, 1) backwards;
+}
+
+.leaderboard-list .leaderboard-item:last-child {
+  border-bottom: none;
+}
+
+.leaderboard-item:hover {
+  background: var(--card-bg-hover);
+}
+
+.leaderboard-item.is-you {
+  background: rgba(255, 90, 31, 0.08);
   border-radius: 10px;
 }
 
-.leaderboard-rank {
-  font-weight: 800;
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-  text-align: center;
+@keyframes lb-item-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }
 
-.leaderboard-rank.top-1 { color: #ffd700; }
-.leaderboard-rank.top-2 { color: #c0c0c0; }
-.leaderboard-rank.top-3 { color: #cd7f32; }
+.leaderboard-item:nth-child(1) { animation-delay: 0.02s; }
+.leaderboard-item:nth-child(2) { animation-delay: 0.05s; }
+.leaderboard-item:nth-child(3) { animation-delay: 0.08s; }
+.leaderboard-item:nth-child(4) { animation-delay: 0.11s; }
+.leaderboard-item:nth-child(5) { animation-delay: 0.14s; }
+.leaderboard-item:nth-child(6) { animation-delay: 0.17s; }
+.leaderboard-item:nth-child(7) { animation-delay: 0.2s; }
+.leaderboard-item:nth-child(8) { animation-delay: 0.23s; }
+.leaderboard-item:nth-child(9) { animation-delay: 0.26s; }
+.leaderboard-item:nth-child(10) { animation-delay: 0.29s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .leaderboard-item {
+    animation: none;
+  }
+}
+
+/* Rank chip: only rank 1 gets the accent (the single saturated color).
+   2nd/3rd read as "top tier" through brightness, not a second/third hue. */
+.leaderboard-rank {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.leaderboard-rank.top-1 {
+  color: #ffffff;
+  background: var(--accent);
+  box-shadow: 0 2px 8px rgba(255, 90, 31, 0.4);
+}
+
+.leaderboard-rank.top-2 {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.leaderboard-rank.top-3 {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
 
 .leaderboard-player {
   display: flex;
@@ -2156,7 +2290,7 @@ body {
 }
 
 .leaderboard-avatar.has-photo {
-  border-color: rgba(255,255,255,0.2);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .leaderboard-username {
@@ -2189,7 +2323,7 @@ body {
 .leaderboard-empty {
   text-align: center;
   color: var(--text-secondary);
-  padding: 30px 0;
+  padding: 30px 10px;
   font-size: 0.9rem;
 }
 

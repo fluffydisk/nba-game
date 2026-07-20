@@ -2819,8 +2819,12 @@ function tOrFallback(key, fallback) {
 
 document.querySelectorAll(".leaderboard-timeframe-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".leaderboard-timeframe-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".leaderboard-timeframe-btn").forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-selected", "false");
+    });
     btn.classList.add("active");
+    btn.setAttribute("aria-selected", "true");
     currentLeaderboardTimeframe = btn.getAttribute("data-lb-timeframe") || "weekly";
     loadAllLeaderboards();
   });
@@ -2836,7 +2840,7 @@ function loadAllLeaderboards() {
 async function loadLeaderboard(mode, timeframe = currentLeaderboardTimeframe) {
   const container = document.getElementById(`leaderboard-content-${mode}`);
   if (!container) return;
-  container.innerHTML = `<p class="leaderboard-loading">${tOrFallback("common.loading", "Loading...")}</p>`;
+  container.innerHTML = `<div class="leaderboard-skeleton" aria-hidden="true">${Array(5).fill('<div class="leaderboard-skeleton-row"><span class="sk sk-rank"></span><span class="sk sk-avatar"></span><span class="sk sk-name"></span><span class="sk sk-score"></span></div>').join('')}</div>`;
 
   try {
     const res = await fetch(`${SERVER_URL}/api/leaderboard/${mode}?limit=50&timeframe=${timeframe}&_cb=${Date.now()}`);
@@ -2870,12 +2874,13 @@ async function loadLeaderboard(mode, timeframe = currentLeaderboardTimeframe) {
     topScores.forEach((entry, i) => {
       const rank = i + 1;
       const rankClass = rank <= 3 ? ` top-${rank}` : "";
+      const isYou = auth.currentUser && entry.userId === auth.currentUser.uid;
       const username = escapeHtml(entry.username || entry.winnerUsername || t("auth.guestNameFallback"));
       const photoURL = entry.photoURL || entry.winnerPhotoURL || "";
       const displayScore = mode === "timeAttack" ? (entry.score || 0) : `${entry.roundsWon || 0} - ${entry.roundsLost || 0}`;
       const netPointsLabel = mode === "timeAttack" ? "" : `<span class="leaderboard-score-sub">${(entry.netPoints || 0) >= 0 ? '+' : ''}${entry.netPoints || 0} NET</span>`;
 
-      html += `<li class="leaderboard-item">
+      html += `<li class="leaderboard-item${isYou ? ' is-you' : ''}">
         <span class="leaderboard-rank${rankClass}">${rank}</span>
         <span class="leaderboard-player">
           <span class="leaderboard-avatar${photoURL ? ' has-photo' : ''}"${photoURL ? ` style="background-image:url('${escapeHtml(photoURL)}')"` : ''}>${photoURL ? '' : escapeHtml(getUserInitials(username))}</span>
