@@ -44,24 +44,53 @@
   <header class="teams-header">
     <h1 class="teams-title" data-i18n="teamsPage.title">Choose Your Team</h1>
     <p class="teams-subtitle" data-i18n="teamsPage.subtitle">Pick an NBA team and guess the mystery player from their career path.</p>
+  </header>
 
+  <div class="teams-search-bar">
     <div class="teams-search-row">
-      <i data-lucide="search" class="teams-search-icon"></i>
+      <i data-lucide="search" class="teams-search-icon" aria-hidden="true"></i>
       <input
         id="teams-search-input"
-        class="player-input teams-search-input"
+        class="teams-search-input"
         type="text"
         autocomplete="off"
+        aria-label="Search teams"
         data-i18n-placeholder="teamsPage.searchPlaceholder"
         placeholder="Search teams…"
       >
+      <button id="teams-search-clear" class="teams-search-clear" type="button" aria-label="Clear search" hidden>
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
     </div>
-  </header>
+    <span id="teams-result-count" class="teams-result-count" aria-live="polite"></span>
+  </div>
 
   <main class="teams-grid-wrap">
-    <div id="teams-loading" class="teams-empty-state" data-i18n="teamsPage.loading">Loading teams…</div>
-    <div id="teams-no-results" class="teams-empty-state" data-i18n="teamsPage.noResults" hidden>No teams match your search.</div>
-    <div id="teams-grid" class="teams-grid"></div>
+    <div id="teams-skeleton" class="teams-grid teams-grid-skeleton" aria-hidden="true">
+      <div class="team-skeleton-card"></div>
+      <div class="team-skeleton-card"></div>
+      <div class="team-skeleton-card"></div>
+      <div class="team-skeleton-card"></div>
+      <div class="team-skeleton-card"></div>
+      <div class="team-skeleton-card"></div>
+      <div class="team-skeleton-card"></div>
+      <div class="team-skeleton-card"></div>
+      <div class="team-skeleton-card"></div>
+      <div class="team-skeleton-card"></div>
+    </div>
+
+    <div id="teams-no-results" class="teams-empty-state" hidden>
+      <i data-lucide="search-x" aria-hidden="true"></i>
+      <p data-i18n="teamsPage.noResults">No teams match your search.</p>
+      <button id="teams-clear-btn" class="btn btn-secondary" type="button" data-i18n="teamsPage.clearSearch">Clear search</button>
+    </div>
+
+    <div id="teams-load-error" class="teams-empty-state" hidden>
+      <i data-lucide="wifi-off" aria-hidden="true"></i>
+      <p id="teams-load-error-text" data-i18n="teamsPage.loadError">Couldn't load teams. Please refresh.</p>
+    </div>
+
+    <div id="teams-grid" class="teams-grid" hidden></div>
   </main>
 
   <script src="i18n.js"></script>

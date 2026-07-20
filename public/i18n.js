@@ -30,7 +30,9 @@ const translations = {
       searchPlaceholder: "Search teams…",
       loading: "Loading teams…",
       loadError: "Couldn't load teams. Please refresh.",
-      noResults: "No teams match your search."
+      noResults: "No teams match your search.",
+      resultCount: "{{count}} teams",
+      clearSearch: "Clear search"
     },
     leaderboard: { title: "Liderlik", tabTimeAttack: "Zamana Karşı", tabOnline: "1v1 Maçlar", noData: "Henüz skor yok. Bir oyun oyna!", rank: "#", player: "Oyuncu", score: "Skor", date: "Tarih" },
     mystats: { title: "Game History", gamesPlayed: "Games Played", timeAttackGames: "Time Attack Games", onlineGames: "1v1 Matches", totalCorrect: "Total Correct", bestScore: "Best Score (TA)", winRate: "Win Rate", wins: "Wins", losses: "Losses", noData: "Play some games to see your stats!", guestWarning: "You are viewing local history. Please sign in or create an account to permanently sync and safeguard your game history so you never lose your progress!" },
@@ -238,7 +240,9 @@ const translations = {
       searchPlaceholder: "Takım ara…",
       loading: "Takımlar yükleniyor…",
       loadError: "Takımlar yüklenemedi. Lütfen sayfayı yenile.",
-      noResults: "Aramanla eşleşen takım yok."
+      noResults: "Aramanla eşleşen takım yok.",
+      resultCount: "{{count}} takım",
+      clearSearch: "Aramayı temizle"
     },
     leaderboard: { title: "Liderlik", tabTimeAttack: "Zamana Karşı", tabOnline: "1v1 Maçlar", noData: "Henüz skor yok. Bir oyun oyna!", rank: "#", player: "Oyuncu", score: "Skor", date: "Tarih" },
     mystats: { title: "Maç Geçmişim", gamesPlayed: "Oynanan Oyun", timeAttackGames: "Zamana Karşı", onlineGames: "1v1 Maçlar", totalCorrect: "Toplam Doğru", bestScore: "En İyi Skor (TA)", winRate: "Kazanma Oranı", wins: "Galibiyet", losses: "Mağlubiyet", noData: "İstatistiklerin için birkaç oyun oyna!", guestWarning: "Yerel geçmişi görüntülüyorsun. İlerlemeni asla kaybetmemek için lütfen giriş yap veya hesap oluştur; maç geçmişin kalıcı olarak senkronize edilip güvenceye alınsın!" },
@@ -409,7 +413,9 @@ const translations = {
       searchPlaceholder: "Team suchen…",
       loading: "Teams werden geladen…",
       loadError: "Teams konnten nicht geladen werden. Bitte aktualisieren.",
-      noResults: "Keine Teams gefunden."
+      noResults: "Keine Teams gefunden.",
+      resultCount: "{{count}} Teams",
+      clearSearch: "Suche zurücksetzen"
     },
     leaderboard: { title: "Bestenliste", tabTimeAttack: "Zeitangriff", tabOnline: "1v1-Matches", timeframeAll: "Allzeit", timeframeWeekly: "Diese Woche", noData: "Noch keine Punkte. Spiel eine Runde!", playToGetPlaced: "Spiel eine Runde, um auf die Liste zu kommen! 🚀", beatTopScore: "Erziele {score} Punkte, um die Liste anzuführen! 🏆", rank: "#", player: "Spieler", score: "Punkte", date: "Datum" },
     matchmaking: { searching: "Gegner wird gesucht..." },
@@ -578,7 +584,9 @@ const translations = {
       searchPlaceholder: "Buscar equipos…",
       loading: "Cargando equipos…",
       loadError: "No se pudieron cargar los equipos. Actualiza la página.",
-      noResults: "Ningún equipo coincide con tu búsqueda."
+      noResults: "Ningún equipo coincide con tu búsqueda.",
+      resultCount: "{{count}} equipos",
+      clearSearch: "Borrar búsqueda"
     },
     leaderboard: { title: "Clasificación", tabTimeAttack: "Contrarreloj", tabOnline: "Partidas 1v1", timeframeAll: "General", timeframeWeekly: "Esta Semana", noData: "Aún no hay puntuaciones. ¡Juega una partida!", playToGetPlaced: "¡Juega una partida para entrar en la lista! 🚀", beatTopScore: "¡Consigue {score} puntos para ser el número uno! 🏆", rank: "#", player: "Jugador", score: "Puntuación", date: "Fecha" },
     matchmaking: { searching: "Buscando oponente..." },
@@ -747,7 +755,9 @@ const translations = {
       searchPlaceholder: "Rechercher une équipe…",
       loading: "Chargement des équipes…",
       loadError: "Impossible de charger les équipes. Merci de rafraîchir.",
-      noResults: "Aucune équipe ne correspond à ta recherche."
+      noResults: "Aucune équipe ne correspond à ta recherche.",
+      resultCount: "{{count}} équipes",
+      clearSearch: "Effacer la recherche"
     },
     leaderboard: { title: "Classement", tabTimeAttack: "Contre-la-montre", tabOnline: "Matchs 1v1", timeframeAll: "Général", timeframeWeekly: "Cette Semaine", noData: "Pas encore de scores. Joue une partie !", playToGetPlaced: "Joue une partie pour apparaître sur la liste ! 🚀", beatTopScore: "Marque {score} points pour être en tête du classement ! 🏆", rank: "#", player: "Joueur", score: "Score", date: "Date" },
     matchmaking: { searching: "Recherche d'un adversaire..." },

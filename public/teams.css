@@ -1,39 +1,61 @@
 /* ==========================================
    TEAMS — /teams team-picker grid
-   Loaded alongside style.css. Each .team-pick-card gets its
-   --card-primary / --card-secondary custom properties set inline
-   by teams.js from data/team-brand.json, so the hover/border/badge
-   accents are per-team while everything else stays on the shared
-   court-at-night tokens from style.css.
+   Loaded alongside style.css.
+
+   Layout note: style.css already puts `padding-top: calc(56px + 20px)`
+   on <body> to clear the fixed .top-nav — this file must NOT add its
+   own top margin/offset on top of that, or the page gets a huge dead
+   zone before any content (the bug that prompted this rewrite).
+
+   Each .team-pick-card gets --card-primary / --card-secondary / --card-glow
+   custom properties set inline by teams.js from data/team-brand.json,
+   so the accent border + glow are per-team while everything else stays
+   on the shared court-at-night tokens from style.css. Rim-orange stays
+   the only *system* accent (search focus, buttons, result count) — the
+   team color is data, not decoration.
    ========================================== */
 
 .teams-header {
-  max-width: 720px;
-  margin: 96px auto 8px;
-  padding: 0 20px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 8px 20px 0;
   text-align: center;
 }
 
 .teams-title {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 6vw, 3.1rem);
+  font-size: clamp(2rem, 5vw, 2.8rem);
   letter-spacing: 0.01em;
   line-height: 1.05;
   text-transform: uppercase;
   color: var(--text-primary);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .teams-subtitle {
   color: var(--text-secondary);
-  font-size: 1rem;
-  margin-bottom: 24px;
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+/* ---------- Search bar ---------- */
+.teams-search-bar {
+  position: sticky;
+  top: 56px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 20px 14px;
+  margin-top: 18px;
+  background: linear-gradient(var(--bg-color) 60%, transparent);
 }
 
 .teams-search-row {
   position: relative;
+  width: 100%;
   max-width: 420px;
-  margin: 0 auto;
 }
 
 .teams-search-icon {
@@ -48,123 +70,243 @@
 }
 
 .teams-search-input {
-  padding-left: 42px;
+  width: 100%;
+  padding: 13px 44px;
+  border-radius: var(--radius);
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+.teams-search-input::placeholder {
+  color: var(--text-secondary);
+}
+
+.teams-search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow, rgba(255, 90, 31, 0.25));
+}
+
+.teams-search-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.teams-search-clear:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.teams-result-count {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  min-height: 1.2em;
+}
+
+/* ---------- Grid ---------- */
 .teams-grid-wrap {
-  max-width: 1040px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 24px 20px 64px;
+  padding: 8px 20px 64px;
 }
 
 .teams-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   color: var(--text-secondary);
   text-align: center;
-  padding: 40px 0;
+  padding: 56px 20px;
+}
+
+.teams-empty-state i {
+  width: 32px;
+  height: 32px;
+  stroke-width: 1.5;
+  opacity: 0.6;
+}
+
+.teams-empty-state p {
+  font-size: 0.95rem;
+  max-width: 320px;
 }
 
 .teams-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 14px;
 }
 
 .team-pick-card {
-  --card-primary: var(--accent);
-  --card-secondary: var(--accent-hover);
-
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
   background: var(--card-bg);
   border: 1px solid var(--card-border);
+  border-top: 3px solid var(--card-border);
   border-radius: var(--radius);
-  padding: 20px 10px;
+  padding: 22px 10px 18px;
   text-decoration: none;
   cursor: pointer;
   text-align: center;
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.team-pick-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, var(--card-glow, transparent) 0%, transparent 65%);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
 }
 
 .team-pick-card:hover,
 .team-pick-card:focus-visible {
+  transform: translateY(-3px);
   border-color: var(--card-primary);
-  background: var(--card-bg-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--card-primary) inset;
-  outline: none;
+  border-top-color: var(--card-primary);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.team-pick-card:hover::before,
+.team-pick-card:focus-visible::before {
+  opacity: 1;
 }
 
 .team-pick-card:active {
-  transform: translateY(-2px) scale(0.97);
+  transform: translateY(-3px) scale(0.97);
 }
 
 .team-pick-logo {
-  width: 56px;
-  height: 56px;
+  position: relative;
+  width: 60px;
+  height: 60px;
   object-fit: contain;
-  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--card-primary) 45%, transparent));
+  transition: transform 0.18s ease;
+}
+
+.team-pick-card:hover .team-pick-logo,
+.team-pick-card:focus-visible .team-pick-logo {
+  transform: scale(1.06);
 }
 
 .team-pick-name {
+  position: relative;
   font-family: var(--font-body);
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   line-height: 1.25;
   color: var(--text-primary);
 }
 
-.team-pick-swatch {
-  display: flex;
-  gap: 4px;
+.team-pick-abbr {
+  position: relative;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: var(--card-primary);
 }
 
-.team-pick-swatch span {
-  width: 14px;
-  height: 6px;
-  border-radius: 100px;
+/* ---------- Loading skeleton ---------- */
+.teams-grid-skeleton {
+  margin-top: 0;
 }
 
-.team-pick-swatch span:first-child {
-  background: var(--card-primary);
+.team-skeleton-card {
+  height: 128px;
+  border-radius: var(--radius);
+  border: 1px solid var(--card-border);
+  background: linear-gradient(100deg, var(--card-bg) 30%, var(--card-bg-hover) 50%, var(--card-bg) 70%);
+  background-size: 200% 100%;
+  animation: teams-skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
-.team-pick-swatch span:last-child {
-  background: var(--card-secondary);
+@keyframes teams-skeleton-shimmer {
+  0% { background-position: 150% 0; }
+  100% { background-position: -50% 0; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .team-skeleton-card {
+    animation: none;
+    background: var(--card-bg-hover);
+  }
+}
+
+/* ---------- Responsive ---------- */
 @media (max-width: 800px) {
-  .teams-header {
-    margin-top: 72px;
+  .teams-search-bar {
+    top: 48px;
   }
 
   .teams-grid {
-    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
     gap: 10px;
   }
 
   .team-pick-card {
-    padding: 14px 6px;
+    padding: 16px 6px 14px;
   }
 
   .team-pick-logo {
-    width: 44px;
-    height: 44px;
+    width: 46px;
+    height: 46px;
   }
 
   .team-pick-name {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
+  }
+
+  .team-skeleton-card {
+    height: 104px;
+  }
+}
+
+@media (max-width: 420px) {
+  .teams-grid {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .team-pick-card {
+  .team-pick-card,
+  .team-pick-logo {
     transition: none;
   }
 
   .team-pick-card:hover,
   .team-pick-card:focus-visible {
+    transform: none;
+  }
+
+  .team-pick-card:hover .team-pick-logo,
+  .team-pick-card:focus-visible .team-pick-logo {
     transform: none;
   }
 }

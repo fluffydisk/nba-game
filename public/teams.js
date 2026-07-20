@@ -23,11 +23,25 @@ function normalizeText(text) {
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
+// Same helper as team-hub.js, so per-team glow colors are computed the
+// same way everywhere they're used.
+function hexToRgba(hex, alpha) {
+  const clean = String(hex || "").replace("#", "");
+  const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
+  const num = parseInt(full, 16);
+  if (Number.isNaN(num)) return `rgba(255, 90, 31, ${alpha})`;
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 async function loadData() {
   const [teamsRes, brandRes] = await Promise.all([
     fetch("data/teams.json"),
     fetch("data/team-brand.json")
   ]);
+  if (!teamsRes.ok || !brandRes.ok) throw new Error("Team data request failed");
   teamsData = await teamsRes.json();
   brandMap = await brandRes.json();
 }
@@ -41,43 +55,54 @@ function buildCard(team) {
   const card = document.createElement("a");
   card.href = `/${slug}`;
   card.className = "team-pick-card";
-  card.dataset.name = team.name;
   card.style.setProperty("--card-primary", primary);
   card.style.setProperty("--card-secondary", secondary);
+  card.style.setProperty("--card-glow", hexToRgba(primary, 0.28));
 
   const logo = document.createElement("img");
   logo.className = "team-pick-logo";
   logo.loading = "lazy";
   logo.src = `${LOGO_BASE_URL}/${team.id}/global/L/logo.svg`;
-  logo.alt = team.name;
+  logo.alt = "";
+  logo.setAttribute("aria-hidden", "true");
+
+  const abbr = document.createElement("span");
+  abbr.className = "team-pick-abbr";
+  abbr.textContent = team.abbr;
 
   const name = document.createElement("span");
   name.className = "team-pick-name";
   name.textContent = team.name;
 
-  const swatch = document.createElement("span");
-  swatch.className = "team-pick-swatch";
-  swatch.innerHTML = "<span></span><span></span>";
-
-  card.append(logo, name, swatch);
+  card.append(logo, abbr, name);
   return card;
 }
 
 function renderGrid(list) {
   const grid = document.getElementById("teams-grid");
   const noResultsEl = document.getElementById("teams-no-results");
+  const countEl = document.getElementById("teams-result-count");
 
   grid.innerHTML = "";
 
   if (list.length === 0) {
+    grid.hidden = true;
     noResultsEl.hidden = false;
+    countEl.textContent = "";
     return;
   }
   noResultsEl.hidden = true;
+  grid.hidden = false;
 
   const fragment = document.createDocumentFragment();
   list.forEach((team) => fragment.appendChild(buildCard(team)));
   grid.appendChild(fragment);
+
+  countEl.textContent = list.length === teamsData.length
+    ? ""
+    : (typeof t === "function"
+        ? t("teamsPage.resultCount", { count: list.length })
+        : `${list.length} teams`);
 }
 
 function filterTeams(query) {
@@ -90,25 +115,54 @@ function sortedTeams() {
   return [...teamsData].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function runSearch(value) {
+  const clearBtn = document.getElementById("teams-search-clear");
+  clearBtn.hidden = !value;
+  renderGrid(filterTeams(value));
+}
+
 async function init() {
-  const loadingEl = document.getElementById("teams-loading");
+  const skeletonEl = document.getElementById("teams-skeleton");
+  const loadErrorEl = document.getElementById("teams-load-error");
   const searchInput = document.getElementById("teams-search-input");
+  const clearBtn = document.getElementById("teams-search-clear");
+  const noResultsClearBtn = document.getElementById("teams-clear-btn");
 
   try {
     await loadData();
   } catch (err) {
     console.error("hoopknowledge: teams list failed to load:", err);
-    if (typeof t === "function") loadingEl.textContent = t("teamsPage.loadError");
+    skeletonEl.hidden = true;
+    loadErrorEl.hidden = false;
     return;
   }
 
   teamsData = sortedTeams();
-  loadingEl.hidden = true;
+  skeletonEl.hidden = true;
   renderGrid(teamsData);
 
-  searchInput.addEventListener("input", () => {
-    renderGrid(filterTeams(searchInput.value));
+  searchInput.addEventListener("input", () => runSearch(searchInput.value));
+
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      searchInput.value = "";
+      runSearch("");
+      searchInput.blur();
+    }
+    if (e.key === "Enter") {
+      const firstCard = document.querySelector("#teams-grid .team-pick-card");
+      if (firstCard) firstCard.click();
+    }
   });
+
+  const resetSearch = () => {
+    searchInput.value = "";
+    runSearch("");
+    searchInput.focus();
+  };
+
+  clearBtn.addEventListener("click", resetSearch);
+  noResultsClearBtn.addEventListener("click", resetSearch);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
