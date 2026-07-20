@@ -2739,7 +2739,7 @@ function applyBottomNavTarget(btn) {
 
   if (btn.dataset.nav === "leaderboards") {
     changeScreen("leaderboard-screen");
-    loadLeaderboard("timeAttack");
+    loadAllLeaderboards();
     return;
   }
 
@@ -2782,7 +2782,7 @@ function applyTopNavTarget(btn) {
   const nav = btn.dataset.nav;
 
   if (nav === "games") { changeScreen("start-screen"); return; }
-  if (nav === "leaderboards") { changeScreen("leaderboard-screen"); loadLeaderboard("timeAttack"); return; }
+  if (nav === "leaderboards") { changeScreen("leaderboard-screen"); loadAllLeaderboards(); return; }
   if (nav === "mystats") { changeScreen("mystats-screen"); loadGameHistory(); return; }
   if (nav === "challenges") { changeScreen("challenges-screen"); loadChallenges("daily"); trackEngagementEvent("game_start_challenges"); return; }
 }
@@ -2806,30 +2806,37 @@ document.querySelectorAll(".top-nav-link").forEach((btn) => {
 // ==========================================
 // LIDERLIK TABLOSU
 // ==========================================
-let currentLeaderboardMode = "timeAttack";
+let currentLeaderboardTimeframe = "all";
+const LEADERBOARD_MODES = ["timeAttack", "online"];
 
-document.querySelectorAll(".leaderboard-tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".leaderboard-tab").forEach((t) => t.classList.remove("active"));
-    tab.classList.add("active");
-    const mode = tab.getAttribute("data-lb-tab") || "timeAttack";
-    currentLeaderboardMode = mode;
-    loadLeaderboard(mode);
+document.querySelectorAll(".leaderboard-timeframe-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".leaderboard-timeframe-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentLeaderboardTimeframe = btn.getAttribute("data-lb-timeframe") || "all";
+    loadAllLeaderboards();
   });
 });
 
-async function loadLeaderboard(mode) {
-  const container = document.getElementById("leaderboard-content");
+function loadAllLeaderboards() {
+  LEADERBOARD_MODES.forEach((mode) => loadLeaderboard(mode, currentLeaderboardTimeframe));
+}
+
+async function loadLeaderboard(mode, timeframe = currentLeaderboardTimeframe) {
+  const container = document.getElementById(`leaderboard-content-${mode}`);
   if (!container) return;
   container.innerHTML = `<p class="leaderboard-loading">${t("common.loading") || "Loading..."}</p>`;
 
   try {
-    const res = await fetch(`${SERVER_URL}/api/leaderboard/${mode}?limit=50`);
+    const res = await fetch(`${SERVER_URL}/api/leaderboard/${mode}?limit=50&timeframe=${timeframe}`);
     if (!res.ok) throw new Error("fetch_failed");
     const scores = await res.json();
 
     if (!scores || scores.length === 0) {
-      container.innerHTML = `<p class="leaderboard-empty">${t("leaderboard.noData")}</p>`;
+      const emptyMsg = timeframe === "weekly"
+        ? (t("leaderboard.playToGetPlaced") || "Play a game to get placed on the list! 🚀")
+        : t("leaderboard.noData");
+      container.innerHTML = `<p class="leaderboard-empty">${emptyMsg}</p>`;
       return;
     }
 
@@ -2839,7 +2846,16 @@ async function loadLeaderboard(mode) {
 
     const topScores = sorted.slice(0, 100);
 
-    let html = '<ul class="leaderboard-list">';
+    let motivationHtml = "";
+    if (topScores.length > 0 && topScores.length <= 3) {
+      const topEntry = topScores[0];
+      const topValue = mode === "timeAttack" ? (topEntry.score || 0) : (topEntry.netPoints || 0);
+      const target = topValue + 1;
+      const template = t("leaderboard.beatTopScore") || "Score {score} to be top of the list! 🏆";
+      motivationHtml = `<p class="leaderboard-motivation">${template.replace("{score}", target)}</p>`;
+    }
+
+    let html = motivationHtml + '<ul class="leaderboard-list">';
     topScores.forEach((entry, i) => {
       const rank = i + 1;
       const rankClass = rank <= 3 ? ` top-${rank}` : "";

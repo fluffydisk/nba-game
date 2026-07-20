@@ -2019,7 +2019,7 @@ body {
   font-weight: 800;
 }
 
-.leaderboard-tabs {
+.leaderboard-timeframe-toggle {
   display: flex;
   gap: 8px;
   width: 100%;
@@ -2027,7 +2027,7 @@ body {
   margin-bottom: 16px;
 }
 
-.leaderboard-tab {
+.leaderboard-timeframe-btn {
   flex: 1;
   padding: 8px 12px;
   border: 1px solid var(--card-border);
@@ -2040,15 +2040,51 @@ body {
   transition: all 0.15s ease;
 }
 
-.leaderboard-tab.active {
+.leaderboard-timeframe-btn.active {
   border-color: var(--accent);
   color: var(--text-primary);
   background: rgba(255, 122, 0, 0.12);
 }
 
+.leaderboard-grid {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 1000px;
+  align-items: flex-start;
+}
+
+.leaderboard-panel {
+  flex: 1 1 400px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.leaderboard-panel-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 10px;
+  text-align: center;
+}
+
 .leaderboard-content {
   width: 100%;
   max-width: 480px;
+}
+
+@media (max-width: 720px) {
+  .leaderboard-grid {
+    flex-direction: column;
+  }
+
+  .leaderboard-panel {
+    flex: 1 1 auto;
+    width: 100%;
+  }
 }
 
 .leaderboard-loading,
@@ -2148,6 +2184,15 @@ body {
   color: var(--text-secondary);
   padding: 30px 0;
   font-size: 0.9rem;
+}
+
+.leaderboard-motivation {
+  text-align: center;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.92rem;
+  padding: 14px 10px;
+  margin-bottom: 10px;
 }
 
 /* ---------- ISTATISTIKLERIM ---------- */

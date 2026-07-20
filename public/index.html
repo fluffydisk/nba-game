@@ -281,12 +281,23 @@
       <div class="leaderboard-header">
         <h2 class="leaderboard-title" data-i18n="leaderboard.title">Leaderboards</h2>
       </div>
-      <div class="leaderboard-tabs">
-        <button class="leaderboard-tab active" data-lb-tab="timeAttack" data-i18n="leaderboard.tabTimeAttack">Time Attack</button>
-        <button class="leaderboard-tab" data-lb-tab="online" data-i18n="leaderboard.tabOnline">1v1 Matches</button>
+      <div class="leaderboard-timeframe-toggle">
+        <button class="leaderboard-timeframe-btn active" data-lb-timeframe="all" data-i18n="leaderboard.timeframeAll">All-Time</button>
+        <button class="leaderboard-timeframe-btn" data-lb-timeframe="weekly" data-i18n="leaderboard.timeframeWeekly">This Week</button>
       </div>
-      <div class="leaderboard-content" id="leaderboard-content">
-        <p class="leaderboard-loading" id="leaderboard-loading">Loading...</p>
+      <div class="leaderboard-grid">
+        <div class="leaderboard-panel">
+          <h3 class="leaderboard-panel-title" data-i18n="leaderboard.tabTimeAttack">Time Attack</h3>
+          <div class="leaderboard-content" id="leaderboard-content-timeAttack">
+            <p class="leaderboard-loading">Loading...</p>
+          </div>
+        </div>
+        <div class="leaderboard-panel">
+          <h3 class="leaderboard-panel-title" data-i18n="leaderboard.tabOnline">1v1 Matches</h3>
+          <div class="leaderboard-content" id="leaderboard-content-online">
+            <p class="leaderboard-loading">Loading...</p>
+          </div>
+        </div>
       </div>
     </section>
 

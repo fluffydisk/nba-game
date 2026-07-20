@@ -1107,6 +1107,7 @@ app.post("/api/user/sync-profile", express.json(), async (req, res) => {
 app.get("/api/leaderboard/:mode/:limit?", async (req, res) => {
   const mode = req.params.mode;
   const limit = Math.min(parseInt(req.params.limit) || 50, 100);
+  const timeframe = req.query.timeframe === "weekly" ? "weekly" : "all";
   const allowedModes = ["timeAttack", "online"];
 
   if (!allowedModes.includes(mode)) {
@@ -1115,6 +1116,51 @@ app.get("/api/leaderboard/:mode/:limit?", async (req, res) => {
 
   try {
     if (mode === "online") {
+      if (timeframe === "weekly") {
+        // userStats kariyer boyunca birikimli oldugu icin haftalik veriyi veremez.
+        // Bunun yerine son 7 gunun ham mac kayitlarini (leaderboards/online/scores)
+        // okuyup kullanici bazinda bellek icinde topluyoruz.
+        const weekAgo = Timestamp.fromMillis(Date.now() - 7 * 24 * 60 * 60 * 1000);
+        const weeklySnapshot = await db.collection("leaderboards")
+          .doc("online")
+          .collection("scores")
+          .where("createdAt", ">=", weekAgo)
+          .orderBy("createdAt", "desc")
+          .limit(500)
+          .get();
+
+        const statsByUser = {};
+        weeklySnapshot.forEach(doc => {
+          const d = doc.data();
+          const w = (statsByUser[d.winnerId] = statsByUser[d.winnerId] || { userId: d.winnerId, roundsWon: 0, roundsLost: 0 });
+          w.roundsWon += d.winnerScore || 0;
+          w.roundsLost += d.loserScore || 0;
+          const l = (statsByUser[d.loserId] = statsByUser[d.loserId] || { userId: d.loserId, roundsWon: 0, roundsLost: 0 });
+          l.roundsWon += d.loserScore || 0;
+          l.roundsLost += d.winnerScore || 0;
+        });
+
+        let weeklyScores = Object.values(statsByUser).map((s) => {
+          const played = s.roundsWon + s.roundsLost;
+          return {
+            id: s.userId,
+            userId: s.userId,
+            username: "",
+            photoURL: "",
+            roundsWon: s.roundsWon,
+            roundsLost: s.roundsLost,
+            netPoints: s.roundsWon - s.roundsLost,
+            winPercentage: played > 0 ? s.roundsWon / played : 0
+          };
+        });
+
+        weeklyScores = await attachCurrentProfiles(weeklyScores);
+        weeklyScores.sort((a, b) => (b.netPoints - a.netPoints) || (b.winPercentage - a.winPercentage));
+        weeklyScores = weeklyScores.slice(0, limit);
+
+        return res.json(weeklyScores);
+      }
+
       // Kariyer bazli agregasyon: her kullanici userId ile TEK satir. Stats dokumaninda
       // username/photoURL YOKTUR - asagida users koleksiyonundan dinamik "join" edilir.
       const snapshot = await db.collection("userStats")
@@ -1144,9 +1190,16 @@ app.get("/api/leaderboard/:mode/:limit?", async (req, res) => {
       return res.json(scores);
     }
 
-    const snapshot = await db.collection("leaderboards")
+    let scoresQuery = db.collection("leaderboards")
       .doc(mode)
-      .collection("scores")
+      .collection("scores");
+
+    if (timeframe === "weekly") {
+      const weekAgo = Timestamp.fromMillis(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      scoresQuery = scoresQuery.where("createdAt", ">=", weekAgo);
+    }
+
+    const snapshot = await scoresQuery
       .orderBy("createdAt", "desc")
       .limit(limit)
       .get();
