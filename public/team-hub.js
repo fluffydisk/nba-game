@@ -1,0 +1,336 @@
+// ==========================================
+// team-hub.js — Phase 1
+// Team-Specific Fan Hub: dynamic theming + "Who Am I?" mode.
+// No server route backs this page yet — the team is resolved
+// entirely client-side from ?team=<slug> against data/team-brand.json.
+// No DB sync / badges / stat counters here by design (Phase 1 scope).
+// ==========================================
+
+const LOGO_BASE_URL = "https://cdn.nba.com/logos/nba";
+const MAX_SUGGESTIONS = 8;
+
+let teamsData = [];
+let playersData = [];
+let brandMap = {};
+let currentTeam = null;
+let currentPool = [];
+let currentTarget = null;
+let lastTargetName = null;
+let wrongAttempts = 0;
+let fuseInstance = null;
+let activeSuggestionIndex = -1;
+
+// Aynı Turkish-aware normalize helper as script.js, so guesses match
+// the same way they do everywhere else in the app.
+function normalizeText(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/ı/g, "i").replace(/i̇/g, "i")
+    .replace(/ş/g, "s").replace(/ğ/g, "g")
+    .replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = String(str ?? "");
+  return div.innerHTML;
+}
+
+function getInitials(displayName) {
+  const ascii = String(displayName || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    .trim();
+  const parts = ascii.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return (ascii.replace(/\s+/g, "").slice(0, 2) || "??").toUpperCase();
+}
+
+function hexToRgba(hex, alpha) {
+  const clean = String(hex || "").replace("#", "");
+  const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
+  const num = parseInt(full, 16);
+  if (Number.isNaN(num)) return `rgba(255, 90, 31, ${alpha})`;
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function teamNameByAbbr(abbr) {
+  const match = teamsData.find((t) => t.abbr === abbr);
+  return match ? match.name : abbr;
+}
+
+async function loadData() {
+  const [teamsRes, playersRes, brandRes] = await Promise.all([
+    fetch("data/teams.json"),
+    fetch("data/players.json"),
+    fetch("data/team-brand.json")
+  ]);
+  teamsData = await teamsRes.json();
+  playersData = await playersRes.json();
+  brandMap = await brandRes.json();
+}
+
+function resolveTeamFromUrl() {
+  const slug = new URLSearchParams(window.location.search).get("team") || "";
+  if (!slug) return null;
+  const normalizedSlug = slug.toLowerCase().trim();
+  const abbr = Object.keys(brandMap).find((a) => brandMap[a].slug === normalizedSlug);
+  if (!abbr) return null;
+  return teamsData.find((t) => t.abbr === abbr) || null;
+}
+
+function applyTeamTheme(team) {
+  const brand = brandMap[team.abbr];
+  if (!brand) return;
+  const root = document.documentElement;
+  root.style.setProperty("--team-primary", brand.primary);
+  root.style.setProperty("--team-secondary", brand.secondary);
+  root.style.setProperty("--team-primary-glow", hexToRgba(brand.primary, 0.45));
+}
+
+function renderTeamHeader(team) {
+  const logo = document.getElementById("team-hub-logo");
+  const nameEl = document.getElementById("team-hub-name");
+  const abbrEl = document.getElementById("team-hub-abbr");
+
+  logo.src = `${LOGO_BASE_URL}/${team.id}/global/L/logo.svg`;
+  logo.alt = team.name;
+  logo.hidden = false;
+
+  nameEl.textContent = team.name;
+
+  abbrEl.textContent = team.abbr;
+  abbrEl.hidden = false;
+
+  document.title = `${team.name} Fan Hub | hoopknowledge.com`;
+
+  const subtitleEl = document.getElementById("who-am-i-subtitle");
+  if (subtitleEl && typeof t === "function") {
+    subtitleEl.textContent = t("teamHub.whoAmI.subtitle", { team: team.name });
+  }
+}
+
+function buildPool(team) {
+  return playersData.filter((p) => Array.isArray(p.teams) && p.teams.includes(team.abbr));
+}
+
+function pickTarget(pool) {
+  if (pool.length === 1) return pool[0];
+  let candidate;
+  do {
+    candidate = pool[Math.floor(Math.random() * pool.length)];
+  } while (candidate.name === lastTargetName);
+  return candidate;
+}
+
+function renderJourney(player) {
+  const journeyEl = document.getElementById("mystery-journey");
+  journeyEl.innerHTML = "";
+  player.teams.forEach((abbr, idx) => {
+    if (idx > 0) {
+      const arrow = document.createElement("span");
+      arrow.className = "journey-arrow";
+      arrow.textContent = "➔";
+      journeyEl.appendChild(arrow);
+    }
+    const badge = document.createElement("span");
+    badge.className = "journey-badge" + (abbr === currentTeam.abbr ? " is-current-team" : "");
+    badge.textContent = teamNameByAbbr(abbr);
+    journeyEl.appendChild(badge);
+  });
+}
+
+function setupFuse(pool) {
+  if (typeof Fuse === "undefined") return;
+  fuseInstance = new Fuse(pool, {
+    keys: ["name"],
+    threshold: 0.4,
+    distance: 100,
+    minMatchCharLength: 1
+  });
+}
+
+function resetGuessState() {
+  wrongAttempts = 0;
+  const input = document.getElementById("mystery-guess-input");
+  const successEl = document.getElementById("mystery-success");
+  const nameEl = document.getElementById("mystery-name");
+  const avatarEl = document.getElementById("mystery-avatar");
+  const nextBtn = document.getElementById("mystery-next-btn");
+  const guessRow = document.getElementById("mystery-guess-row");
+  const attemptsEl = document.getElementById("mystery-attempts");
+
+  input.value = "";
+  input.disabled = false;
+  successEl.hidden = true;
+  nameEl.textContent = "";
+  avatarEl.textContent = "?";
+  avatarEl.classList.remove("is-revealed");
+  nextBtn.style.display = "none";
+  guessRow.style.display = "flex";
+  attemptsEl.textContent = "";
+  closeSuggestions();
+}
+
+function startNewRound() {
+  currentTarget = pickTarget(currentPool);
+  lastTargetName = currentTarget.name;
+  resetGuessState();
+  renderJourney(currentTarget);
+  document.getElementById("mystery-guess-input").focus();
+}
+
+function closeSuggestions() {
+  const list = document.getElementById("mystery-suggestions");
+  list.innerHTML = "";
+  list.classList.remove("is-open");
+  activeSuggestionIndex = -1;
+}
+
+function renderSuggestions(query) {
+  const list = document.getElementById("mystery-suggestions");
+  if (!query || !fuseInstance) {
+    closeSuggestions();
+    return;
+  }
+  const matches = fuseInstance.search(query, { limit: MAX_SUGGESTIONS }).map((r) => r.item);
+  if (matches.length === 0) {
+    closeSuggestions();
+    return;
+  }
+  list.innerHTML = matches
+    .map((p) => `<li data-name="${escapeHtml(p.name)}">${escapeHtml(p.name)}</li>`)
+    .join("");
+  list.classList.add("is-open");
+  activeSuggestionIndex = -1;
+
+  list.querySelectorAll("li").forEach((li) => {
+    li.addEventListener("click", () => {
+      document.getElementById("mystery-guess-input").value = li.dataset.name;
+      closeSuggestions();
+      checkGuess(li.dataset.name);
+    });
+  });
+}
+
+function revealAnswer() {
+  const nameEl = document.getElementById("mystery-name");
+  const avatarEl = document.getElementById("mystery-avatar");
+  const successEl = document.getElementById("mystery-success");
+  const nextBtn = document.getElementById("mystery-next-btn");
+  const guessRow = document.getElementById("mystery-guess-row");
+  const input = document.getElementById("mystery-guess-input");
+
+  nameEl.textContent = currentTarget.name;
+  avatarEl.textContent = getInitials(currentTarget.name);
+  avatarEl.classList.add("is-revealed");
+  successEl.hidden = false;
+  guessRow.style.display = "none";
+  nextBtn.style.display = "inline-block";
+  input.disabled = true;
+  closeSuggestions();
+}
+
+function playShakeAnimation() {
+  const card = document.getElementById("mystery-card");
+  card.classList.remove("is-shaking");
+  // Force reflow so the animation can restart on consecutive wrong guesses.
+  void card.offsetWidth;
+  card.classList.add("is-shaking");
+}
+
+function updateAttemptsLabel() {
+  const attemptsEl = document.getElementById("mystery-attempts");
+  if (typeof t === "function") {
+    attemptsEl.textContent = t("teamHub.whoAmI.attemptsLabel", { count: wrongAttempts });
+  }
+}
+
+function checkGuess(rawGuess) {
+  const guess = normalizeText(rawGuess);
+  if (!guess || !currentTarget) return;
+
+  if (guess === normalizeText(currentTarget.name)) {
+    revealAnswer();
+    return;
+  }
+
+  wrongAttempts += 1;
+  updateAttemptsLabel();
+  playShakeAnimation();
+}
+
+function showEmptyState() {
+  document.getElementById("who-am-i").hidden = true;
+  document.getElementById("team-hub-empty").hidden = false;
+}
+
+function redirectHome() {
+  window.location.href = "/";
+}
+
+async function init() {
+  const loadingEl = document.getElementById("team-hub-loading");
+
+  try {
+    await loadData();
+  } catch (err) {
+    console.error("hoopknowledge: team hub data failed to load:", err);
+    redirectHome();
+    return;
+  }
+
+  currentTeam = resolveTeamFromUrl();
+  if (!currentTeam) {
+    if (typeof t === "function") loadingEl.textContent = t("teamHub.notFound");
+    setTimeout(redirectHome, 1200);
+    return;
+  }
+
+  applyTeamTheme(currentTeam);
+  renderTeamHeader(currentTeam);
+
+  currentPool = buildPool(currentTeam);
+  loadingEl.hidden = true;
+
+  if (currentPool.length === 0) {
+    showEmptyState();
+    return;
+  }
+
+  setupFuse(currentPool);
+  document.getElementById("who-am-i").hidden = false;
+  startNewRound();
+
+  const input = document.getElementById("mystery-guess-input");
+  input.addEventListener("input", () => renderSuggestions(input.value));
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      checkGuess(input.value);
+    }
+    if (e.key === "Escape") closeSuggestions();
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".mystery-guess-row")) closeSuggestions();
+  });
+
+  document.getElementById("mystery-next-btn").addEventListener("click", startNewRound);
+}
+
+init();
+
+// PWA Service Worker registration (same as script.js) so this page
+// works offline/installed too.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js")
+      .then((reg) => console.log("✅ SW registered:", reg.scope))
+      .catch((err) => console.warn("⚠️ SW registration failed:", err));
+  });
+}

@@ -1,0 +1,243 @@
+/* ==========================================
+   TEAM HUB — Phase 1
+   Loaded alongside style.css. Introduces --team-primary /
+   --team-secondary (set at runtime by team-hub.js from
+   data/team-brand.json) and re-points --accent at the team
+   color so every existing .btn-primary / focus-ring / etc.
+   token from style.css re-skins automatically.
+   ========================================== */
+
+:root {
+  /* Sane fallback until team-hub.js resolves the real team */
+  --team-primary: var(--accent);
+  --team-secondary: var(--accent-hover);
+  --team-primary-glow: rgba(255, 90, 31, 0.45);
+}
+
+body.team-hub-page {
+  --accent: var(--team-primary);
+  --accent-hover: var(--team-secondary);
+}
+
+.team-hub-header {
+  max-width: 480px;
+  margin: 96px auto 24px;
+  padding: 0 20px;
+  text-align: center;
+}
+
+.team-hub-back-link {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.team-hub-back-link:hover {
+  color: var(--team-primary);
+}
+
+.team-hub-logo {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  margin: 0 auto 12px;
+  display: block;
+  filter: drop-shadow(0 0 18px var(--team-primary-glow));
+}
+
+.team-hub-name {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 3.1rem);
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  color: var(--chalk-white, var(--text-primary));
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.team-hub-abbr {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  color: var(--team-primary);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--card-border);
+  border-radius: 100px;
+  padding: 4px 14px;
+}
+
+.who-am-i-card {
+  max-width: 480px;
+  margin: 0 auto 40px;
+  padding: 0 20px;
+}
+
+.mystery-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 28px 20px;
+  text-align: center;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mystery-card.is-shaking {
+  animation: mystery-shake 0.4s ease;
+  border-color: var(--error);
+}
+
+@keyframes mystery-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.mystery-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  margin: 0 auto 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--court-panel-hover, #1e1f23);
+  border: 2px solid var(--card-border);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--team-primary);
+}
+
+.mystery-avatar.is-revealed {
+  border-color: var(--team-primary);
+  box-shadow: 0 0 24px var(--team-primary-glow);
+}
+
+.mystery-journey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.journey-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--card-border);
+  border-radius: 100px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.journey-badge.is-current-team {
+  color: var(--team-primary);
+  border-color: var(--team-primary);
+}
+
+.journey-arrow {
+  color: var(--text-secondary);
+  opacity: 0.5;
+}
+
+.mystery-name {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+  min-height: 1.4em;
+}
+
+.mystery-guess-row {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.mystery-guess-input {
+  flex: 1;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 1rem;
+}
+
+.mystery-guess-input:focus {
+  outline: none;
+  border-color: var(--team-primary);
+}
+
+.mystery-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: 0 24px 80px rgba(0,0,0,0.58);
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 20;
+  list-style: none;
+  display: none;
+}
+
+.mystery-suggestions.is-open {
+  display: block;
+}
+
+.mystery-suggestions li {
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
+.mystery-suggestions li:hover,
+.mystery-suggestions li.is-active {
+  background: var(--court-panel-hover, #1e1f23);
+  color: var(--team-primary);
+}
+
+.mystery-attempts {
+  margin-top: 12px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.mystery-success {
+  margin-top: 16px;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: var(--success);
+}
+
+.mystery-empty-state {
+  color: var(--text-secondary);
+  padding: 20px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mystery-card.is-shaking {
+    animation: none;
+    border-color: var(--error);
+  }
+}

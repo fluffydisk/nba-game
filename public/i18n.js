@@ -10,6 +10,20 @@ const translations = {
     footer: { copy: "© 2026 hoopknowledge.com", impressum: "Legal Notice", privacy: "Privacy Policy", contact: "Contact" },
     cookie: { text: "We only use technically necessary storage (login session, language preference). See our", link: "Privacy Policy", ok: "Got it" },
     nav: { title: "NBA Connect", games: "Games", leaderboards: "Leaderboards", challenges: "Challenges", mystats: "Game History" },
+    teamHub: {
+      back: "← All Teams",
+      loading: "Loading team hub…",
+      notFound: "Team not found. Redirecting to home…",
+      whoAmI: {
+        title: "Who Am I?",
+        subtitle: "Guess the mystery {{team}} player from their career path",
+        inputPlaceholder: "Type a player name…",
+        success: "Mastermind! You guessed it! 🏀",
+        nextBtn: "Next Player",
+        attemptsLabel: "Attempts: {{count}}",
+        empty: "No player data available for this team yet."
+      }
+    },
     leaderboard: { title: "Liderlik", tabTimeAttack: "Zamana Karşı", tabOnline: "1v1 Maçlar", noData: "Henüz skor yok. Bir oyun oyna!", rank: "#", player: "Oyuncu", score: "Skor", date: "Tarih" },
     mystats: { title: "Game History", gamesPlayed: "Games Played", timeAttackGames: "Time Attack Games", onlineGames: "1v1 Matches", totalCorrect: "Total Correct", bestScore: "Best Score (TA)", winRate: "Win Rate", wins: "Wins", losses: "Losses", noData: "Play some games to see your stats!", guestWarning: "You are viewing local history. Please sign in or create an account to permanently sync and safeguard your game history so you never lose your progress!" },
     challenges: { title: "Challenges", daily: "Daily Challenge", weekly: "Weekly Challenge", findPair: "Find players who played for both teams", yourScore: "Your Score", submitScore: "Submit Score", alreadySubmitted: "Score Submitted!", nextIn: "Next challenge in", leaderboard: "Challenge Leaderboard", noData: "No submissions yet. Play the challenge!" },
@@ -195,6 +209,20 @@ const translations = {
     footer: { copy: "© 2026 hoopknowledge.com", impressum: "Yasal Bilgiler", privacy: "Gizlilik Politikası", contact: "İletişim" },
     cookie: { text: "Yalnızca teknik olarak zorunlu depolama kullanıyoruz (oturum, dil tercihi). Detaylar için:", link: "Gizlilik Politikası", ok: "Anladım" },
     nav: { title: "NBA Bağlantı", games: "Oyunlar", leaderboards: "Liderlik", challenges: "Görevler", mystats: "Maç Geçmişi" },
+    teamHub: {
+      back: "← Tüm Takımlar",
+      loading: "Takım merkezi yükleniyor…",
+      notFound: "Takım bulunamadı. Ana sayfaya yönlendiriliyorsun…",
+      whoAmI: {
+        title: "Ben Kimim?",
+        subtitle: "Kariyer yolculuğundan gizemli {{team}} oyuncusunu tahmin et",
+        inputPlaceholder: "Bir oyuncu adı yaz…",
+        success: "Dahice! Bildin! 🏀",
+        nextBtn: "Sıradaki Oyuncu",
+        attemptsLabel: "Deneme: {{count}}",
+        empty: "Bu takım için henüz oyuncu verisi yok."
+      }
+    },
     leaderboard: { title: "Liderlik", tabTimeAttack: "Zamana Karşı", tabOnline: "1v1 Maçlar", noData: "Henüz skor yok. Bir oyun oyna!", rank: "#", player: "Oyuncu", score: "Skor", date: "Tarih" },
     mystats: { title: "Maç Geçmişim", gamesPlayed: "Oynanan Oyun", timeAttackGames: "Zamana Karşı", onlineGames: "1v1 Maçlar", totalCorrect: "Toplam Doğru", bestScore: "En İyi Skor (TA)", winRate: "Kazanma Oranı", wins: "Galibiyet", losses: "Mağlubiyet", noData: "İstatistiklerin için birkaç oyun oyna!", guestWarning: "Yerel geçmişi görüntülüyorsun. İlerlemeni asla kaybetmemek için lütfen giriş yap veya hesap oluştur; maç geçmişin kalıcı olarak senkronize edilip güvenceye alınsın!" },
     challenges: { title: "Görevler", daily: "Günlük Görev", weekly: "Haftalık Görev", findPair: "İki takımda da oynamış oyuncuları bul", yourScore: "Skorun", submitScore: "Skoru Gönder", alreadySubmitted: "Skor Gönderildi!", nextIn: "Sonraki göreve kalan", leaderboard: "Görev Liderlik Tablosu", noData: "Henüz kayıt yok. Görevi oyna!" },
@@ -343,6 +371,20 @@ const translations = {
     footer: { copy: "© 2026 hoopknowledge.com", impressum: "Impressum", privacy: "Datenschutz", contact: "Kontakt" },
     cookie: { text: "Wir verwenden ausschließlich technisch notwendige Speicherung (Login-Sitzung, Spracheinstellung). Mehr dazu in unserer", link: "Datenschutzerklärung", ok: "Verstanden" },
     nav: { title: "NBA Verbindung", games: "Spiele", leaderboards: "Bestenliste", challenges: "Herausforderungen", mystats: "Spielverlauf" },
+    teamHub: {
+      back: "← Alle Teams",
+      loading: "Team-Hub wird geladen…",
+      notFound: "Team nicht gefunden. Weiterleitung zur Startseite…",
+      whoAmI: {
+        title: "Wer bin ich?",
+        subtitle: "Errate den mysteriösen {{team}}-Spieler anhand seiner Stationen",
+        inputPlaceholder: "Spielernamen eingeben…",
+        success: "Genial! Du hast es erraten! 🏀",
+        nextBtn: "Nächster Spieler",
+        attemptsLabel: "Versuche: {{count}}",
+        empty: "Für dieses Team sind noch keine Spielerdaten verfügbar."
+      }
+    },
     leaderboard: { title: "Bestenliste", tabTimeAttack: "Zeitangriff", tabOnline: "1v1-Matches", timeframeAll: "Allzeit", timeframeWeekly: "Diese Woche", noData: "Noch keine Punkte. Spiel eine Runde!", playToGetPlaced: "Spiel eine Runde, um auf die Liste zu kommen! 🚀", beatTopScore: "Erziele {score} Punkte, um die Liste anzuführen! 🏆", rank: "#", player: "Spieler", score: "Punkte", date: "Datum" },
     matchmaking: { searching: "Gegner wird gesucht..." },
     connection: { disconnected: "Verbindung getrennt. Wiederverbinde...", error: "Verbindungsfehler. Versuche erneut...", reconnecting: "Wiederverbinde..." },
@@ -489,6 +531,20 @@ const translations = {
     footer: { copy: "© 2026 hoopknowledge.com", impressum: "Aviso Legal", privacy: "Privacidad", contact: "Contacto" },
     cookie: { text: "Solo utilizamos almacenamiento técnicamente necesario (sesión de acceso, preferencia de idioma). Más información en nuestra", link: "Política de Privacidad", ok: "Entendido" },
     nav: { title: "NBA Conexión", games: "Juegos", leaderboards: "Clasificación", challenges: "Retos", mystats: "Historial de Partidas" },
+    teamHub: {
+      back: "← Todos los equipos",
+      loading: "Cargando el centro del equipo…",
+      notFound: "Equipo no encontrado. Redirigiendo al inicio…",
+      whoAmI: {
+        title: "¿Quién soy?",
+        subtitle: "Adivina al jugador misterioso de {{team}} por su trayectoria",
+        inputPlaceholder: "Escribe el nombre de un jugador…",
+        success: "¡Genial! ¡Lo adivinaste! 🏀",
+        nextBtn: "Siguiente jugador",
+        attemptsLabel: "Intentos: {{count}}",
+        empty: "Aún no hay datos de jugadores para este equipo."
+      }
+    },
     leaderboard: { title: "Clasificación", tabTimeAttack: "Contrarreloj", tabOnline: "Partidas 1v1", timeframeAll: "General", timeframeWeekly: "Esta Semana", noData: "Aún no hay puntuaciones. ¡Juega una partida!", playToGetPlaced: "¡Juega una partida para entrar en la lista! 🚀", beatTopScore: "¡Consigue {score} puntos para ser el número uno! 🏆", rank: "#", player: "Jugador", score: "Puntuación", date: "Fecha" },
     matchmaking: { searching: "Buscando oponente..." },
     connection: { disconnected: "Desconectado. Reconectando...", error: "Error de conexión. Reintentando...", reconnecting: "Reconectando..." },
@@ -635,6 +691,20 @@ const translations = {
     footer: { copy: "© 2026 hoopknowledge.com", impressum: "Mentions légales", privacy: "Confidentialité", contact: "Contact" },
     cookie: { text: "Nous utilisons uniquement un stockage techniquement nécessaire (session de connexion, préférence de langue). Voir notre", link: "Politique de Confidentialité", ok: "Compris" },
     nav: { title: "NBA Connexion", games: "Jeux", leaderboards: "Classement", challenges: "Défis", mystats: "Historique des Parties" },
+    teamHub: {
+      back: "← Toutes les équipes",
+      loading: "Chargement de l'espace équipe…",
+      notFound: "Équipe introuvable. Redirection vers l'accueil…",
+      whoAmI: {
+        title: "Qui suis-je ?",
+        subtitle: "Devine le joueur mystère des {{team}} grâce à son parcours",
+        inputPlaceholder: "Tapez un nom de joueur…",
+        success: "Brillant ! Tu as trouvé ! 🏀",
+        nextBtn: "Joueur suivant",
+        attemptsLabel: "Essais : {{count}}",
+        empty: "Aucune donnée de joueur disponible pour cette équipe pour le moment."
+      }
+    },
     leaderboard: { title: "Classement", tabTimeAttack: "Contre-la-montre", tabOnline: "Matchs 1v1", timeframeAll: "Général", timeframeWeekly: "Cette Semaine", noData: "Pas encore de scores. Joue une partie !", playToGetPlaced: "Joue une partie pour apparaître sur la liste ! 🚀", beatTopScore: "Marque {score} points pour être en tête du classement ! 🏆", rank: "#", player: "Joueur", score: "Score", date: "Date" },
     matchmaking: { searching: "Recherche d'un adversaire..." },
     connection: { disconnected: "Déconnecté. Reconnexion...", error: "Erreur de connexion. Nouvelle tentative...", reconnecting: "Reconnexion..." },

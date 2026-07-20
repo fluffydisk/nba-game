@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Guess NBA players from their career journey with this team's fan hub on hoopknowledge.com.">
+  <title>Team Fan Hub | hoopknowledge.com</title>
+  <link rel="icon" type="image/webp" href="assets/hoopknowledge-logo.webp">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="team-hub.css">
+</head>
+<body class="team-hub-page">
+
+  <header class="team-hub-header">
+    <a href="/" class="team-hub-back-link" data-i18n="teamHub.back">← All Teams</a>
+    <img id="team-hub-logo" class="team-hub-logo" src="" alt="" hidden>
+    <h1 id="team-hub-name" class="team-hub-name">&nbsp;</h1>
+    <span id="team-hub-abbr" class="team-hub-abbr" hidden></span>
+  </header>
+
+  <main id="who-am-i" class="who-am-i-card" hidden>
+    <h2 class="title" style="text-align:center; margin-bottom:6px;" data-i18n="teamHub.whoAmI.title">Who Am I?</h2>
+    <p style="text-align:center; color:var(--text-secondary); margin-bottom:20px;" id="who-am-i-subtitle"></p>
+
+    <div id="mystery-card" class="mystery-card">
+      <div id="mystery-avatar" class="mystery-avatar">?</div>
+
+      <div id="mystery-journey" class="mystery-journey"></div>
+
+      <div id="mystery-name" class="mystery-name"></div>
+      <div id="mystery-success" class="mystery-success" hidden data-i18n="teamHub.whoAmI.success">Mastermind! You guessed it! 🏀</div>
+
+      <div id="mystery-guess-row" class="mystery-guess-row">
+        <input
+          id="mystery-guess-input"
+          class="mystery-guess-input"
+          type="text"
+          autocomplete="off"
+          data-i18n-placeholder="teamHub.whoAmI.inputPlaceholder"
+          placeholder="Type a player name…"
+        >
+        <ul id="mystery-suggestions" class="mystery-suggestions"></ul>
+      </div>
+
+      <div id="mystery-attempts" class="mystery-attempts"></div>
+
+      <button id="mystery-next-btn" class="btn btn-primary" style="margin-top:16px; display:none;" data-i18n="teamHub.whoAmI.nextBtn">Next Player</button>
+    </div>
+  </main>
+
+  <div id="team-hub-empty" class="who-am-i-card mystery-empty-state" hidden data-i18n="teamHub.whoAmI.empty">
+    No player data available for this team yet.
+  </div>
+
+  <div id="team-hub-loading" class="who-am-i-card mystery-empty-state" data-i18n="teamHub.loading">
+    Loading team hub…
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0"></script>
+  <script src="team-hub.js"></script>
+</body>
+</html>
