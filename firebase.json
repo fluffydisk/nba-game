@@ -8,6 +8,7 @@
     ],
     "rewrites": [
       { "source": "/teams", "destination": "/teams.html" },
+      { "source": "**/*.@(css|js|json|png|jpg|jpeg|gif|svg|webp|ico)", "destination": "/$0" },
       { "source": "/:teamSlug", "destination": "/team-hub.html" }
     ]
   },
