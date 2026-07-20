@@ -266,13 +266,15 @@ async function saveOnlineMatchResult(winner, loser, winnerScore, loserScore, win
       winTarget,
       createdAt: now
     };
-    // Top 100 liderlik tablosuna ekle (online galibiyet)
-    await db.collection("leaderboards").doc("online").collection("scores").doc(`${winner.uid}_${Date.now()}`).set(matchData);
 
-    // Kullanici istatistiklerini guncelle (kariyer toplami - Net Points siralamasi icin)
+    const matchRef = db.collection("leaderboards").doc("online").collection("scores").doc(`${winner.uid}_${Date.now()}`);
     const winnerStatsRef = db.collection("userStats").doc(winner.uid);
     const loserStatsRef = db.collection("userStats").doc(loser.uid);
 
+    // Mac kaydi (This Week listesi bunu okur) ve kariyer istatistigi (All-Time
+    // listesi bunu okur) artik AYNI transaction icinde yaziliyor. Biri
+    // basarisiz olursa ikisi de geri aliniyor - iki liste birbirinden
+    // asla sapamiyor.
     await db.runTransaction(async (tx) => {
       const [winnerDoc, loserDoc] = await Promise.all([tx.get(winnerStatsRef), tx.get(loserStatsRef)]);
       const wPrev = winnerDoc.exists ? winnerDoc.data() : {};
@@ -285,6 +287,8 @@ async function saveOnlineMatchResult(winner, loser, winnerScore, loserScore, win
       const lRoundsWon = (lPrev.roundsWon || 0) + loserScore;
       const lRoundsLost = (lPrev.roundsLost || 0) + winnerScore;
       const lPlayed = lRoundsWon + lRoundsLost;
+
+      tx.set(matchRef, matchData);
 
       tx.set(winnerStatsRef, {
         onlineWins: FieldValue.increment(1),
@@ -1163,6 +1167,9 @@ app.get("/api/leaderboard/:mode/:limit?", async (req, res) => {
 
       // Kariyer bazli agregasyon: her kullanici userId ile TEK satir. Stats dokumaninda
       // username/photoURL YOKTUR - asagida users koleksiyonundan dinamik "join" edilir.
+      // ONEMLI: All-Time sorgusuna KASITLI OLARAK hicbir tarih/createdAt filtresi
+      // eklenmiyor - tum koleksiyon taraniyor. Buraya "where(createdAt >= ...)"
+      // gibi bir sinir eklemek All-Time listesini haftalik listeye indirger, YAPMAYIN.
       const snapshot = await db.collection("userStats")
         .orderBy("netPoints", "desc")
         .limit(Math.min(limit * 3, 300))
