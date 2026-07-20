@@ -2806,26 +2806,37 @@ document.querySelectorAll(".top-nav-link").forEach((btn) => {
 // ==========================================
 // LIDERLIK TABLOSU
 // ==========================================
-let currentLeaderboardTimeframe = "all";
+let currentLeaderboardTimeframe = "weekly";
 const LEADERBOARD_MODES = ["timeAttack", "online"];
+
+// t() bulamadigi anahtar icin anahtarin KENDISINI dondurur (truthy string),
+// bu yuzden "t(key) || fallback" deseni asla devreye girmezdi. Cevrilmemis
+// durumu t(key) === key kontroluyle ayirt ediyoruz.
+function tOrFallback(key, fallback) {
+  const value = t(key);
+  return value === key ? fallback : value;
+}
 
 document.querySelectorAll(".leaderboard-timeframe-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".leaderboard-timeframe-btn").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
-    currentLeaderboardTimeframe = btn.getAttribute("data-lb-timeframe") || "all";
+    currentLeaderboardTimeframe = btn.getAttribute("data-lb-timeframe") || "weekly";
     loadAllLeaderboards();
   });
 });
 
 function loadAllLeaderboards() {
+  // Ekran her acildiginda aktif dili bu bolume tazeden uygula; olasi bir
+  // render/race gecikmesinden dolayi eski dilin yapisik kalmasini engeller.
+  if (typeof applyStaticTranslations === "function") applyStaticTranslations();
   LEADERBOARD_MODES.forEach((mode) => loadLeaderboard(mode, currentLeaderboardTimeframe));
 }
 
 async function loadLeaderboard(mode, timeframe = currentLeaderboardTimeframe) {
   const container = document.getElementById(`leaderboard-content-${mode}`);
   if (!container) return;
-  container.innerHTML = `<p class="leaderboard-loading">${t("common.loading") || "Loading..."}</p>`;
+  container.innerHTML = `<p class="leaderboard-loading">${tOrFallback("common.loading", "Loading...")}</p>`;
 
   try {
     const res = await fetch(`${SERVER_URL}/api/leaderboard/${mode}?limit=50&timeframe=${timeframe}`);
@@ -2834,8 +2845,8 @@ async function loadLeaderboard(mode, timeframe = currentLeaderboardTimeframe) {
 
     if (!scores || scores.length === 0) {
       const emptyMsg = timeframe === "weekly"
-        ? (t("leaderboard.playToGetPlaced") || "Play a game to get placed on the list! 🚀")
-        : t("leaderboard.noData");
+        ? tOrFallback("leaderboard.playToGetPlaced", "Play a game to get placed on the list! 🚀")
+        : tOrFallback("leaderboard.noData", "No scores yet. Play a game!");
       container.innerHTML = `<p class="leaderboard-empty">${emptyMsg}</p>`;
       return;
     }
@@ -2851,7 +2862,7 @@ async function loadLeaderboard(mode, timeframe = currentLeaderboardTimeframe) {
       const topEntry = topScores[0];
       const topValue = mode === "timeAttack" ? (topEntry.score || 0) : (topEntry.netPoints || 0);
       const target = topValue + 1;
-      const template = t("leaderboard.beatTopScore") || "Score {score} to be top of the list! 🏆";
+      const template = tOrFallback("leaderboard.beatTopScore", "Score {score} to be top of the list! 🏆");
       motivationHtml = `<p class="leaderboard-motivation">${template.replace("{score}", target)}</p>`;
     }
 

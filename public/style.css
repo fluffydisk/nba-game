@@ -2052,7 +2052,7 @@ body {
   flex-wrap: wrap;
   width: 100%;
   max-width: 1000px;
-  align-items: flex-start;
+  align-items: stretch;
 }
 
 .leaderboard-panel {
@@ -2060,7 +2060,6 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
 }
 
 .leaderboard-panel-title {
@@ -2071,9 +2070,17 @@ body {
   text-align: center;
 }
 
+.leaderboard-frame {
+  flex: 1;
+  width: 100%;
+  background: var(--card-bg-hover, #1e1f23);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 20px;
+}
+
 .leaderboard-content {
   width: 100%;
-  max-width: 480px;
 }
 
 @media (max-width: 720px) {
