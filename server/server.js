@@ -372,7 +372,11 @@ async function attachCurrentProfiles(scores) {
   const profileMap = new Map();
   const CHUNK = 300; // Firestore getAll() icin guvenli parca boyutu
   for (let i = 0; i < userIds.length; i += CHUNK) {
-    const chunk = userIds.slice(i, i + CHUNK).map((uid) => db.collection("userStats").doc(uid));
+    // DUZELTME: username/photoURL SADECE "users" koleksiyonunda tutulur
+    // (bkz. syncUserProfile). Burada yanlislikla "userStats" okunuyordu -
+    // o koleksiyonda hic username alani yok, bu yuzden join herkes icin
+    // (sadece misafirler icin degil) hep bos donuyordu.
+    const chunk = userIds.slice(i, i + CHUNK).map((uid) => db.collection("users").doc(uid));
     const docs = await db.getAll(...chunk);
     docs.forEach((doc) => {
       if (doc.exists) profileMap.set(doc.id, doc.data());
@@ -381,10 +385,15 @@ async function attachCurrentProfiles(scores) {
 
   return scores.map((s) => {
     const current = profileMap.get(s.userId);
-    if (!current) return s; // userStats dokumani yoksa eski degerle devam et
+    // users/{uid} dokumani yoksa (silinmis hesap veya hic senkronize
+    // olmamis bir misafir) satiri ASLA atlama - guvenli bir varsayilan
+    // isimle All-Time / This Week listesinde tut.
+    if (!current) {
+      return { ...s, username: s.username || "Guest" };
+    }
     return {
       ...s,
-      username: current.username || s.username,
+      username: current.username || s.username || "Guest",
       photoURL: current.photoURL || s.photoURL || ""
     };
   });

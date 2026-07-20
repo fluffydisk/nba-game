@@ -2839,7 +2839,7 @@ async function loadLeaderboard(mode, timeframe = currentLeaderboardTimeframe) {
   container.innerHTML = `<p class="leaderboard-loading">${tOrFallback("common.loading", "Loading...")}</p>`;
 
   try {
-    const res = await fetch(`${SERVER_URL}/api/leaderboard/${mode}?limit=50&timeframe=${timeframe}`);
+    const res = await fetch(`${SERVER_URL}/api/leaderboard/${mode}?limit=50&timeframe=${timeframe}&_cb=${Date.now()}`);
     if (!res.ok) throw new Error("fetch_failed");
     const scores = await res.json();
 
