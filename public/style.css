@@ -573,6 +573,7 @@ body {
   padding: 0 16px;
   z-index: 100;
   gap: 8px;
+  overflow: hidden;
 }
 
 .top-nav-links {
@@ -849,6 +850,7 @@ body {
   display: flex;
   align-items: center;
   min-width: 0;
+  max-height: 40px;
 }
 
 .nav-logo:hover {
@@ -859,6 +861,7 @@ body {
   display: block;
   width: auto;
   height: clamp(32px, 5vw, 40px);
+  max-height: 40px;
   object-fit: contain;
   object-position: left center;
 }
