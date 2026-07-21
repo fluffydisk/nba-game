@@ -28,6 +28,7 @@
 body.teams-page {
   overflow-x: clip;
   width: 100%;
+  display: block;
 }
 
 .teams-page img,
@@ -106,6 +107,7 @@ body.teams-page {
   position: relative;
   width: 100%;
   max-width: 420px;
+  min-width: 0;
 }
 
 .teams-search-icon {
@@ -130,6 +132,7 @@ body.teams-page {
   font-size: 1rem;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  min-width: 0;
 }
 
 .teams-search-input::placeholder {
@@ -333,6 +336,16 @@ body.teams-page {
 @media (max-width: 800px) {
   .teams-search-bar {
     top: 48px;
+    padding: 14px 16px 10px;
+  }
+
+  .teams-search-row {
+    max-width: 100%;
+  }
+
+  .teams-search-input {
+    font-size: 0.95rem;
+    padding: 12px 40px;
   }
 
   .team-pick-card {
@@ -356,6 +369,15 @@ body.teams-page {
 @media (max-width: 380px) {
   .teams-title {
     font-size: 1.8rem;
+  }
+
+  .teams-search-row {
+    max-width: 100%;
+  }
+
+  .teams-search-input {
+    font-size: 0.9rem;
+    padding: 11px 38px;
   }
 
   .teams-eyebrow {

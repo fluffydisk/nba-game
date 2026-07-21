@@ -88,16 +88,23 @@ function buildCard(team) {
 function renderGrid(list) {
   const grid = document.getElementById("teams-grid");
   const noResultsEl = document.getElementById("teams-no-results");
+  const loadErrorEl = document.getElementById("teams-load-error");
+  const skeletonEl = document.getElementById("teams-skeleton");
   const countEl = document.getElementById("teams-result-count");
 
   grid.innerHTML = "";
 
   if (list.length === 0) {
+    skeletonEl.style.display = "none";
+    loadErrorEl.style.display = "none";
     grid.style.display = "none";
     noResultsEl.style.display = "";
     countEl.textContent = "";
     return;
   }
+
+  skeletonEl.style.display = "none";
+  loadErrorEl.style.display = "none";
   noResultsEl.style.display = "none";
   grid.style.display = "grid";
 
@@ -135,6 +142,8 @@ function runSearch(value) {
 async function init() {
   const skeletonEl = document.getElementById("teams-skeleton");
   const loadErrorEl = document.getElementById("teams-load-error");
+  const gridEl = document.getElementById("teams-grid");
+  const noResultsEl = document.getElementById("teams-no-results");
   const searchInput = document.getElementById("teams-search-input");
   const clearBtn = document.getElementById("teams-search-clear");
   const noResultsClearBtn = document.getElementById("teams-clear-btn");
@@ -145,11 +154,15 @@ async function init() {
     console.error("hoopknowledge: teams list failed to load:", err);
     skeletonEl.style.display = "none";
     loadErrorEl.style.display = "";
+    noResultsEl.style.display = "none";
+    gridEl.style.display = "none";
     return;
   }
 
   teamsData = sortedTeams();
   skeletonEl.style.display = "none";
+  loadErrorEl.style.display = "none";
+  noResultsEl.style.display = "none";
   renderGrid(teamsData);
 
   searchInput.addEventListener("input", () => runSearch(searchInput.value));
