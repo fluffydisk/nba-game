@@ -5,7 +5,14 @@
 // teams as color-themed cards, supports client-side name search,
 // and routes to the clean URL /<slug> (team-hub.html via the
 // Firebase Hosting rewrite) on click.
+//
+// All variables are scoped inside blocks / IIFEs to avoid collision
+// with script.js globals (teamsData, LOGO_BASE_URL, etc.) when both
+// run on the same page.
 // ==========================================
+
+(function() {
+"use strict";
 
 const LOGO_BASE_URL = "https://cdn.nba.com/logos/nba";
 
@@ -86,13 +93,13 @@ function renderGrid(list) {
   grid.innerHTML = "";
 
   if (list.length === 0) {
-    grid.hidden = true;
-    noResultsEl.hidden = false;
+    grid.style.display = "none";
+    noResultsEl.style.display = "";
     countEl.textContent = "";
     return;
   }
-  noResultsEl.hidden = true;
-  grid.hidden = false;
+  noResultsEl.style.display = "none";
+  grid.style.display = "grid";
 
   const fragment = document.createDocumentFragment();
   list.forEach((team, i) => {
@@ -136,13 +143,13 @@ async function init() {
     await loadData();
   } catch (err) {
     console.error("hoopknowledge: teams list failed to load:", err);
-    skeletonEl.hidden = true;
-    loadErrorEl.hidden = false;
+    skeletonEl.style.display = "none";
+    loadErrorEl.style.display = "";
     return;
   }
 
   teamsData = sortedTeams();
-  skeletonEl.hidden = true;
+  skeletonEl.style.display = "none";
   renderGrid(teamsData);
 
   searchInput.addEventListener("input", () => runSearch(searchInput.value));
@@ -169,18 +176,15 @@ async function init() {
   noResultsClearBtn.addEventListener("click", resetSearch);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  if (window.lucide) lucide.createIcons();
-});
-
-init();
-
-// PWA Service Worker registration (same as script.js / team-hub.js)
-// so this page works offline/installed too.
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js")
-      .then((reg) => console.log("✅ SW registered:", reg.scope))
-      .catch((err) => console.warn("⚠️ SW registration failed:", err));
+// Init on DOMContentLoaded (same as script.js)
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    if (window.lucide) lucide.createIcons();
+    init();
   });
+} else {
+  if (window.lucide) lucide.createIcons();
+  init();
 }
+
+})();
