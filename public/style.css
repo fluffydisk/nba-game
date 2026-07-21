@@ -858,7 +858,7 @@ body {
 .nav-logo-img {
   display: block;
   width: auto;
-  height: clamp(64px, 9vw, 80px);
+  height: clamp(32px, 5vw, 40px);
   object-fit: contain;
   object-position: left center;
 }
