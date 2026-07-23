@@ -1699,6 +1699,7 @@ body {
 /* ---------- DİL DEĞİŞTİRİCİ ---------- */
 .lang-switcher {
   position: relative;
+  overflow: visible;
 }
 
 .lang-toggle-btn {

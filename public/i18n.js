@@ -25,6 +25,7 @@ const translations = {
       }
     },
     teamsPage: {
+      eyebrow: "30 NBA Teams",
       title: "Choose Your Team",
       subtitle: "Pick an NBA team and guess the mystery player from their career path.",
       searchPlaceholder: "Search teams…",
@@ -235,6 +236,7 @@ const translations = {
       }
     },
     teamsPage: {
+      eyebrow: "30 NBA Takımı",
       title: "Takımını Seç",
       subtitle: "Bir NBA takımı seç ve kariyer yolculuğundan gizemli oyuncuyu tahmin et.",
       searchPlaceholder: "Takım ara…",
@@ -408,6 +410,7 @@ const translations = {
       }
     },
     teamsPage: {
+      eyebrow: "30 NBA-Teams",
       title: "Wähle dein Team",
       subtitle: "Wähle ein NBA-Team und errate den Mystery-Spieler anhand seiner Karrierestationen.",
       searchPlaceholder: "Team suchen…",
@@ -579,6 +582,7 @@ const translations = {
       }
     },
     teamsPage: {
+      eyebrow: "30 equipos de la NBA",
       title: "Elige tu equipo",
       subtitle: "Elige un equipo de la NBA y adivina al jugador misterioso por su trayectoria.",
       searchPlaceholder: "Buscar equipos…",
@@ -750,6 +754,7 @@ const translations = {
       }
     },
     teamsPage: {
+      eyebrow: "30 équipes NBA",
       title: "Choisis ton équipe",
       subtitle: "Choisis une équipe NBA et devine le joueur mystère grâce à son parcours.",
       searchPlaceholder: "Rechercher une équipe…",
