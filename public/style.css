@@ -573,7 +573,8 @@ body {
   padding: 0 16px;
   z-index: 100;
   gap: 8px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: visible;
 }
 
 .top-nav-links {
