@@ -58,7 +58,7 @@ body {
   background-image:
     var(--bg-glow),
     linear-gradient(180deg, rgba(10,12,16,0.55) 0%, rgba(10,12,16,0.85) 55%, var(--bg-color) 100%),
-    url('assets/arena-bg.webp');
+    url('/assets/arena-bg.webp');
   background-repeat: no-repeat, no-repeat, no-repeat;
   background-position: center top, center top, center top;
   background-size: cover, cover, cover;
