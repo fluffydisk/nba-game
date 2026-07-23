@@ -66,9 +66,9 @@ function teamNameByAbbr(abbr) {
 
 async function loadData() {
   const [teamsRes, playersRes, brandRes] = await Promise.all([
-    fetch("data/teams.json"),
-    fetch("data/players.json"),
-    fetch("data/team-brand.json")
+    fetch("/data/teams.json"),
+    fetch("/data/players.json"),
+    fetch("/data/team-brand.json")
   ]);
   teamsData = await teamsRes.json();
   playersData = await playersRes.json();
@@ -333,11 +333,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
 init();
 
+// Dil değişikliğini dinle — dinamik metinleri güncelle
+document.addEventListener("langchange", () => {
+  // Subtitle metnini güncelle
+  const subtitleEl = document.getElementById("who-am-i-subtitle");
+  if (subtitleEl && currentTeam && typeof t === "function") {
+    subtitleEl.textContent = t("teamHub.whoAmI.subtitle", { team: currentTeam.name });
+  }
+  // Deneme sayacını güncelle
+  const attemptsEl = document.getElementById("mystery-attempts");
+  if (attemptsEl && typeof t === "function") {
+    attemptsEl.textContent = t("teamHub.whoAmI.attemptsLabel", { count: wrongAttempts });
+  }
+});
+
 // PWA Service Worker registration (same as script.js) so this page
 // works offline/installed too.
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js")
+    navigator.serviceWorker.register("/sw.js")
       .then((reg) => console.log("✅ SW registered:", reg.scope))
       .catch((err) => console.warn("⚠️ SW registration failed:", err));
   });
