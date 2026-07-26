@@ -2748,6 +2748,21 @@ document.addEventListener("langchange", () => {
   if (gameMode === "online" && opponentNameLabel && currentOpponentName) {
     renderOpponentLabel();
   }
+
+  // Re-render any dynamically-built (non data-i18n) panels that are
+  // currently visible, so switching language while already on that screen
+  // doesn't leave stale text from the previous language frozen in place.
+  if (document.getElementById("mystats-screen")?.classList.contains("active")) {
+    loadGameHistory();
+  }
+
+  if (document.getElementById("leaderboard-screen")?.classList.contains("active")) {
+    loadAllLeaderboards();
+  }
+
+  if (document.getElementById("challenges-screen")?.classList.contains("active")) {
+    loadChallenges(currentChallengeType);
+  }
 });
 
 // ---------- ALT MENÜ (BOTTOM NAV) ----------
