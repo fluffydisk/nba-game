@@ -7,8 +7,9 @@ const LANG_STORAGE_KEY = "nba-connect-lang";
 
 const translations = {
   en: {
-    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Legal Notice", privacy: "Privacy Policy", contact: "Contact" },
+    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Legal Notice", privacy: "Privacy Policy", contact: "Contact", buyMeACoffee: "☕ Buy me a coffee" },
     cookie: { text: "We only use technically necessary storage (login session, language preference). See our", link: "Privacy Policy", ok: "Got it" },
+    coffee: { text: "Enjoying the game? A coffee keeps the servers running.", btn: "☕ Buy me a coffee" },
     nav: { title: "NBA Connect", games: "Games", leaderboards: "Leaderboards", challenges: "Challenges", mystats: "Game History" },
     teamHub: {
       back: "← All Teams",
@@ -218,8 +219,9 @@ const translations = {
   },
 
   tr: {
-    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Yasal Bilgiler", privacy: "Gizlilik Politikası", contact: "İletişim" },
+    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Yasal Bilgiler", privacy: "Gizlilik Politikası", contact: "İletişim", buyMeACoffee: "☕ Bana bir kahve ısmarla" },
     cookie: { text: "Yalnızca teknik olarak zorunlu depolama kullanıyoruz (oturum, dil tercihi). Detaylar için:", link: "Gizlilik Politikası", ok: "Anladım" },
+    coffee: { text: "Oyunu beğendin mi? Bir kahve sunucuların ayakta kalmasına yardımcı olur.", btn: "☕ Bana bir kahve ısmarla" },
     nav: { title: "NBA Bağlantı", games: "Oyunlar", leaderboards: "Liderlik", challenges: "Görevler", mystats: "Maç Geçmişi" },
     teamHub: {
       back: "← Tüm Takımlar",
@@ -392,8 +394,9 @@ const translations = {
   },
 
   de: {
-    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Impressum", privacy: "Datenschutz", contact: "Kontakt" },
+    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Impressum", privacy: "Datenschutz", contact: "Kontakt", buyMeACoffee: "☕ Spendier mir einen Kaffee" },
     cookie: { text: "Wir verwenden ausschließlich technisch notwendige Speicherung (Login-Sitzung, Spracheinstellung). Mehr dazu in unserer", link: "Datenschutzerklärung", ok: "Verstanden" },
+    coffee: { text: "Gefällt dir das Spiel? Ein Kaffee hält die Server am Laufen.", btn: "☕ Spendier mir einen Kaffee" },
     nav: { title: "NBA Verbindung", games: "Spiele", leaderboards: "Bestenliste", challenges: "Herausforderungen", mystats: "Spielverlauf" },
     teamHub: {
       back: "← Alle Teams",
@@ -564,8 +567,9 @@ const translations = {
   },
 
   es: {
-    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Aviso Legal", privacy: "Privacidad", contact: "Contacto" },
+    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Aviso Legal", privacy: "Privacidad", contact: "Contacto", buyMeACoffee: "☕ Invítame un café" },
     cookie: { text: "Solo utilizamos almacenamiento técnicamente necesario (sesión de acceso, preferencia de idioma). Más información en nuestra", link: "Política de Privacidad", ok: "Entendido" },
+    coffee: { text: "¿Te gusta el juego? Un café ayuda a mantener los servidores en marcha.", btn: "☕ Invítame un café" },
     nav: { title: "NBA Conexión", games: "Juegos", leaderboards: "Clasificación", challenges: "Retos", mystats: "Historial de Partidas" },
     teamHub: {
       back: "← Todos los equipos",
@@ -736,8 +740,9 @@ const translations = {
   },
 
   fr: {
-    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Mentions légales", privacy: "Confidentialité", contact: "Contact" },
+    footer: { copy: "© 2026 hoopknowledge.com", impressum: "Mentions légales", privacy: "Confidentialité", contact: "Contact", buyMeACoffee: "☕ Offre-moi un café" },
     cookie: { text: "Nous utilisons uniquement un stockage techniquement nécessaire (session de connexion, préférence de langue). Voir notre", link: "Politique de Confidentialité", ok: "Compris" },
+    coffee: { text: "Tu aimes le jeu ? Un café aide à faire tourner les serveurs.", btn: "☕ Offre-moi un café" },
     nav: { title: "NBA Connexion", games: "Jeux", leaderboards: "Classement", challenges: "Défis", mystats: "Historique des Parties" },
     teamHub: {
       back: "← Toutes les équipes",

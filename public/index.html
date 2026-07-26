@@ -90,6 +90,7 @@
       <button class="account-social-btn" type="button" data-social="discord">Discord</button>
       <button class="account-social-btn" type="button" data-social="instagram">IG</button>
       <button class="account-social-btn" type="button" data-social="tiktok">TikTok</button>
+      <a href="https://buymeacoffee.com/fluffydisk" target="_blank" rel="noopener noreferrer" class="account-social-btn account-coffee-btn" aria-label="Buy me a coffee">☕</a>
     </div>
   </aside>
 
@@ -606,6 +607,14 @@
    </div>
   </section>
 
+  <div id="coffee-nudge" class="coffee-nudge" hidden>
+    <button id="coffee-nudge-close" class="coffee-nudge-close" type="button" aria-label="Dismiss">
+      <i data-lucide="x" aria-hidden="true"></i>
+    </button>
+    <p class="coffee-nudge-text" data-i18n="coffee.text">Enjoying the game? A coffee keeps the servers running.</p>
+    <a href="https://buymeacoffee.com/fluffydisk" target="_blank" rel="noopener noreferrer" id="coffee-nudge-btn" class="coffee-nudge-btn" data-i18n="coffee.btn">☕ Buy me a coffee</a>
+  </div>
+
   <div id="cookie-consent-banner" class="cookie-consent-banner" hidden>
     <p class="cookie-consent-text" data-i18n="cookie.text">
       We only use technically necessary storage (login session, language preference). See our
@@ -620,6 +629,7 @@
       <a href="/impressum.html" data-i18n="footer.impressum">Impressum</a>
       <a href="/datenschutz.html" data-i18n="footer.privacy">Datenschutz</a>
       <a href="mailto:support@hoopknowledge.com" data-i18n="footer.contact">Contact</a>
+      <a href="https://buymeacoffee.com/fluffydisk" target="_blank" rel="noopener noreferrer" class="site-footer-coffee-link" data-i18n="footer.buyMeACoffee">☕ Buy me a coffee</a>
     </div>
   </footer>
 
@@ -646,7 +656,7 @@
 </nav>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/7.0.0/fuse.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -667,6 +677,30 @@
         localStorage.setItem(CONSENT_KEY, "1");
         banner.hidden = true;
       });
+    })();
+
+    (function () {
+      var COFFEE_KEY = "hoopknowledge-coffee-nudge-dismissed";
+      var nudge = document.getElementById("coffee-nudge");
+      var closeBtn = document.getElementById("coffee-nudge-close");
+      var coffeeBtn = document.getElementById("coffee-nudge-btn");
+      if (!nudge || !closeBtn) return;
+
+      if (localStorage.getItem(COFFEE_KEY)) return;
+
+      var dismiss = function () {
+        localStorage.setItem(COFFEE_KEY, "1");
+        nudge.classList.remove("is-visible");
+        setTimeout(function () { nudge.hidden = true; }, 300);
+      };
+
+      setTimeout(function () {
+        nudge.hidden = false;
+        requestAnimationFrame(function () { nudge.classList.add("is-visible"); });
+      }, 25000);
+
+      closeBtn.addEventListener("click", dismiss);
+      if (coffeeBtn) coffeeBtn.addEventListener("click", dismiss);
     })();
   </script>
   <script>
