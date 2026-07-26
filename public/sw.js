@@ -1,4 +1,4 @@
-const CACHE_NAME = "hoopknowledge-v5";
+const CACHE_NAME = "hoopknowledge-v6";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -27,21 +27,28 @@ const CDN_ASSETS = [
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js",
-  "https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"
+  "https://cdnjs.cloudflare.com/ajax/libs/fuse.js/7.0.0/fuse.min.js"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      cache.addAll(STATIC_ASSETS).catch((err) => {
+    caches.open(CACHE_NAME).then(async (cache) => {
+      try {
+        await cache.addAll(STATIC_ASSETS);
+      } catch (err) {
         console.warn("[SW] Some static assets failed to cache:", err);
-      });
-      Promise.allSettled(
-        CDN_ASSETS.map((url) =>
-          fetch(url, { mode: "no-cors" })
-            .then((res) => cache.put(url, res))
-            .catch(() => {})
-        )
+      }
+      await Promise.allSettled(
+        CDN_ASSETS.map(async (url) => {
+          try {
+            const res = await fetch(url, { mode: "no-cors" });
+            // Opaque responses (status 0) can't be validated, but we still
+            // only cache them if the fetch itself succeeded (didn't throw).
+            await cache.put(url, res);
+          } catch (err) {
+            console.warn("[SW] Failed to pre-cache CDN asset:", url, err);
+          }
+        })
       );
     })
   );

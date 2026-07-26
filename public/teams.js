@@ -45,8 +45,8 @@ function hexToRgba(hex, alpha) {
 
 async function loadData() {
   const [teamsRes, brandRes] = await Promise.all([
-    fetch("data/teams.json"),
-    fetch("data/team-brand.json")
+    fetch("/data/teams.json"),
+    fetch("/data/team-brand.json")
   ]);
   if (!teamsRes.ok || !brandRes.ok) throw new Error("Team data request failed");
   teamsData = await teamsRes.json();
@@ -92,20 +92,22 @@ function renderGrid(list) {
   const skeletonEl = document.getElementById("teams-skeleton");
   const countEl = document.getElementById("teams-result-count");
 
+  if (!grid) return;
+
   grid.innerHTML = "";
 
   if (list.length === 0) {
-    skeletonEl.style.display = "none";
-    loadErrorEl.style.display = "none";
+    if (skeletonEl) skeletonEl.style.display = "none";
+    if (loadErrorEl) loadErrorEl.style.display = "none";
     grid.style.display = "none";
-    noResultsEl.style.display = "";
-    countEl.textContent = "";
+    if (noResultsEl) noResultsEl.style.display = "";
+    if (countEl) countEl.textContent = "";
     return;
   }
 
-  skeletonEl.style.display = "none";
-  loadErrorEl.style.display = "none";
-  noResultsEl.style.display = "none";
+  if (skeletonEl) skeletonEl.style.display = "none";
+  if (loadErrorEl) loadErrorEl.style.display = "none";
+  if (noResultsEl) noResultsEl.style.display = "none";
   grid.style.display = "grid";
 
   const fragment = document.createDocumentFragment();
@@ -116,11 +118,13 @@ function renderGrid(list) {
   });
   grid.appendChild(fragment);
 
-  countEl.textContent = list.length === teamsData.length
-    ? ""
-    : (typeof t === "function"
-        ? t("teamsPage.resultCount", { count: list.length })
-        : `${list.length} teams`);
+  if (countEl) {
+    countEl.textContent = list.length === teamsData.length
+      ? ""
+      : (typeof t === "function"
+          ? t("teamsPage.resultCount", { count: list.length })
+          : `${list.length} teams`);
+  }
 }
 
 function filterTeams(query) {
@@ -135,7 +139,7 @@ function sortedTeams() {
 
 function runSearch(value) {
   const clearBtn = document.getElementById("teams-search-clear");
-  clearBtn.hidden = !value;
+  if (clearBtn) clearBtn.hidden = !value;
   renderGrid(filterTeams(value));
 }
 
@@ -152,51 +156,51 @@ async function init() {
     await loadData();
   } catch (err) {
     console.error("hoopknowledge: teams list failed to load:", err);
-    skeletonEl.style.display = "none";
-    loadErrorEl.style.display = "";
-    noResultsEl.style.display = "none";
-    gridEl.style.display = "none";
+    if (skeletonEl) skeletonEl.style.display = "none";
+    if (loadErrorEl) loadErrorEl.style.display = "";
+    if (noResultsEl) noResultsEl.style.display = "none";
+    if (gridEl) gridEl.style.display = "none";
     return;
   }
 
   teamsData = sortedTeams();
-  skeletonEl.style.display = "none";
-  loadErrorEl.style.display = "none";
-  noResultsEl.style.display = "none";
+  if (skeletonEl) skeletonEl.style.display = "none";
+  if (loadErrorEl) loadErrorEl.style.display = "none";
+  if (noResultsEl) noResultsEl.style.display = "none";
   renderGrid(teamsData);
 
-  searchInput.addEventListener("input", () => runSearch(searchInput.value));
+  if (searchInput) {
+    searchInput.addEventListener("input", () => runSearch(searchInput.value));
 
-  searchInput.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      searchInput.value = "";
-      runSearch("");
-      searchInput.blur();
-    }
-    if (e.key === "Enter") {
-      const firstCard = document.querySelector("#teams-grid .team-pick-card");
-      if (firstCard) firstCard.click();
-    }
-  });
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        searchInput.value = "";
+        runSearch("");
+        searchInput.blur();
+      }
+      if (e.key === "Enter") {
+        const firstCard = document.querySelector("#teams-grid .team-pick-card");
+        if (firstCard) firstCard.click();
+      }
+    });
+  }
 
   const resetSearch = () => {
-    searchInput.value = "";
+    if (searchInput) searchInput.value = "";
     runSearch("");
-    searchInput.focus();
+    if (searchInput) searchInput.focus();
   };
 
-  clearBtn.addEventListener("click", resetSearch);
-  noResultsClearBtn.addEventListener("click", resetSearch);
+  if (clearBtn) clearBtn.addEventListener("click", resetSearch);
+  if (noResultsClearBtn) noResultsClearBtn.addEventListener("click", resetSearch);
 }
 
 // Init on DOMContentLoaded (same as script.js)
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => {
-    if (window.lucide) lucide.createIcons();
     init();
   });
 } else {
-  if (window.lucide) lucide.createIcons();
   init();
 }
 

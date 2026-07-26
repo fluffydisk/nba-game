@@ -119,11 +119,21 @@ function buildPool(team) {
   return playersData.filter((p) => Array.isArray(p.teams) && p.teams.includes(team.abbr));
 }
 
+function isValidPlayerName(name) {
+  const s = String(name || "").trim();
+  if (!s || s.length > 60) return false;
+  // Reject anything that looks like injected code/markup rather than a person's name.
+  if (/[{}();<>]|function\s*\(/.test(s)) return false;
+  return true;
+}
+
 function pickTarget(pool) {
-  if (pool.length === 1) return pool[0];
+  const safePool = pool.filter((p) => isValidPlayerName(p.name));
+  const usablePool = safePool.length ? safePool : pool;
+  if (usablePool.length === 1) return usablePool[0];
   let candidate;
   do {
-    candidate = pool[Math.floor(Math.random() * pool.length)];
+    candidate = usablePool[Math.floor(Math.random() * usablePool.length)];
   } while (candidate.name === lastTargetName);
   return candidate;
 }
@@ -326,10 +336,6 @@ async function init() {
 
   document.getElementById("mystery-next-btn").addEventListener("click", startNewRound);
 }
-
-document.addEventListener("DOMContentLoaded", () => {
-  if (window.lucide) lucide.createIcons();
-});
 
 init();
 
