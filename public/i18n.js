@@ -50,7 +50,8 @@ const translations = {
       offline: { title: "Time Attack", desc: "How many links can you find in 60 seconds?" },
       quick: { title: "1v1 Quick Match", desc: "Get matched instantly with a random opponent." },
       lobby: { title: "Join Lobby", desc: "Create a room or join a friend's room." },
-      teamHub: { title: "Team Fan Hub", desc: "Pick your team and guess the mystery player." }
+      teamHub: { title: "Team Fan Hub", desc: "Think you know your team? Prove it." }
+
     },
     common: { play: "PLAY", enter: "ENTER", loading: "Loading...", yes: "Yes", no: "No" },
     lobby: {
@@ -262,7 +263,7 @@ const translations = {
       offline: { title: "Zamana Karşı", desc: "60 saniyede kaç bağlantı bulabilirsin?" },
       quick: { title: "1v1 Hızlı Oyun", desc: "Rastgele rakiple anında eşleş." },
       lobby: { title: "Lobiye Katıl", desc: "Oda kur veya arkadaşının odasına katıl." },
-      teamHub: { title: "Takım Hayran Merkezi", desc: "Takımını seç ve gizemli oyuncuyu tahmin et." }
+      teamHub: { title: "Takım Hayran Merkezi", desc: "Takımını iyi tanıdığını mı düşünüyorsun? Kanıtla." }
     },
     common: { play: "OYNA", enter: "GİR", loading: "Yükleniyor..." },
     lobby: {
@@ -435,7 +436,7 @@ const translations = {
       offline: { title: "Zeitangriff", desc: "Wie viele Verbindungen findest du in 60 Sekunden?" },
       quick: { title: "1v1-Schnellspiel", desc: "Werde sofort mit einem zufälligen Gegner gematcht." },
       lobby: { title: "Lobby beitreten", desc: "Erstelle einen Raum oder tritt dem Raum eines Freundes bei." },
-      teamHub: { title: "Team-Fan-Hub", desc: "Wähle dein Team und errate den Mystery-Spieler." }
+      teamHub: { title: "Team-Fan-Hub", desc: "Glaubst du, dein Team zu kennen? Beweis es." }
     },
     common: { play: "SPIELEN", enter: "BETRETEN" },
     lobby: {
@@ -608,7 +609,7 @@ const translations = {
       offline: { title: "Contrarreloj", desc: "¿Cuántas conexiones puedes encontrar en 60 segundos?" },
       quick: { title: "1v1 Partida Rápida", desc: "Emparéjate al instante con un oponente aleatorio." },
       lobby: { title: "Unirse al Lobby", desc: "Crea una sala o únete a la sala de un amigo." },
-      teamHub: { title: "Centro de Aficionados", desc: "Elige tu equipo y adivina al jugador misterioso." }
+      teamHub: { title: "Centro de Aficionados", desc: "¿Crees que conoces a tu equipo? Demuéstralo." }
     },
     common: { play: "JUGAR", enter: "ENTRAR" },
     lobby: {
@@ -781,7 +782,7 @@ const translations = {
       offline: { title: "Contre-la-montre", desc: "Combien de connexions peux-tu trouver en 60 secondes ?" },
       quick: { title: "1v1 Match Rapide", desc: "Sois mis en relation instantanément avec un adversaire aléatoire." },
       lobby: { title: "Rejoindre un Lobby", desc: "Crée une salle ou rejoins celle d'un ami." },
-      teamHub: { title: "Espace Fans par Équipe", desc: "Choisis ton équipe et devine le joueur mystère." }
+      teamHub: { title: "Espace Fans par Équipe", desc: "Tu crois connaître ton équipe ? Prouve-le." }
     },
     common: { play: "JOUER", enter: "ENTRER" },
     lobby: {
