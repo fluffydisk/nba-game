@@ -53,8 +53,9 @@ function build() {
     const slug = teamBrand.slug;
     const pageUrl = `${BASE_URL}/${slug}`;
     const pageTitle = `${team.name} Fan Hub | hoopknowledge.com`;
-    const pageDescription = `Guess the mystery ${team.name} player from their career journey. A free NBA "Who Am I?" memory game — new player every round on hoopknowledge.com.`;
+    const pageDescription = `Guess the mystery ${team.name} player from their career journey on hoopknowledge.com.`;
     const teamLogoUrl = `${LOGO_BASE_URL}/${team.id}/global/L/logo.svg`;
+    const ogImageUrl = `${BASE_URL}/assets/og/${slug}.png`;
 
     const jsonLd = JSON.stringify({
       "@context": "https://schema.org",
@@ -96,8 +97,11 @@ function build() {
   <meta property="og:title" content="${escapeHtml(pageTitle)}">
   <meta property="og:description" content="${escapeHtml(pageDescription)}">
   <meta property="og:url" content="${pageUrl}">
-  <meta property="og:image" content="${teamLogoUrl}">
+  <meta property="og:image" content="${ogImageUrl}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="hoopknowledge.com">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(pageTitle)}">
   <meta name="twitter:description" content="${escapeHtml(pageDescription)}">

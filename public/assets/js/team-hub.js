@@ -121,8 +121,9 @@ document.title = `${team.name} Fan Hub | hoopknowledge.com`;
 
   const slug = window.location.pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
   const pageUrl = `https://www.hoopknowledge.com/${slug}`;
-  const pageDescription = `Guess the mystery ${team.name} player from their career journey. A free NBA "Who Am I?" memory game — new player every round on hoopknowledge.com.`;
+  const pageDescription = `Guess the mystery ${team.name} player from their career journey on hoopknowledge.com.`;
   const teamLogoUrl = `${LOGO_BASE_URL}/${team.id}/global/L/logo.svg`;
+  const ogImageUrl = `https://hoopknowledge.com/assets/og/${slug}.png`;
 
   const setMetaTag = (attrName, attrValue, content) => {
     let el = document.querySelector(`meta[${attrName}="${attrValue}"]`);
@@ -138,8 +139,9 @@ document.title = `${team.name} Fan Hub | hoopknowledge.com`;
   setMetaTag("property", "og:title", `${team.name} Fan Hub | hoopknowledge.com`);
   setMetaTag("property", "og:description", pageDescription);
   setMetaTag("property", "og:url", pageUrl);
-  setMetaTag("property", "og:image", teamLogoUrl);
+  setMetaTag("property", "og:image", ogImageUrl);
   setMetaTag("property", "og:type", "website");
+  setMetaTag("property", "og:site_name", "hoopknowledge.com");
   setMetaTag("name", "twitter:card", "summary_large_image");
   setMetaTag("name", "twitter:title", `${team.name} Fan Hub | hoopknowledge.com`);
   setMetaTag("name", "twitter:description", pageDescription);
