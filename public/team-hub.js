@@ -108,7 +108,54 @@ function renderTeamHeader(team) {
   abbrEl.hidden = false;
 
   document.title = `${team.name} Fan Hub | hoopknowledge.com`;
+document.title = `${team.name} Fan Hub | hoopknowledge.com`;
 
+  const slug = window.location.pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
+  const pageUrl = `https://www.hoopknowledge.com/${slug}`;
+  const pageDescription = `Guess the mystery ${team.name} player from their career journey. A free NBA "Who Am I?" memory game — new player every round on hoopknowledge.com.`;
+  const teamLogoUrl = `${LOGO_BASE_URL}/${team.id}/global/L/logo.svg`;
+
+  const setMetaTag = (attrName, attrValue, content) => {
+    let el = document.querySelector(`meta[${attrName}="${attrValue}"]`);
+    if (!el) {
+      el = document.createElement("meta");
+      el.setAttribute(attrName, attrValue);
+      document.head.appendChild(el);
+    }
+    el.setAttribute("content", content);
+  };
+
+  setMetaTag("name", "description", pageDescription);
+  setMetaTag("property", "og:title", `${team.name} Fan Hub | hoopknowledge.com`);
+  setMetaTag("property", "og:description", pageDescription);
+  setMetaTag("property", "og:url", pageUrl);
+  setMetaTag("property", "og:image", teamLogoUrl);
+  setMetaTag("property", "og:type", "website");
+  setMetaTag("name", "twitter:card", "summary_large_image");
+  setMetaTag("name", "twitter:title", `${team.name} Fan Hub | hoopknowledge.com`);
+  setMetaTag("name", "twitter:description", pageDescription);
+
+  let canonicalEl = document.querySelector('link[rel="canonical"]');
+  if (!canonicalEl) {
+    canonicalEl = document.createElement("link");
+    canonicalEl.setAttribute("rel", "canonical");
+    document.head.appendChild(canonicalEl);
+  }
+  canonicalEl.setAttribute("href", pageUrl);
+
+  const jsonLdEl = document.createElement("script");
+  jsonLdEl.type = "application/ld+json";
+  jsonLdEl.textContent = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Game",
+    "name": `${team.name} Fan Hub – Who Am I?`,
+    "url": pageUrl,
+    "description": pageDescription,
+    "isPartOf": { "@type": "WebSite", "name": "hoopknowledge.com", "url": "https://www.hoopknowledge.com/" }
+  });
+  document.head.appendChild(jsonLdEl);
+
+  const subtitleEl = document.getElementById("who-am-i-subtitle");
   const subtitleEl = document.getElementById("who-am-i-subtitle");
   if (subtitleEl && typeof t === "function") {
     subtitleEl.textContent = t("teamHub.whoAmI.subtitle", { team: team.name });

@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /share/
 
 Sitemap: https://www.hoopknowledge.com/sitemap.xml
