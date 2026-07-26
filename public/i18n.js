@@ -939,14 +939,22 @@ function i18nTranslate(key, vars) {
 
 // Expose as window.t explicitly and defensively — some third-party UMD
 // bundles (e.g. Fuse.js) leak an internal helper named `t` onto the
-// global scope. Re-asserting this on every call to i18nTranslate's
-// public alias protects against load-order changes silently breaking
-// translations again in the future.
-Object.defineProperty(window, "t", {
-  configurable: true,
-  enumerable: true,
-  get() { return i18nTranslate; }
-});
+// global scope and can overwrite a plain `window.t = ...` assignment
+// depending on load order. Guard against redefinition errors instead
+// of assuming the property is configurable.
+try {
+  Object.defineProperty(window, "t", {
+    configurable: true,
+    enumerable: true,
+    get() { return i18nTranslate; }
+  });
+} catch (err) {
+  // Property already exists and is non-configurable (e.g. stale cached
+  // script still holding the old global). Fall back to a plain
+  // assignment so translations keep working even if the hardening
+  // can't be applied this time.
+  window.t = i18nTranslate;
+}
 
 function i18nGetTaunts() {
   return (translations[currentLang].share && translations[currentLang].share.taunts)
