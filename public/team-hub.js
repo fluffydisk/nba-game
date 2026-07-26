@@ -228,6 +228,27 @@ function renderSuggestions(query) {
   });
 }
 
+// Highlights the suggestion at activeSuggestionIndex and keeps it in view.
+// Also mirrors the highlighted name into the input so Tab/Enter feel
+// consistent whether or not the user has looked at the dropdown.
+function setActiveSuggestion(index) {
+  const list = document.getElementById("mystery-suggestions");
+  const items = list.querySelectorAll("li");
+  if (items.length === 0) return;
+
+  activeSuggestionIndex = ((index % items.length) + items.length) % items.length;
+
+  items.forEach((li, i) => {
+    li.classList.toggle("is-active", i === activeSuggestionIndex);
+  });
+
+  const activeLi = items[activeSuggestionIndex];
+  activeLi.scrollIntoView({ block: "nearest" });
+
+  const input = document.getElementById("mystery-guess-input");
+  input.value = activeLi.dataset.name;
+}
+
 function revealAnswer() {
   const nameEl = document.getElementById("mystery-name");
   const avatarEl = document.getElementById("mystery-avatar");
@@ -324,9 +345,23 @@ async function init() {
   const input = document.getElementById("mystery-guess-input");
   input.addEventListener("input", () => renderSuggestions(input.value));
   input.addEventListener("keydown", (e) => {
+    const list = document.getElementById("mystery-suggestions");
+    const hasSuggestions = list.classList.contains("is-open") && list.querySelectorAll("li").length > 0;
+
+    if ((e.key === "Tab" || e.key === "ArrowDown") && hasSuggestions) {
+      e.preventDefault();
+      setActiveSuggestion(activeSuggestionIndex + 1);
+      return;
+    }
+    if (e.key === "ArrowUp" && hasSuggestions) {
+      e.preventDefault();
+      setActiveSuggestion(activeSuggestionIndex - 1);
+      return;
+    }
     if (e.key === "Enter") {
       e.preventDefault();
       checkGuess(input.value);
+      return;
     }
     if (e.key === "Escape") closeSuggestions();
   });

@@ -453,20 +453,22 @@ const homeLogo = document.getElementById("home-logo");
 const matchmakingOverlay = document.getElementById("matchmaking-overlay");
 
 function showMatchmakingOverlay() {
-  matchmakingOverlay.classList.add("active");
+  if (matchmakingOverlay) matchmakingOverlay.classList.add("active");
 }
 
 function hideMatchmakingOverlay() {
-  matchmakingOverlay.classList.remove("active");
+  if (matchmakingOverlay) matchmakingOverlay.classList.remove("active");
 }
 
-matchmakingOverlay.addEventListener("click", (e) => {
-  // Tıklamanın modal kartın dışındaki karanlık alana yapıldığından emin olun
-  if (e.target === matchmakingOverlay) {
-    socket.emit("cancelFindMatch");
-    hideMatchmakingOverlay();
-  }
-});
+if (matchmakingOverlay) {
+  matchmakingOverlay.addEventListener("click", (e) => {
+    // Tıklamanın modal kartın dışındaki karanlık alana yapıldığından emin olun
+    if (e.target === matchmakingOverlay) {
+      socket.emit("cancelFindMatch");
+      hideMatchmakingOverlay();
+    }
+  });
+}
 
 const accountPanelBackdrop = document.getElementById("account-panel-backdrop");
 const closeAccountPanelBtn = document.getElementById("close-account-panel-btn");
@@ -2199,22 +2201,48 @@ playerInput.addEventListener("input", (e) => {
 });
 
 playerInput.addEventListener("keydown", (event) => {
+  if (event.key === "Tab" || event.key === "ArrowDown") {
+    const items = suggestionsList.querySelectorAll("li");
+    if (items.length > 0) {
+      event.preventDefault();
+      const current = suggestionsList.querySelector("li.is-active");
+      let nextIndex = current ? Array.from(items).indexOf(current) + 1 : 0;
+      nextIndex = nextIndex % items.length;
+      items.forEach((li) => li.classList.remove("is-active"));
+      items[nextIndex].classList.add("is-active");
+      items[nextIndex].scrollIntoView({ block: "nearest" });
+      playerInput.value = items[nextIndex].textContent;
+    }
+    return;
+  }
+
+  if (event.key === "ArrowUp") {
+    const items = suggestionsList.querySelectorAll("li");
+    if (items.length > 0) {
+      event.preventDefault();
+      const current = suggestionsList.querySelector("li.is-active");
+      let prevIndex = current ? Array.from(items).indexOf(current) - 1 : items.length - 1;
+      prevIndex = ((prevIndex % items.length) + items.length) % items.length;
+      items.forEach((li) => li.classList.remove("is-active"));
+      items[prevIndex].classList.add("is-active");
+      items[prevIndex].scrollIntoView({ block: "nearest" });
+      playerInput.value = items[prevIndex].textContent;
+    }
+    return;
+  }
+
   if (event.key === "Enter") {
     event.preventDefault();
 
-    const firstSuggestion = suggestionsList.querySelector("li");
-    if (firstSuggestion) {
-      firstSuggestion.click();
-    } else if (playerInput.value.trim() !== "") {
-      if (gameMode === "timeAttack") {
-        checkTimeAttackAnswer(playerInput.value.trim());
-      } else {
-        const submittedName = playerInput.value.trim();
-        showGuessBubbleOnce(socket.id, submittedName);
-        socket.emit("submitAnswer", { answer: submittedName });
-      }
-      suggestionsList.classList.remove("active");
+    const activeSuggestion = suggestionsList.querySelector("li.is-active") || suggestionsList.querySelector("li");
+    if (activeSuggestion) {
+      activeSuggestion.click();
     }
+    // No matching suggestion: the typed text isn't a real player name, so
+    // we don't submit it. This is also enforced server-side, but skipping
+    // the emit here avoids wasting the rate-limited submitAnswer call on
+    // input we already know will be rejected.
+    suggestionsList.classList.remove("active");
   }
 });
 

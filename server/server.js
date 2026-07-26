@@ -701,10 +701,17 @@ io.on("connection", (socket) => {
     if (myWrongCount >= MAX_WRONG_GUESSES) return; // hakkı bitmiş oyuncudan gelen cevabı yok say
 
     const submittedGuess = String(answer || "").trim().slice(0, 80);
-    io.to(roomId).emit("guessSubmitted", { playerId: socket.id, playerName: submittedGuess });
 
     const normalizedGuess = normalizeText(submittedGuess);
     const foundPlayer = playersData.find((p) => normalizeText(p.name) === normalizedGuess);
+
+    // Only broadcast the guess bubble for names that actually exist in our
+    // player database. Anything else (junk text, slurs, arbitrary strings)
+    // is silently ignored — it never reaches other clients and can't win
+    // the round either, since isCorrect below already requires foundPlayer.
+    if (!foundPlayer) return;
+
+    io.to(roomId).emit("guessSubmitted", { playerId: socket.id, playerName: foundPlayer.name });
 
     const isCorrect =
       foundPlayer &&
