@@ -36,7 +36,7 @@ const translations = {
       resultCount: "{{count}} teams",
       clearSearch: "Clear search"
     },
-    leaderboard: { title: "Liderlik", tabTimeAttack: "Zamana Karşı", tabOnline: "1v1 Maçlar", noData: "Henüz skor yok. Bir oyun oyna!", rank: "#", player: "Oyuncu", score: "Skor", date: "Tarih" },
+    leaderboard: { title: "Leaderboard", tabTimeAttack: "Time Attack", tabOnline: "1v1 Matches", timeframeAll: "All-Time", timeframeWeekly: "This Week", noData: "No scores yet. Play a game!", playToGetPlaced: "Play a game to get placed on the list! 🚀", beatTopScore: "Score {score} points to be top of the list! 🏆", rank: "#", player: "Player", score: "Score", date: "Date" },
     mystats: { title: "Game History", gamesPlayed: "Games Played", timeAttackGames: "Time Attack Games", onlineGames: "1v1 Matches", totalCorrect: "Total Correct", bestScore: "Best Score (TA)", winRate: "Win Rate", wins: "Wins", losses: "Losses", noData: "Play some games to see your stats!", guestWarning: "You are viewing local history. Please sign in or create an account to permanently sync and safeguard your game history so you never lose your progress!" },
     challenges: { title: "Challenges", daily: "Daily Challenge", weekly: "Weekly Challenge", findPair: "Find players who played for both teams", yourScore: "Your Score", submitScore: "Submit Score", alreadySubmitted: "Score Submitted!", nextIn: "Next challenge in", leaderboard: "Challenge Leaderboard", noData: "No submissions yet. Play the challenge!" },
     matchmaking: { searching: "Searching for opponent..." },
@@ -248,7 +248,7 @@ const translations = {
       resultCount: "{{count}} takım",
       clearSearch: "Aramayı temizle"
     },
-    leaderboard: { title: "Liderlik", tabTimeAttack: "Zamana Karşı", tabOnline: "1v1 Maçlar", noData: "Henüz skor yok. Bir oyun oyna!", rank: "#", player: "Oyuncu", score: "Skor", date: "Tarih" },
+    leaderboard: { title: "Liderlik", tabTimeAttack: "Zamana Karşı", tabOnline: "1v1 Maçlar", timeframeAll: "Tüm Zamanlar", timeframeWeekly: "Bu Hafta", noData: "Henüz skor yok. Bir oyun oyna!", playToGetPlaced: "Listeye girmek için bir oyun oyna! 🚀", beatTopScore: "Listenin zirvesine çıkmak için {score} puan yap! 🏆", rank: "#", player: "Oyuncu", score: "Skor", date: "Tarih" },
     mystats: { title: "Maç Geçmişim", gamesPlayed: "Oynanan Oyun", timeAttackGames: "Zamana Karşı", onlineGames: "1v1 Maçlar", totalCorrect: "Toplam Doğru", bestScore: "En İyi Skor (TA)", winRate: "Kazanma Oranı", wins: "Galibiyet", losses: "Mağlubiyet", noData: "İstatistiklerin için birkaç oyun oyna!", guestWarning: "Yerel geçmişi görüntülüyorsun. İlerlemeni asla kaybetmemek için lütfen giriş yap veya hesap oluştur; maç geçmişin kalıcı olarak senkronize edilip güvenceye alınsın!" },
     challenges: { title: "Görevler", daily: "Günlük Görev", weekly: "Haftalık Görev", findPair: "İki takımda da oynamış oyuncuları bul", yourScore: "Skorun", submitScore: "Skoru Gönder", alreadySubmitted: "Skor Gönderildi!", nextIn: "Sonraki göreve kalan", leaderboard: "Görev Liderlik Tablosu", noData: "Henüz kayıt yok. Görevi oyna!" },
     matchmaking: { searching: "Rakip aranıyor..." },
