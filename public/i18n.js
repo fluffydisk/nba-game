@@ -923,7 +923,7 @@ function detectLang() {
   return DEFAULT_LANG;
 }
 
-function t(key, vars) {
+function i18nTranslate(key, vars) {
   const parts = key.split(".");
   let node = translations[currentLang];
   for (const p of parts) node = node && node[p];
@@ -936,6 +936,17 @@ function t(key, vars) {
   if (!vars) return node;
   return node.replace(/\{\{(\w+)\}\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : `{{${k}}}`));
 }
+
+// Expose as window.t explicitly and defensively — some third-party UMD
+// bundles (e.g. Fuse.js) leak an internal helper named `t` onto the
+// global scope. Re-asserting this on every call to i18nTranslate's
+// public alias protects against load-order changes silently breaking
+// translations again in the future.
+Object.defineProperty(window, "t", {
+  configurable: true,
+  enumerable: true,
+  get() { return i18nTranslate; }
+});
 
 function i18nGetTaunts() {
   return (translations[currentLang].share && translations[currentLang].share.taunts)
