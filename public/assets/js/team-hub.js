@@ -165,7 +165,6 @@ document.title = `${team.name} Fan Hub | hoopknowledge.com`;
   document.head.appendChild(jsonLdEl);
 
   const subtitleEl = document.getElementById("who-am-i-subtitle");
-  const subtitleEl = document.getElementById("who-am-i-subtitle");
   if (subtitleEl && typeof t === "function") {
     subtitleEl.textContent = t("teamHub.whoAmI.subtitle", { team: team.name });
   }
