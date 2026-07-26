@@ -120,7 +120,7 @@ function renderTeamHeader(team) {
 document.title = `${team.name} Fan Hub | hoopknowledge.com`;
 
   const slug = window.location.pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
-  const pageUrl = `https://www.hoopknowledge.com/${slug}`;
+  const pageUrl = `https://hoopknowledge.com/${slug}`;
   const pageDescription = `Guess the mystery ${team.name} player from their career journey on hoopknowledge.com.`;
   const teamLogoUrl = `${LOGO_BASE_URL}/${team.id}/global/L/logo.svg`;
   const ogImageUrl = `https://hoopknowledge.com/assets/og/${slug}.png`;
@@ -162,7 +162,7 @@ document.title = `${team.name} Fan Hub | hoopknowledge.com`;
     "name": `${team.name} Fan Hub – Who Am I?`,
     "url": pageUrl,
     "description": pageDescription,
-    "isPartOf": { "@type": "WebSite", "name": "hoopknowledge.com", "url": "https://www.hoopknowledge.com/" }
+    "isPartOf": { "@type": "WebSite", "name": "hoopknowledge.com", "url": "https://hoopknowledge.com/" }
   });
   document.head.appendChild(jsonLdEl);
 
