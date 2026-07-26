@@ -85,6 +85,9 @@ function buildSvg(team, brand, logoDataUri) {
   <text x="460" y="290" font-size="${nameFontSize}" font-weight="800" fill="#f5f6f8" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">${escapeXml(team.name)}</text>
   <text x="460" y="345" font-size="34" font-weight="700" fill="${secondary}" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" letter-spacing="3">FAN HUB</text>
   <text x="460" y="420" font-size="28" font-weight="600" fill="#9aa1ad" text-anchor="start" font-family="Segoe UI, Arial, sans-serif">Guess the mystery player — "Who Am I?"</text>
+
+  <rect x="460" y="470" width="290" height="70" rx="35" fill="${primary}" />
+  <text x="605" y="516" font-size="30" font-weight="800" fill="#ffffff" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" letter-spacing="1">PLAY FREE →</text>
 </svg>`;
 }
 
