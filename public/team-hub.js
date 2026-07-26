@@ -76,6 +76,15 @@ async function loadData() {
 }
 
 function resolveTeamFromUrl() {
+  // Static pre-rendered pages (generate-team-pages.js) stamp the resolved
+  // team directly on <body data-team-abbr="LAL">, so we trust that first —
+  // it's exact and avoids any slug-matching ambiguity.
+  const bodyAbbr = document.body.getAttribute("data-team-abbr");
+  if (bodyAbbr) {
+    const byAbbr = teamsData.find((t) => t.abbr === bodyAbbr);
+    if (byAbbr) return byAbbr;
+  }
+
   const slug = window.location.pathname.replace(/^\/+|\/+$/g, "").toLowerCase().trim();
   if (!slug) return null;
   const normalizedSlug = slug;

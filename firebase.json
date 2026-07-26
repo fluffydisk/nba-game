@@ -10,8 +10,7 @@
       { "source": "/sitemap.xml", "destination": "/sitemap.xml" },
       { "source": "/robots.txt", "destination": "/robots.txt" },
       { "source": "/teams", "destination": "/teams.html" },
-      { "source": "**/*.@(css|js|json|xml|txt|png|jpg|jpeg|gif|svg|webp|ico)", "destination": "/$0" },
-      { "source": "/:teamSlug", "destination": "/team-hub.html" }
+      { "source": "**/*.@(css|js|json|xml|txt|png|jpg|jpeg|gif|svg|webp|ico)", "destination": "/$0" }
     ]
   },
   "firestore": {
