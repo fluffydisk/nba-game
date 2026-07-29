@@ -14,6 +14,9 @@
 // richer schema proves out. Do not merge them silently.
 // ==========================================
 
+(function() {
+"use strict";
+
 const LOGO_BASE_URL = "https://cdn.nba.com/logos/nba";
 const MAX_SUGGESTIONS = 8;
 
@@ -1059,3 +1062,4 @@ if ("serviceWorker" in navigator) {
       .catch((err) => console.warn("⚠️ SW registration failed:", err));
   });
 }
+})();

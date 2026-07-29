@@ -20,6 +20,7 @@ body.team-hub-page {
   overflow-x: clip;
   width: 100%;
   display: block;
+  padding-bottom: 90px;
 }
 
 .team-hub-page img,
@@ -33,43 +34,69 @@ body.team-hub-page {
 }
 
 .team-hub-header {
-  max-width: 480px;
-  margin: 40px auto 24px;
+  max-width: 600px;
+  margin: 32px auto 24px;
   padding: 0 20px;
   text-align: center;
   width: 100%;
 }
 
 .team-hub-back-link {
-  display: inline-block;
-  margin-bottom: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 0.85rem;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
   font-weight: 700;
+  padding: 6px 14px;
+  border-radius: var(--radius, 10px);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--card-border);
+  transition: all 0.2s ease;
 }
 
 .team-hub-back-link:hover {
-  color: var(--team-primary);
+  color: var(--chalk-white, #f5f3ee);
+  border-color: var(--team-primary);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: 0 0 12px var(--team-primary-glow);
+  transform: translateY(-1px);
 }
 
 .team-hub-logo {
-  width: 88px;
-  height: 88px;
+  width: 96px;
+  height: 96px;
   object-fit: contain;
-  margin: 0 auto 12px;
+  margin: 0 auto 14px;
   display: block;
-  filter: drop-shadow(0 0 18px var(--team-primary-glow));
+  filter: drop-shadow(0 0 20px var(--team-primary-glow));
+  transition: transform 0.3s ease, filter 0.3s ease;
+}
+
+.team-hub-logo:hover {
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 28px var(--team-primary-glow));
 }
 
 .team-hub-name {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 6vw, 3.1rem);
-  letter-spacing: 0.01em;
+  font-size: clamp(2.2rem, 6.5vw, 3.5rem);
+  letter-spacing: 0.02em;
   line-height: 1.05;
   color: var(--chalk-white, var(--text-primary));
   text-transform: uppercase;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
+}
+
+.who-am-i-card .title {
+  font-family: var(--font-display) !important;
+  font-size: clamp(1.8rem, 4vw, 2.4rem) !important;
+  letter-spacing: 0.02em !important;
+  text-transform: uppercase !important;
+  color: var(--chalk-white, #f5f3ee) !important;
 }
 
 .team-hub-abbr {
