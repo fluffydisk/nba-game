@@ -17,10 +17,8 @@
 const LOGO_BASE_URL = "https://cdn.nba.com/logos/nba";
 const MAX_SUGGESTIONS = 8;
 
-// How many wrong attempts reveal each hint tier. Index = attempt number - 1.
-// Tier order matches the spec: position/jersey -> physical -> college/draft
-// -> career stats -> awards -> blurred headshot.
-const HINT_TIERS = ["basics", "physical", "college", "stats", "awards", "photo"];
+// LoLdle-style attribute columns shown for each guess row.
+const GUESS_COLUMNS = ["player", "position", "height", "country", "college", "draft", "ppg", "awards"];
 
 let teamsData = [];
 let whoamiPlayers = [];
@@ -31,7 +29,6 @@ let currentPool = [];
 let currentTarget = null;
 let lastTargetName = null;
 let wrongAttempts = 0;
-let revealedTiers = new Set();
 let fuseInstance = null;
 let activeSuggestionIndex = -1;
 
@@ -279,11 +276,12 @@ function selectDifficulty(difficulty) {
 function renderGameScreen() {
   const card = document.getElementById("mystery-card");
   card.innerHTML = `
-    <div id="mystery-avatar" class="mystery-avatar">?</div>
-
     <div id="mystery-journey" class="mystery-journey"></div>
 
-    <div id="mystery-hints" class="mystery-hints"></div>
+    <div id="guess-board" class="guess-board">
+      <div id="guess-grid-headers" class="guess-grid-headers" hidden></div>
+      <div id="guess-history" class="guess-history"></div>
+    </div>
 
     <div id="mystery-name" class="mystery-name"></div>
     <div id="mystery-success" class="mystery-success" hidden>${
@@ -355,8 +353,8 @@ function renderJourney(player) {
 
 function setupFuse(pool) {
   if (typeof Fuse === "undefined") return;
-  // Search across display_name AND aliases so e.g. "Stockton" or "Ochai" match too.
-  fuseInstance = new Fuse(pool, {
+  // Search across all players so guesses can eliminate anyone in the dataset.
+  fuseInstance = new Fuse(whoamiPlayers, {
     keys: ["display_name", "aliases"],
     threshold: 0.4,
     distance: 100,
@@ -366,28 +364,27 @@ function setupFuse(pool) {
 
 function resetGuessState() {
   wrongAttempts = 0;
-  revealedTiers = new Set();
   const input = document.getElementById("mystery-guess-input");
   const successEl = document.getElementById("mystery-success");
   const nameEl = document.getElementById("mystery-name");
-  const avatarEl = document.getElementById("mystery-avatar");
   const nextBtn = document.getElementById("mystery-next-btn");
   const guessRow = document.getElementById("mystery-guess-row");
   const attemptsEl = document.getElementById("mystery-attempts");
-  const hintsEl = document.getElementById("mystery-hints");
+  const historyEl = document.getElementById("guess-history");
+  const headersEl = document.getElementById("guess-grid-headers");
 
   input.value = "";
   input.disabled = false;
   successEl.hidden = true;
   nameEl.textContent = "";
-  avatarEl.textContent = "?";
-  avatarEl.classList.remove("is-revealed");
-  avatarEl.style.backgroundImage = "";
-  avatarEl.style.filter = "";
   nextBtn.style.display = "none";
   guessRow.style.display = "flex";
   attemptsEl.textContent = "";
-  if (hintsEl) hintsEl.innerHTML = "";
+  if (historyEl) historyEl.innerHTML = "";
+  if (headersEl) {
+    headersEl.innerHTML = "";
+    headersEl.hidden = true;
+  }
   closeSuggestions();
 }
 
@@ -451,127 +448,212 @@ function setActiveSuggestion(index) {
   input.value = activeLi.dataset.name;
 }
 
-// ---------- Hint system ----------
-// Each wrong guess unlocks the next tier in HINT_TIERS, in order.
-// Hints accumulate — once unlocked, a hint stays visible for the round.
+// ---------- Attribute comparison (LoLdle-style) ----------
 
-function hintLabel(key) {
-  const labels = {
-    basics: "teamHub.whoAmI.hint.basics",
-    physical: "teamHub.whoAmI.hint.physical",
-    college: "teamHub.whoAmI.hint.college",
-    stats: "teamHub.whoAmI.hint.stats",
-    awards: "teamHub.whoAmI.hint.awards",
-    photo: "teamHub.whoAmI.hint.photo"
+function columnLabel(key) {
+  const labelKey = `teamHub.whoAmI.columns.${key}`;
+  const fallbacks = {
+    player: "Player",
+    position: "Position",
+    height: "Height",
+    country: "Country",
+    college: "College",
+    draft: "Draft",
+    ppg: "PPG",
+    awards: "Awards"
   };
-  const fallback = {
-    basics: "Position & Jersey",
-    physical: "Height, Weight & Country",
-    college: "College & Draft",
-    stats: "Career Stats",
-    awards: "Awards",
-    photo: "Photo"
+  return typeof t === "function" ? t(labelKey) : fallbacks[key];
+}
+
+function parseHeightToInches(heightStr) {
+  const match = String(heightStr || "").match(/^(\d+)-(\d+)$/);
+  if (!match) return null;
+  return Number(match[1]) * 12 + Number(match[2]);
+}
+
+function parseDraftYear(draftStr) {
+  const match = String(draftStr || "").match(/(\d{4})/);
+  return match ? Number(match[1]) : null;
+}
+
+function getPositionParts(position) {
+  return String(position || "")
+    .split("-")
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function compareExact(guessVal, targetVal) {
+  if (!guessVal || !targetVal) return "wrong";
+  return normalizeText(guessVal) === normalizeText(targetVal) ? "correct" : "wrong";
+}
+
+function comparePosition(guessPos, targetPos) {
+  if (!guessPos || !targetPos) return "wrong";
+  if (normalizeText(guessPos) === normalizeText(targetPos)) return "correct";
+  const guessParts = getPositionParts(guessPos);
+  const targetParts = getPositionParts(targetPos);
+  return guessParts.some((part) => targetParts.includes(part)) ? "partial" : "wrong";
+}
+
+function compareNumeric(guessNum, targetNum) {
+  if (guessNum == null || targetNum == null) return { status: "wrong", direction: null };
+  if (guessNum === targetNum) return { status: "correct", direction: null };
+  return {
+    status: "wrong",
+    direction: guessNum < targetNum ? "up" : "down"
   };
-  return typeof t === "function" ? t(labels[key]) : fallback[key];
 }
 
-function buildHintValue(key, player) {
-  const p = player.profile || {};
-  const a = player.awards || {};
-  switch (key) {
-    case "basics": {
-      const jersey = Array.isArray(p.jersey_numbers) && p.jersey_numbers.length
-        ? `#${p.jersey_numbers.join(", #")}`
-        : "—";
-      return `${p.position || "—"} · ${jersey}`;
-    }
-    case "physical":
-      return `${p.height || "—"} · ${p.weight ? p.weight + " lb" : "—"} · ${p.country || "—"}`;
-    case "college":
-      return `${p.college || "—"} · ${p.draft || "—"}`;
-    case "stats": {
-      const s = p.stats || {};
-      const ppg = typeof s.ppg === "number" ? s.ppg.toFixed(1) : "—";
-      const rpg = typeof s.rpg === "number" ? s.rpg.toFixed(1) : "—";
-      const apg = typeof s.apg === "number" ? s.apg.toFixed(1) : "—";
-      return `${ppg} PPG · ${rpg} RPG · ${apg} APG`;
-    }
-    case "awards": {
-      const bits = [];
-      if (a.is_nba_75_legend) bits.push("NBA 75th Anniversary Team");
-      if (a.all_star_selected) bits.push(`${a.all_star_count || 0}x All-Star`);
-      if (a.mvp_count) bits.push(`${a.mvp_count}x MVP`);
-      if (a.championships) bits.push(`${a.championships}x Champion`);
-      return bits.length ? bits.join(" · ") : (typeof t === "function" ? t("teamHub.whoAmI.hint.noAwards") : "No major awards on record");
-    }
-    default:
-      return "";
+function formatPpg(stats) {
+  return typeof stats?.ppg === "number" ? stats.ppg.toFixed(1) : "—";
+}
+
+function formatDraft(draft) {
+  const year = parseDraftYear(draft);
+  if (year) return String(year);
+  if (/undrafted/i.test(String(draft || ""))) {
+    return typeof t === "function" ? t("teamHub.whoAmI.undrafted") : "Undrafted";
   }
+  return "—";
 }
 
-function renderHint(key, player) {
-  const hintsEl = document.getElementById("mystery-hints");
-  if (!hintsEl) return;
+function awardsSummary(awards) {
+  const bits = [];
+  if (awards?.is_nba_75_legend) bits.push("75th");
+  if (awards?.all_star_selected) bits.push(`${awards.all_star_count || 0}x AS`);
+  if (awards?.mvp_count) bits.push(`${awards.mvp_count}x MVP`);
+  if (awards?.championships) bits.push(`${awards.championships}x 🏆`);
+  return bits.length
+    ? bits.join(" · ")
+    : (typeof t === "function" ? t("teamHub.whoAmI.hint.noAwards") : "None");
+}
 
-  if (key === "photo") {
-    const url = player.media && player.media.headshot_url;
-    if (!isSafeHeadshotUrl(url)) return;
-    const wrap = document.createElement("div");
-    wrap.className = "journey-badge";
-    wrap.style.display = "flex";
-    wrap.style.gap = "8px";
-    wrap.innerHTML = `<span>${hintLabel("photo")}</span>`;
-    hintsEl.appendChild(wrap);
+function awardsMatchFlags(awards) {
+  return {
+    legend: Boolean(awards?.is_nba_75_legend),
+    allStar: Boolean(awards?.all_star_selected),
+    mvp: Boolean(awards?.mvp_count),
+    champion: Boolean(awards?.championships)
+  };
+}
 
-    // Blurred headshot goes into the avatar circle itself.
-    const avatarEl = document.getElementById("mystery-avatar");
-    avatarEl.textContent = "";
-    avatarEl.style.backgroundImage = `url(${JSON.stringify(url)})`;
-    avatarEl.style.backgroundSize = "cover";
-    avatarEl.style.backgroundPosition = "center";
-    avatarEl.style.filter = "blur(6px)";
-    return;
+function compareAwards(guessAwards, targetAwards) {
+  const guess = awardsMatchFlags(guessAwards);
+  const target = awardsMatchFlags(targetAwards);
+  const keys = ["legend", "allStar", "mvp", "champion"];
+  const matches = keys.filter((key) => guess[key] && target[key]).length;
+  const guessHas = keys.some((key) => guess[key]);
+  const targetHas = keys.some((key) => target[key]);
+
+  if (!guessHas && !targetHas) return "correct";
+  if (matches === keys.filter((key) => target[key]).length && matches === keys.filter((key) => guess[key]).length) {
+    return "correct";
+  }
+  if (matches > 0) return "partial";
+  return "wrong";
+}
+
+function compareDraft(guessDraft, targetDraft) {
+  const guessUndrafted = /undrafted/i.test(String(guessDraft || ""));
+  const targetUndrafted = /undrafted/i.test(String(targetDraft || ""));
+  if (guessUndrafted && targetUndrafted) return { status: "correct", direction: null };
+  if (guessUndrafted || targetUndrafted) return { status: "wrong", direction: null };
+  return compareNumeric(parseDraftYear(guessDraft), parseDraftYear(targetDraft));
+}
+
+function compareAttributes(guessPlayer, targetPlayer) {
+  const gp = guessPlayer.profile || {};
+  const tp = targetPlayer.profile || {};
+  const isSamePlayer = guessPlayer.id === targetPlayer.id;
+
+  const heightCmp = compareNumeric(parseHeightToInches(gp.height), parseHeightToInches(tp.height));
+  const draftCmp = compareDraft(gp.draft, tp.draft);
+  const ppgCmp = compareNumeric(
+    typeof gp.stats?.ppg === "number" ? gp.stats.ppg : null,
+    typeof tp.stats?.ppg === "number" ? tp.stats.ppg : null
+  );
+
+  return {
+    player: { status: isSamePlayer ? "correct" : "neutral", value: guessPlayer.display_name, player: guessPlayer },
+    position: { status: isSamePlayer ? "correct" : comparePosition(gp.position, tp.position), value: gp.position || "—" },
+    height: { status: isSamePlayer ? "correct" : heightCmp.status, value: gp.height || "—", direction: isSamePlayer ? null : heightCmp.direction },
+    country: { status: isSamePlayer ? "correct" : compareExact(gp.country, tp.country), value: gp.country || "—" },
+    college: { status: isSamePlayer ? "correct" : compareExact(gp.college, tp.college), value: gp.college || "—" },
+    draft: { status: isSamePlayer ? "correct" : draftCmp.status, value: formatDraft(gp.draft), direction: isSamePlayer ? null : draftCmp.direction },
+    ppg: { status: isSamePlayer ? "correct" : ppgCmp.status, value: formatPpg(gp.stats), direction: isSamePlayer ? null : ppgCmp.direction },
+    awards: { status: isSamePlayer ? "correct" : compareAwards(guessPlayer.awards, targetPlayer.awards), value: awardsSummary(guessPlayer.awards) }
+  };
+}
+
+function findPlayerByGuess(rawGuess) {
+  const guess = normalizeText(rawGuess);
+  if (!guess) return null;
+  return whoamiPlayers.find((player) => {
+    if (normalizeText(player.display_name) === guess) return true;
+    return Array.isArray(player.aliases) && player.aliases.some((alias) => normalizeText(alias) === guess);
+  }) || null;
+}
+
+function renderGuessHeaders() {
+  const headersEl = document.getElementById("guess-grid-headers");
+  if (!headersEl || !headersEl.hidden) return;
+  headersEl.innerHTML = GUESS_COLUMNS
+    .map((key) => `<div class="guess-col-header">${escapeHtml(columnLabel(key))}</div>`)
+    .join("");
+  headersEl.hidden = false;
+}
+
+function renderPlayerTile(player) {
+  const headshot = player.media && player.media.headshot_url;
+  if (isSafeHeadshotUrl(headshot)) {
+    return `<img src="${escapeHtml(headshot)}" alt="">`;
+  }
+  return `<span class="guess-tile-initials">${escapeHtml(getInitials(player.display_name))}</span>`;
+}
+
+function renderGuessTile(key, tile) {
+  if (key === "player") {
+    const statusClass = tile.status === "neutral" ? "" : ` is-${tile.status}`;
+    return `
+      <div class="guess-tile guess-tile-player${statusClass}">
+        ${renderPlayerTile(tile.player)}
+        <span class="guess-player-name">${escapeHtml(tile.value)}</span>
+      </div>
+    `;
   }
 
-  const badge = document.createElement("span");
-  badge.className = "journey-badge";
-  badge.textContent = `${hintLabel(key)}: ${buildHintValue(key, player)}`;
-  hintsEl.appendChild(badge);
+  const statusClass = tile.status === "neutral" ? "" : ` is-${tile.status}`;
+  const arrow = tile.direction === "up" ? "↑" : tile.direction === "down" ? "↓" : "";
+  return `
+    <div class="guess-tile${statusClass}">
+      <span class="guess-tile-value">${escapeHtml(tile.value)}</span>
+      ${arrow ? `<span class="guess-tile-arrow">${arrow}</span>` : ""}
+    </div>
+  `;
 }
 
-function revealNextHintTier() {
-  // wrongAttempts is 1-based by the time this runs (incremented just before).
-  const tierIndex = wrongAttempts - 1;
-  if (tierIndex < 0 || tierIndex >= HINT_TIERS.length) return;
-  const tier = HINT_TIERS[tierIndex];
-  if (revealedTiers.has(tier)) return;
-  revealedTiers.add(tier);
-  renderHint(tier, currentTarget);
+function renderGuessRow(guessPlayer, targetPlayer) {
+  renderGuessHeaders();
+  const comparison = compareAttributes(guessPlayer, targetPlayer);
+  const row = document.createElement("div");
+  row.className = "guess-row";
+  row.innerHTML = GUESS_COLUMNS.map((key) => renderGuessTile(key, comparison[key])).join("");
+  document.getElementById("guess-history").appendChild(row);
+  row.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 // ---------- Guess handling ----------
 
 function revealAnswer() {
   const nameEl = document.getElementById("mystery-name");
-  const avatarEl = document.getElementById("mystery-avatar");
   const successEl = document.getElementById("mystery-success");
   const nextBtn = document.getElementById("mystery-next-btn");
   const guessRow = document.getElementById("mystery-guess-row");
   const input = document.getElementById("mystery-guess-input");
 
   nameEl.textContent = currentTarget.display_name;
-
-  const headshot = currentTarget.media && currentTarget.media.headshot_url;
-  if (isSafeHeadshotUrl(headshot)) {
-    avatarEl.textContent = "";
-    avatarEl.style.backgroundImage = `url(${JSON.stringify(headshot)})`;
-    avatarEl.style.backgroundSize = "cover";
-    avatarEl.style.backgroundPosition = "center";
-    avatarEl.style.filter = "none";
-  } else {
-    avatarEl.textContent = getInitials(currentTarget.display_name);
-  }
-  avatarEl.classList.add("is-revealed");
+  renderGuessRow(currentTarget, currentTarget);
 
   successEl.hidden = false;
   guessRow.style.display = "none";
@@ -616,10 +698,16 @@ function checkGuess(rawGuess) {
     return;
   }
 
+  const guessedPlayer = findPlayerByGuess(rawGuess);
+  if (!guessedPlayer) {
+    playShakeAnimation();
+    return;
+  }
+
   wrongAttempts += 1;
   updateAttemptsLabel();
   playShakeAnimation();
-  revealNextHintTier();
+  renderGuessRow(guessedPlayer, currentTarget);
 }
 
 // ---------- Misc states ----------
@@ -687,6 +775,12 @@ document.addEventListener("langchange", () => {
   const attemptsEl = document.getElementById("mystery-attempts");
   if (attemptsEl && typeof t === "function" && currentTarget) {
     attemptsEl.textContent = t("teamHub.whoAmI.attemptsLabel", { count: wrongAttempts });
+  }
+  const headersEl = document.getElementById("guess-grid-headers");
+  if (headersEl && !headersEl.hidden && typeof t === "function") {
+    headersEl.innerHTML = GUESS_COLUMNS
+      .map((key) => `<div class="guess-col-header">${escapeHtml(columnLabel(key))}</div>`)
+      .join("");
   }
 });
 

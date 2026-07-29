@@ -26,6 +26,17 @@ const translations = {
         nextBtn: "Next Player",
         attemptsLabel: "Attempts: {{count}}",
         empty: "No player data available for this team yet.",
+        undrafted: "Undrafted",
+        columns: {
+          player: "Player",
+          position: "Position",
+          height: "Height",
+          country: "Country",
+          college: "College",
+          draft: "Draft",
+          ppg: "PPG",
+          awards: "Awards"
+        },
         hint: {
           basics: "Position & Jersey",
           physical: "Height, Weight & Country",
@@ -251,6 +262,17 @@ const translations = {
         nextBtn: "Sıradaki Oyuncu",
         attemptsLabel: "Deneme: {{count}}",
         empty: "Bu takım için henüz oyuncu verisi yok.",
+        undrafted: "Draftsız",
+        columns: {
+          player: "Oyuncu",
+          position: "Pozisyon",
+          height: "Boy",
+          country: "Ülke",
+          college: "Üniversite",
+          draft: "Draft",
+          ppg: "PPG",
+          awards: "Ödüller"
+        },
         hint: {
           basics: "Pozisyon ve Forma",
           physical: "Boy, Kilo ve Ülke",
@@ -438,6 +460,17 @@ const translations = {
         nextBtn: "Nächster Spieler",
         attemptsLabel: "Versuche: {{count}}",
         empty: "Für dieses Team sind noch keine Spielerdaten verfügbar.",
+        undrafted: "Undrafted",
+        columns: {
+          player: "Spieler",
+          position: "Position",
+          height: "Größe",
+          country: "Land",
+          college: "College",
+          draft: "Draft",
+          ppg: "PPG",
+          awards: "Auszeichnungen"
+        },
         hint: {
           basics: "Position & Trikot",
           physical: "Größe, Gewicht & Land",
@@ -623,6 +656,17 @@ const translations = {
         nextBtn: "Siguiente jugador",
         attemptsLabel: "Intentos: {{count}}",
         empty: "Aún no hay datos de jugadores para este equipo.",
+        undrafted: "No drafteado",
+        columns: {
+          player: "Jugador",
+          position: "Posición",
+          height: "Altura",
+          country: "País",
+          college: "Universidad",
+          draft: "Draft",
+          ppg: "PPG",
+          awards: "Premios"
+        },
         hint: {
           basics: "Posición y dorsal",
           physical: "Altura, peso y país",
@@ -808,6 +852,17 @@ const translations = {
         nextBtn: "Joueur suivant",
         attemptsLabel: "Essais : {{count}}",
         empty: "Aucune donnée de joueur disponible pour cette équipe pour le moment.",
+        undrafted: "Non drafté",
+        columns: {
+          player: "Joueur",
+          position: "Poste",
+          height: "Taille",
+          country: "Pays",
+          college: "Université",
+          draft: "Draft",
+          ppg: "PPG",
+          awards: "Récompenses"
+        },
         hint: {
           basics: "Poste et numéro",
           physical: "Taille, poids et pays",

@@ -86,9 +86,10 @@ body.team-hub-page {
 }
 
 .who-am-i-card {
-  max-width: 480px;
+  max-width: 960px;
   margin: 0 auto 40px;
   padding: 0 20px;
+  width: 100%;
 }
 
 .mystery-card {
@@ -362,5 +363,190 @@ body.team-hub-page {
   .mystery-difficulty-btn {
     min-width: 110px;
     flex: 1;
+  }
+}
+
+/* ==========================================
+   TEAM HUB — Phase 3: LoLdle-style guess grid
+   Color-coded attribute tiles per guess row.
+   ========================================== */
+
+:root {
+  --tile-correct: #538d4e;
+  --tile-partial: #b59f3b;
+  --tile-wrong: #39394a;
+  --tile-wrong-text: #ffffff;
+}
+
+.mystery-card {
+  text-align: left;
+}
+
+.guess-board {
+  margin: 20px 0 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.guess-grid-headers,
+.guess-row {
+  display: grid;
+  grid-template-columns: 72px repeat(7, minmax(68px, 1fr));
+  gap: 4px;
+  min-width: 620px;
+}
+
+.guess-grid-headers {
+  margin-bottom: 4px;
+}
+
+.guess-col-header {
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.2;
+  padding: 0 2px 6px;
+  word-break: break-word;
+}
+
+.guess-history {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guess-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  border-radius: 4px;
+  padding: 6px 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  color: #fff;
+  word-break: break-word;
+  position: relative;
+  animation: tile-flip-in 0.35s ease backwards;
+}
+
+@keyframes tile-flip-in {
+  from {
+    opacity: 0;
+    transform: rotateX(50deg) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: rotateX(0) scale(1);
+  }
+}
+
+.guess-tile.is-correct {
+  background: var(--tile-correct);
+  color: #fff;
+}
+
+.guess-tile.is-partial {
+  background: var(--tile-partial);
+  color: #fff;
+}
+
+.guess-tile.is-wrong {
+  background: var(--tile-wrong);
+  color: var(--tile-wrong-text);
+}
+
+.guess-tile-player {
+  min-height: 72px;
+  padding: 4px;
+  gap: 3px;
+}
+
+.guess-tile-player img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.guess-tile-player .guess-player-name {
+  font-size: 0.58rem;
+  font-weight: 800;
+  line-height: 1.15;
+  max-height: 2.3em;
+  overflow: hidden;
+}
+
+.guess-tile-initials {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.3);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+}
+
+.guess-tile-arrow {
+  display: block;
+  font-size: 0.85rem;
+  line-height: 1;
+  margin-top: 2px;
+  opacity: 0.9;
+}
+
+.guess-tile-value {
+  display: block;
+}
+
+.mystery-name,
+.mystery-success,
+.mystery-attempts {
+  text-align: center;
+}
+
+.mystery-card > .btn {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.mystery-guess-row {
+  margin-top: 20px;
+}
+
+.mystery-journey {
+  text-align: center;
+}
+
+@media (max-width: 800px) {
+  .guess-grid-headers,
+  .guess-row {
+    grid-template-columns: 64px repeat(7, minmax(58px, 1fr));
+    min-width: 540px;
+  }
+
+  .guess-tile {
+    min-height: 52px;
+    font-size: 0.66rem;
+  }
+
+  .guess-col-header {
+    font-size: 0.58rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guess-tile {
+    animation: none;
   }
 }
