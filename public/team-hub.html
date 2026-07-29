@@ -135,6 +135,21 @@
     </div>
   </div>
 
+  <div id="hint-modal-overlay" class="modal-overlay hint-modal-overlay" role="dialog" aria-modal="true" hidden>
+    <div class="modal-card hint-modal-card">
+      <div class="hint-modal-header">
+        <h3 id="hint-modal-title" class="hint-modal-title">İpucu</h3>
+        <button id="close-hint-modal-btn" class="hint-modal-close-btn" type="button" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="hint-modal-body" class="hint-modal-body"></div>
+      <div class="hint-modal-actions">
+        <button id="hint-modal-ok-btn" class="btn btn-primary hint-modal-ok-btn" type="button">Kapat</button>
+      </div>
+    </div>
+  </div>
+
   <header class="team-hub-header">
     <a href="/teams" class="team-hub-back-link"><i data-lucide="arrow-left" aria-hidden="true"></i> <span data-i18n="teamHub.back">← All Teams</span></a>
     <img id="team-hub-logo" class="team-hub-logo" src="" alt="" hidden>

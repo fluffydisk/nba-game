@@ -293,14 +293,14 @@ function selectDifficulty(difficulty) {
 // ---------- Game screen (rebuilds the mystery-card markup after difficulty pick) ----------
 
 function isHintUnlocked(tab) {
-  if (tab === "career") return true;
-  if (tab === "accolades") return wrongAttempts >= 3;
-  if (tab === "photo") return wrongAttempts >= 5;
+  if (tab === "career") return wrongAttempts >= 2;
+  if (tab === "accolades") return wrongAttempts >= 4;
+  if (tab === "photo") return wrongAttempts >= 6;
   return false;
 }
 
 function resetHintState() {
-  activeHintTab = "career";
+  activeHintTab = null;
 }
 
 function getPlayerTeamStintsYears(player, teamAbbr) {
@@ -333,10 +333,10 @@ function renderTopStintHeader(player) {
   `;
 }
 
-function renderActiveHintContent() {
-  if (!currentTarget) return "";
+function renderActiveHintContent(tab = activeHintTab) {
+  if (!currentTarget || !tab) return "";
 
-  if (activeHintTab === "career") {
+  if (tab === "career") {
     const title = typeof t === "function" ? t("teamHub.whoAmI.hint.careerTitle") : "TÜM KARİYER YOLU";
     let journeyBadgesHtml = "";
     if (Array.isArray(currentTarget.career_stints)) {
@@ -355,7 +355,7 @@ function renderActiveHintContent() {
     `;
   }
 
-  if (activeHintTab === "accolades") {
+  if (tab === "accolades") {
     const title = typeof t === "function" ? t("teamHub.whoAmI.hint.accoladesTitle") : "Championships & Awards";
     const awards = currentTarget.awards || {};
     const accoladeItems = [];
@@ -382,7 +382,7 @@ function renderActiveHintContent() {
     `;
   }
 
-  if (activeHintTab === "photo") {
+  if (tab === "photo") {
     const title = typeof t === "function" ? t("teamHub.whoAmI.hint.photoTitle") : "Blurred Headshot Photo";
     const headshot = currentTarget.media && currentTarget.media.headshot_url;
     let photoHtml = "";
@@ -405,6 +405,51 @@ function renderActiveHintContent() {
   return "";
 }
 
+function openHintModal(tab) {
+  activeHintTab = tab;
+  const overlay = document.getElementById("hint-modal-overlay");
+  const titleEl = document.getElementById("hint-modal-title");
+  const bodyEl = document.getElementById("hint-modal-body");
+  if (!overlay || !bodyEl) return;
+
+  const titles = {
+    career: typeof t === "function" ? t("teamHub.whoAmI.hint.careerTab") : "Kariyer Yolu",
+    accolades: typeof t === "function" ? t("teamHub.whoAmI.hint.accoladesTab") : "Ödüller & Başarılar",
+    photo: typeof t === "function" ? t("teamHub.whoAmI.hint.photoTab") : "Blurlu Fotoğraf"
+  };
+
+  if (titleEl) titleEl.textContent = titles[tab] || "İpucu";
+  bodyEl.innerHTML = renderActiveHintContent(tab);
+
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons();
+  }
+
+  overlay.hidden = false;
+  overlay.classList.add("is-visible");
+}
+
+function closeHintModal() {
+  const overlay = document.getElementById("hint-modal-overlay");
+  if (!overlay) return;
+  overlay.classList.remove("is-visible");
+  overlay.hidden = true;
+}
+
+function setupHintModalEvents() {
+  const closeBtn = document.getElementById("close-hint-modal-btn");
+  const okBtn = document.getElementById("hint-modal-ok-btn");
+  const overlay = document.getElementById("hint-modal-overlay");
+
+  if (closeBtn) closeBtn.onclick = closeHintModal;
+  if (okBtn) okBtn.onclick = closeHintModal;
+  if (overlay) {
+    overlay.onclick = (e) => {
+      if (e.target === overlay) closeHintModal();
+    };
+  }
+}
+
 function showLockToast(neededGuesses) {
   let toastEl = document.getElementById("hint-lock-toast");
   if (!toastEl) {
@@ -415,7 +460,7 @@ function showLockToast(neededGuesses) {
   }
   const msg = typeof t === "function"
     ? t("teamHub.whoAmI.hint.lockedTabMsg", { count: neededGuesses })
-    : `Unlocks after ${neededGuesses} wrong guesses!`;
+    : `${neededGuesses} yanlış tahminden sonra açılır!`;
 
   toastEl.textContent = msg;
   toastEl.classList.add("is-visible");
@@ -439,28 +484,31 @@ function checkGiveUpVisibility() {
 
 function renderHintSection() {
   const tabsContainer = document.getElementById("mystery-hint-tabs");
-  const displayCard = document.getElementById("hint-display-card");
   if (!currentTarget) return;
 
+  const isCareerUnlocked = isHintUnlocked("career");
   const isAccoladesUnlocked = isHintUnlocked("accolades");
   const isPhotoUnlocked = isHintUnlocked("photo");
 
+  const careerLabel = isCareerUnlocked
+    ? (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "AÇILDI")
+    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 2 }) : "2 DENEMEDE");
+
   const accoladesLabel = isAccoladesUnlocked
     ? (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "AÇILDI")
-    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 3 }) : "3 DENEMEDE");
+    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 4 }) : "4 DENEMEDE");
 
   const photoLabel = isPhotoUnlocked
     ? (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "AÇILDI")
-    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 5 }) : "5 DENEMEDE");
-
-  const careerLabel = typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "AÇILDI";
+    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 6 }) : "6 DENEMEDE");
 
   if (tabsContainer) {
     tabsContainer.innerHTML = `
       <div class="hint-nav-tabs">
-        <button type="button" class="hint-tab-btn ${activeHintTab === 'career' ? 'is-active' : ''} is-unlocked" data-tab="career">
+        <button type="button" class="hint-tab-btn ${activeHintTab === 'career' ? 'is-active' : ''} ${isCareerUnlocked ? 'is-unlocked' : 'is-locked'}" data-tab="career">
           <div class="hint-tab-icon-ring">
             <i data-lucide="route" class="hint-tab-lucide"></i>
+            ${!isCareerUnlocked ? '<span class="hint-lock-overlay"><i data-lucide="lock" class="hint-lock-icon"></i></span>' : ''}
           </div>
           <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.careerTab") : "Kariyer Yolu"}</div>
           <div class="hint-tab-badge">${careerLabel}</div>
@@ -493,18 +541,13 @@ function renderHintSection() {
           btn.classList.remove("is-shaking-lock");
           void btn.offsetWidth;
           btn.classList.add("is-shaking-lock");
-          const needed = tab === "accolades" ? 3 : 5;
+          const needed = tab === "career" ? 2 : tab === "accolades" ? 4 : 6;
           showLockToast(needed);
           return;
         }
-        activeHintTab = tab;
-        renderHintSection();
+        openHintModal(tab);
       });
     });
-  }
-
-  if (displayCard) {
-    displayCard.innerHTML = renderActiveHintContent();
   }
 
   if (window.lucide && typeof window.lucide.createIcons === "function") {
@@ -520,7 +563,6 @@ function renderGameScreen() {
   card.innerHTML = `
     <div id="mystery-hint-tabs" class="mystery-hint-tabs"></div>
     <div id="mystery-stint-years" class="mystery-stint-years"></div>
-    <div id="hint-display-card" class="hint-display-card"></div>
 
     <div id="mystery-guess-row" class="mystery-guess-row">
       <input
@@ -550,7 +592,7 @@ function renderGameScreen() {
       </button>
     </div>
 
-    <button id="mystery-next-btn" class="btn btn-primary" style="margin-top:16px; display:none;">
+    <button id="mystery-next-btn" class="btn btn-primary mystery-next-btn" style="display:none;">
       ${typeof t === "function" ? t("teamHub.whoAmI.nextBtn") : "Next Player"}
     </button>
   `;
@@ -581,6 +623,7 @@ function renderGameScreen() {
 
   document.getElementById("mystery-giveup-btn").addEventListener("click", giveUpRound);
   document.getElementById("mystery-next-btn").addEventListener("click", startNewRound);
+  setupHintModalEvents();
 }
 
 function renderJourney(player) {

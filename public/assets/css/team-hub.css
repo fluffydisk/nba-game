@@ -1027,6 +1027,118 @@ body.team-hub-page {
   color: #e74c3c;
 }
 
+/* Full-Width Next Player Button */
+#mystery-next-btn,
+.mystery-next-btn {
+  width: 100% !important;
+  display: block;
+  font-family: var(--font-body) !important;
+  font-size: 1.05rem !important;
+  font-weight: 800 !important;
+  padding: 14px 20px !important;
+  border-radius: 12px !important;
+  margin-top: 20px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  background: var(--team-primary, var(--accent)) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 20px var(--team-primary-glow) !important;
+  text-align: center !important;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+#mystery-next-btn:hover,
+.mystery-next-btn:hover {
+  background: var(--team-secondary, var(--accent-hover)) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px var(--team-primary-glow) !important;
+}
+
+#mystery-next-btn:active,
+.mystery-next-btn:active {
+  transform: scale(0.98);
+}
+
+/* Hint Modal Overlay & Card */
+.hint-modal-overlay {
+  z-index: 1200;
+}
+
+.hint-modal-card {
+  max-width: 520px;
+  width: 90%;
+  background: var(--card-bg, #17181b);
+  border: 1.5px solid var(--card-border, #2b2c30);
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7);
+  animation: hint-modal-pop 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes hint-modal-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.hint-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--card-border, #2b2c30);
+}
+
+.hint-modal-title {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--chalk-white, #f5f3ee);
+  margin: 0;
+}
+
+.hint-modal-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 1.3rem;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.hint-modal-close-btn:hover {
+  color: var(--chalk-white, #f5f3ee);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.hint-modal-body {
+  margin-bottom: 20px;
+}
+
+.hint-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.hint-modal-ok-btn {
+  padding: 10px 24px !important;
+  font-weight: 800 !important;
+  border-radius: var(--radius, 10px) !important;
+}
+
 /* Floating Lock Toast Notice */
 .hint-lock-toast {
   position: fixed;
