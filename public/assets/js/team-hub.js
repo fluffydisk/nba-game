@@ -426,12 +426,14 @@ function openHintModal(tab) {
   }
 
   overlay.hidden = false;
+  overlay.classList.add("active");
   overlay.classList.add("is-visible");
 }
 
 function closeHintModal() {
   const overlay = document.getElementById("hint-modal-overlay");
   if (!overlay) return;
+  overlay.classList.remove("active");
   overlay.classList.remove("is-visible");
   overlay.hidden = true;
 }
