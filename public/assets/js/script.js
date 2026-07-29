@@ -1751,85 +1751,99 @@ function clearStartFeedback() {
   startFeedback.className = "feedback-message";
 }
 
-openLobbyHubBtn.addEventListener("click", () => {
-  handleProtectedModeClick("open-lobby-hub-btn", () => {
-    socket.emit("cancelFindMatch");
-    hideMatchmakingOverlay();
-    clearStartFeedback();
-    joinFeedbackMessage.textContent = "";
-    tabJoinRoom.classList.add("active");
-    tabCreateRoom.classList.remove("active");
-    joinRoomPanel.classList.add("active");
-    createRoomPanel.classList.remove("active");
-    changeScreen("lobby-hub-screen");
-    socket.emit("listPublicRooms");
+if (openLobbyHubBtn) {
+  openLobbyHubBtn.addEventListener("click", () => {
+    handleProtectedModeClick("open-lobby-hub-btn", () => {
+      socket.emit("cancelFindMatch");
+      hideMatchmakingOverlay();
+      clearStartFeedback();
+      if (joinFeedbackMessage) joinFeedbackMessage.textContent = "";
+      if (tabJoinRoom) tabJoinRoom.classList.add("active");
+      if (tabCreateRoom) tabCreateRoom.classList.remove("active");
+      if (joinRoomPanel) joinRoomPanel.classList.add("active");
+      if (createRoomPanel) createRoomPanel.classList.remove("active");
+      changeScreen("lobby-hub-screen");
+      socket.emit("listPublicRooms");
+    });
   });
-});
+}
 
-tabJoinRoom.addEventListener("click", () => {
-  tabJoinRoom.classList.add("active");
-  tabCreateRoom.classList.remove("active");
-  joinRoomPanel.classList.add("active");
-  createRoomPanel.classList.remove("active");
-});
+if (tabJoinRoom) {
+  tabJoinRoom.addEventListener("click", () => {
+    tabJoinRoom.classList.add("active");
+    if (tabCreateRoom) tabCreateRoom.classList.remove("active");
+    if (joinRoomPanel) joinRoomPanel.classList.add("active");
+    if (createRoomPanel) createRoomPanel.classList.remove("active");
+  });
+}
 
-tabCreateRoom.addEventListener("click", () => {
-  tabCreateRoom.classList.add("active");
-  tabJoinRoom.classList.remove("active");
-  createRoomPanel.classList.add("active");
-  joinRoomPanel.classList.remove("active");
-});
+if (tabCreateRoom) {
+  tabCreateRoom.addEventListener("click", () => {
+    tabCreateRoom.classList.add("active");
+    if (tabJoinRoom) tabJoinRoom.classList.remove("active");
+    if (createRoomPanel) createRoomPanel.classList.add("active");
+    if (joinRoomPanel) joinRoomPanel.classList.remove("active");
+  });
+}
 
 // ==========================================
 // ODA (LOBBY) YÖNETİMİ 
 // ==========================================
 
-quickPlayBtn.addEventListener("click", () => {
-  handleProtectedModeClick("quick-play-btn", () => {
-    socket.emit("findMatch");
+if (quickPlayBtn) {
+  quickPlayBtn.addEventListener("click", () => {
+    handleProtectedModeClick("quick-play-btn", () => {
+      socket.emit("findMatch");
+    });
   });
-});
+}
 
-restartBtn.addEventListener("click", () => {
-  shareOverlay.classList.remove("active");
-  hideTimeAttackGameoverModal();
+if (restartBtn) {
+  restartBtn.addEventListener("click", () => {
+    if (shareOverlay) shareOverlay.classList.remove("active");
+    hideTimeAttackGameoverModal();
 
-  if (gameMode === "timeAttack") {
-    startTimeAttackGame();
-  } else {
-    changeScreen("start-screen");
-  }
-});
+    if (gameMode === "timeAttack") {
+      startTimeAttackGame();
+    } else {
+      changeScreen("start-screen");
+    }
+  });
+}
 
 if (timeAttackRestartBtn) {
   timeAttackRestartBtn.addEventListener("click", () => {
-    shareOverlay.classList.remove("active");
+    if (shareOverlay) shareOverlay.classList.remove("active");
     startTimeAttackGame();
   });
 }
 
 if (timeAttackHomeBtn) {
   timeAttackHomeBtn.addEventListener("click", () => {
-    shareOverlay.classList.remove("active");
+    if (shareOverlay) shareOverlay.classList.remove("active");
     hideTimeAttackGameoverModal();
     changeScreen("start-screen");
   });
 }
 
 // Şifre alanını gizle/göster
-roomPrivateCheckbox.addEventListener("change", () => {
-  roomPasswordInput.style.display = roomPrivateCheckbox.checked ? "block" : "none";
-});
+if (roomPrivateCheckbox) {
+  roomPrivateCheckbox.addEventListener("change", () => {
+    if (roomPasswordInput) roomPasswordInput.style.display = roomPrivateCheckbox.checked ? "block" : "none";
+  });
+}
 
 // Oda Kurma İsteği
-confirmCreateRoomBtn.addEventListener("click", () => {
-  socket.emit("createRoom", {
-    name: document.getElementById("room-name-input").value,
-    password: roomPasswordInput.value,
-    isPrivate: roomPrivateCheckbox.checked,
-    seriesLength: roomSeriesLengthSelect.value
+if (confirmCreateRoomBtn) {
+  confirmCreateRoomBtn.addEventListener("click", () => {
+    socket.emit("createRoom", {
+      name: document.getElementById("room-name-input")?.value || "",
+      password: roomPasswordInput ? roomPasswordInput.value : "",
+      isPrivate: roomPrivateCheckbox ? roomPrivateCheckbox.checked : false,
+      seriesLength: roomSeriesLengthSelect ? roomSeriesLengthSelect.value : 7
+    });
   });
-});
+}
 
 // ==========================================
 // LOBİ BEKLEME EKRANI ENTEGRASYONU

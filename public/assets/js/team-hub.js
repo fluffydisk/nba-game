@@ -22,6 +22,7 @@ const GUESS_COLUMNS = ["player", "position", "height", "country", "college", "dr
 
 let teamsData = [];
 let whoamiPlayers = [];
+let allPlayerIndex = [];
 let brandMap = {};
 let currentTeam = null;
 let currentDifficulty = null; // "easy" | "all"
@@ -87,15 +88,19 @@ function teamNameByAbbr(abbr) {
 }
 
 async function loadData() {
-  const [teamsRes, brandRes] = await Promise.all([
+  const [teamsRes, brandRes, indexRes] = await Promise.all([
     fetch("/data/teams.json"),
-    fetch("/data/team-brand.json")
+    fetch("/data/team-brand.json"),
+    fetch("/data/player-index.json").catch(() => null)
   ]);
   if (!teamsRes.ok || !brandRes.ok) {
     throw new Error("Team hub data request failed");
   }
   teamsData = await teamsRes.json();
   brandMap = await brandRes.json();
+  if (indexRes && indexRes.ok) {
+    allPlayerIndex = await indexRes.json();
+  }
 }
 
 async function loadTeamPool(teamAbbr) {
@@ -362,8 +367,9 @@ function renderJourney(player) {
 
 function setupFuse(pool) {
   if (typeof Fuse === "undefined") return;
-  // Search across all players so guesses can eliminate anyone in the dataset.
-  fuseInstance = new Fuse(whoamiPlayers, {
+  // Search across ALL NBA players so guesses can eliminate anyone in the master dataset.
+  const searchDataset = (Array.isArray(allPlayerIndex) && allPlayerIndex.length > 0) ? allPlayerIndex : whoamiPlayers;
+  fuseInstance = new Fuse(searchDataset, {
     keys: ["display_name", "aliases"],
     threshold: 0.4,
     distance: 100,
@@ -598,7 +604,8 @@ function compareAttributes(guessPlayer, targetPlayer) {
 function findPlayerByGuess(rawGuess) {
   const guess = normalizeText(rawGuess);
   if (!guess) return null;
-  return whoamiPlayers.find((player) => {
+  const searchDataset = (Array.isArray(allPlayerIndex) && allPlayerIndex.length > 0) ? allPlayerIndex : whoamiPlayers;
+  return searchDataset.find((player) => {
     if (normalizeText(player.display_name) === guess) return true;
     return Array.isArray(player.aliases) && player.aliases.some((alias) => normalizeText(alias) === guess);
   }) || null;

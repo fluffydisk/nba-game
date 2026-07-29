@@ -86,12 +86,15 @@ function build() {
   fs.writeFileSync(serverMasterPath, JSON.stringify(masterList, null, 2), "utf8");
   console.log(`✅ Saved master dataset to server/data/master-players.json (${masterList.length} total players)`);
 
-  // Write lightweight client search index (only name, id, aliases, teams)
+  // Write lightweight client search index (all players for global autocomplete & attribute comparisons)
   const clientIndex = masterList.map((p) => ({
     id: p.id,
-    name: p.display_name,
+    display_name: p.display_name,
     aliases: p.aliases,
-    teams: p.career_stints.map((s) => s.team)
+    media: p.media,
+    profile: p.profile,
+    awards: p.awards,
+    career_stints: p.career_stints
   }));
   const clientIndexPath = path.join(PUBLIC_DATA, "player-index.json");
   fs.writeFileSync(clientIndexPath, JSON.stringify(clientIndex), "utf8"); // minified
