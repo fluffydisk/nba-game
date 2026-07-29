@@ -431,9 +431,9 @@ body.team-hub-page {
 .guess-grid-headers,
 .guess-row {
   display: grid;
-  grid-template-columns: 72px repeat(7, minmax(68px, 1fr));
+  grid-template-columns: 72px repeat(9, minmax(68px, 1fr));
   gap: 4px;
-  min-width: 620px;
+  min-width: 760px;
 }
 
 .guess-grid-headers {
@@ -571,8 +571,8 @@ body.team-hub-page {
 @media (max-width: 800px) {
   .guess-grid-headers,
   .guess-row {
-    grid-template-columns: 68px repeat(7, minmax(58px, 1fr));
-    min-width: 500px;
+    grid-template-columns: 68px repeat(9, minmax(58px, 1fr));
+    min-width: 620px;
   }
 
   .guess-tile {
@@ -604,8 +604,8 @@ body.team-hub-page {
 
   .guess-grid-headers,
   .guess-row {
-    grid-template-columns: 60px repeat(7, minmax(54px, 1fr));
-    min-width: 438px;
+    grid-template-columns: 60px repeat(9, minmax(54px, 1fr));
+    min-width: 546px;
     gap: 3px;
   }
 

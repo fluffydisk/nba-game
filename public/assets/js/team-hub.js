@@ -21,7 +21,7 @@ const LOGO_BASE_URL = "https://cdn.nba.com/logos/nba";
 const MAX_SUGGESTIONS = 8;
 
 // LoLdle-style attribute columns shown for each guess row.
-const GUESS_COLUMNS = ["player", "position", "height", "country", "college", "draft", "ppg", "awards"];
+const GUESS_COLUMNS = ["player", "position", "height", "country", "college", "draft", "ppg", "rpg", "apg", "awards"];
 
 let teamsData = [];
 let whoamiPlayers = [];
@@ -225,9 +225,24 @@ function buildTeamPool(team) {
   );
 }
 
+function isSuperstarOrHouseholdName(p) {
+  const awards = p.awards || {};
+  const stats = p.profile?.stats || {};
+  if (awards.is_nba_75_legend || (awards.mvp_count && awards.mvp_count > 0)) return true;
+  if (awards.all_star_selected || (awards.all_star_count && awards.all_star_count > 0)) return true;
+  if (awards.championships && awards.championships >= 2) return true;
+  if (typeof stats.ppg === "number" && stats.ppg >= 14.5) return true;
+  return false;
+}
+
 function applyDifficulty(pool, difficulty) {
-  if (difficulty === "easy") return pool.filter((p) => p.difficulty === "easy");
-  return pool; // "all" -> easy + medium + hard, no filtering
+  if (difficulty === "easy") {
+    const householdPool = pool.filter(isSuperstarOrHouseholdName);
+    if (householdPool.length >= 2) return householdPool;
+    const fallbackEasy = pool.filter((p) => p.difficulty === "easy");
+    return fallbackEasy.length ? fallbackEasy : pool;
+  }
+  return pool; // "all" -> Hard mode: easy + medium + hard pool, all players randomly
 }
 
 function isValidPlayerName(name) {
@@ -293,9 +308,9 @@ function selectDifficulty(difficulty) {
 // ---------- Game screen (rebuilds the mystery-card markup after difficulty pick) ----------
 
 function isHintUnlocked(tab) {
-  if (tab === "career") return wrongAttempts >= 2;
-  if (tab === "accolades") return wrongAttempts >= 4;
-  if (tab === "photo") return wrongAttempts >= 6;
+  if (tab === "career") return wrongAttempts >= 1;
+  if (tab === "accolades") return wrongAttempts >= 3;
+  if (tab === "photo") return wrongAttempts >= 5;
   return false;
 }
 
@@ -763,6 +778,8 @@ function columnLabel(key) {
     college: "College",
     draft: "Draft",
     ppg: "PPG",
+    rpg: "RPG",
+    apg: "APG",
     awards: "Awards"
   };
   return typeof t === "function" ? t(labelKey) : fallbacks[key];
@@ -808,8 +825,8 @@ function compareNumeric(guessNum, targetNum) {
   };
 }
 
-function formatPpg(stats) {
-  return typeof stats?.ppg === "number" ? stats.ppg.toFixed(1) : "—";
+function formatStat(num) {
+  return typeof num === "number" ? num.toFixed(1) : "—";
 }
 
 function formatDraft(draft) {
@@ -869,6 +886,14 @@ function compareAttributes(guessPlayer, targetPlayer) {
     typeof gp.stats?.ppg === "number" ? gp.stats.ppg : null,
     typeof tp.stats?.ppg === "number" ? tp.stats.ppg : null
   );
+  const rpgCmp = compareNumeric(
+    typeof gp.stats?.rpg === "number" ? gp.stats.rpg : null,
+    typeof tp.stats?.rpg === "number" ? tp.stats.rpg : null
+  );
+  const apgCmp = compareNumeric(
+    typeof gp.stats?.apg === "number" ? gp.stats.apg : null,
+    typeof tp.stats?.apg === "number" ? tp.stats.apg : null
+  );
   const awardsCmp = compareAwards(guessPlayer.awards, targetPlayer.awards);
 
   return {
@@ -878,7 +903,9 @@ function compareAttributes(guessPlayer, targetPlayer) {
     country: { status: isSamePlayer ? "correct" : compareExact(gp.country, tp.country), value: gp.country || "—" },
     college: { status: isSamePlayer ? "correct" : compareExact(gp.college, tp.college), value: gp.college || "—" },
     draft: { status: isSamePlayer ? "correct" : draftCmp.status, value: formatDraft(gp.draft), direction: isSamePlayer ? null : draftCmp.direction },
-    ppg: { status: isSamePlayer ? "correct" : ppgCmp.status, value: formatPpg(gp.stats), direction: isSamePlayer ? null : ppgCmp.direction },
+    ppg: { status: isSamePlayer ? "correct" : ppgCmp.status, value: formatStat(gp.stats?.ppg), direction: isSamePlayer ? null : ppgCmp.direction },
+    rpg: { status: isSamePlayer ? "correct" : rpgCmp.status, value: formatStat(gp.stats?.rpg), direction: isSamePlayer ? null : rpgCmp.direction },
+    apg: { status: isSamePlayer ? "correct" : apgCmp.status, value: formatStat(gp.stats?.apg), direction: isSamePlayer ? null : apgCmp.direction },
     awards: { status: isSamePlayer ? "correct" : awardsCmp.status, value: awardsSummary(guessPlayer.awards), direction: isSamePlayer ? null : awardsCmp.direction }
   };
 }
