@@ -32,6 +32,8 @@ let lastTargetName = null;
 let wrongAttempts = 0;
 let fuseInstance = null;
 let activeSuggestionIndex = -1;
+let activeHintTab = "career";
+let unlockedHints = { career: true, accolades: false, photo: false };
 
 // Aynı Turkish-aware normalize helper as script.js, so guesses match
 // the same way they do everywhere else in the app.
@@ -287,10 +289,185 @@ function selectDifficulty(difficulty) {
 
 // ---------- Game screen (rebuilds the mystery-card markup after difficulty pick) ----------
 
+function resetHintState() {
+  activeHintTab = "career";
+  unlockedHints = { career: true, accolades: false, photo: false };
+}
+
+function updateHintUnlocks() {
+  if (wrongAttempts >= 2) unlockedHints.accolades = true;
+  if (wrongAttempts >= 4) unlockedHints.photo = true;
+}
+
+function getPlayerTeamStintsYears(player, teamAbbr) {
+  if (!Array.isArray(player?.career_stints)) return "";
+  const matching = player.career_stints.filter((s) => s.team === teamAbbr);
+  if (!matching.length) return "";
+  return matching.map((s) => s.years).join(" & ");
+}
+
+function renderTopStintHeader(player) {
+  const container = document.getElementById("mystery-stint-years");
+  if (!container || !player) return;
+  const yearsText = getPlayerTeamStintsYears(player, currentTeam ? currentTeam.abbr : "");
+  const teamName = currentTeam ? currentTeam.name : "";
+  const label = typeof t === "function" ? t("teamHub.whoAmI.stintYearsLabel", { team: teamName }) : `${teamName} Period`;
+
+  container.innerHTML = `
+    <div class="stint-years-card">
+      <span class="stint-years-badge">
+        🏀 ${escapeHtml(label)}: <strong>${escapeHtml(yearsText || "—")}</strong>
+      </span>
+    </div>
+  `;
+}
+
+function renderActiveHintContent() {
+  if (!currentTarget) return "";
+
+  if (activeHintTab === "career") {
+    const title = typeof t === "function" ? t("teamHub.whoAmI.hint.careerTitle") : "Full Career Path";
+    let journeyBadgesHtml = "";
+    if (Array.isArray(currentTarget.career_stints)) {
+      journeyBadgesHtml = currentTarget.career_stints.map((stint, idx) => {
+        const arrow = idx > 0 ? '<span class="journey-arrow">➔</span>' : '';
+        const isCurrent = stint.team === (currentTeam ? currentTeam.abbr : "");
+        const teamName = teamNameByAbbr(stint.team);
+        return `${arrow}<span class="journey-badge${isCurrent ? ' is-current-team' : ''}">${escapeHtml(teamName)}</span>`;
+      }).join(" ");
+    }
+    return `
+      <div class="hint-content-panel">
+        <div class="hint-panel-header">🛣️ ${escapeHtml(title)}</div>
+        <div class="journey-badge-row">${journeyBadgesHtml}</div>
+      </div>
+    `;
+  }
+
+  if (activeHintTab === "accolades") {
+    const title = typeof t === "function" ? t("teamHub.whoAmI.hint.accoladesTitle") : "Championships & Awards";
+    const awards = currentTarget.awards || {};
+    const accoladeItems = [];
+
+    if (awards.championships && awards.championships > 0) {
+      accoladeItems.push(`<div class="accolade-chip is-champ">🏆 ${awards.championships}x NBA Champion</div>`);
+    } else {
+      accoladeItems.push(`<div class="accolade-chip is-none">🏆 0x NBA Champion</div>`);
+    }
+
+    if (awards.mvp_count && awards.mvp_count > 0) {
+      accoladeItems.push(`<div class="accolade-chip is-mvp">⭐ ${awards.mvp_count}x NBA MVP</div>`);
+    }
+
+    if (awards.is_nba_75_legend) {
+      accoladeItems.push(`<div class="accolade-chip is-legend">🌟 NBA 75th Anniversary Team</div>`);
+    }
+
+    return `
+      <div class="hint-content-panel">
+        <div class="hint-panel-header">🏆 ${escapeHtml(title)}</div>
+        <div class="accolade-chips-row">${accoladeItems.join("")}</div>
+      </div>
+    `;
+  }
+
+  if (activeHintTab === "photo") {
+    const title = typeof t === "function" ? t("teamHub.whoAmI.hint.photoTitle") : "Blurred Headshot Photo";
+    const headshot = currentTarget.media && currentTarget.media.headshot_url;
+    let photoHtml = "";
+    if (isSafeHeadshotUrl(headshot)) {
+      photoHtml = `<img src="${escapeHtml(headshot)}" class="blurred-headshot-img" alt="Player silhouette">`;
+    } else {
+      photoHtml = `<div class="blurred-initials-avatar">${escapeHtml(getInitials(currentTarget.display_name))}</div>`;
+    }
+
+    return `
+      <div class="hint-content-panel">
+        <div class="hint-panel-header">🖼️ ${escapeHtml(title)}</div>
+        <div class="blurred-photo-box">
+          ${photoHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  return "";
+}
+
+function checkGiveUpVisibility() {
+  const giveUpBtn = document.getElementById("mystery-giveup-btn");
+  if (!giveUpBtn) return;
+  const canGiveUp = wrongAttempts >= 4 || unlockedHints.photo || activeHintTab === "photo";
+  if (canGiveUp) {
+    giveUpBtn.style.display = "inline-flex";
+  } else {
+    giveUpBtn.style.display = "none";
+  }
+}
+
+function renderHintSection() {
+  const hintSectionEl = document.getElementById("mystery-hint-section");
+  if (!hintSectionEl || !currentTarget) return;
+
+  updateHintUnlocks();
+
+  const isAccoladesUnlocked = unlockedHints.accolades || wrongAttempts >= 2;
+  const isPhotoUnlocked = unlockedHints.photo || wrongAttempts >= 4;
+
+  const accoladesLabel = isAccoladesUnlocked
+    ? (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "Unlocked")
+    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 3 }) : "In 3 guesses");
+
+  const photoLabel = isPhotoUnlocked
+    ? (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "Unlocked")
+    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 5 }) : "In 5 guesses");
+
+  hintSectionEl.innerHTML = `
+    <div class="hint-nav-container">
+      <div class="hint-nav-tabs">
+        <button type="button" class="hint-tab-btn ${activeHintTab === 'career' ? 'is-active' : ''} is-unlocked" data-tab="career">
+          <div class="hint-tab-icon">🛣️</div>
+          <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.careerTab") : "Career Path"}</div>
+          <div class="hint-tab-badge">${typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "Unlocked"}</div>
+        </button>
+
+        <button type="button" class="hint-tab-btn ${activeHintTab === 'accolades' ? 'is-active' : ''} ${isAccoladesUnlocked ? 'is-unlocked' : 'is-locked'}" data-tab="accolades">
+          <div class="hint-tab-icon">🏆</div>
+          <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.accoladesTab") : "Accolades"}</div>
+          <div class="hint-tab-badge">${accoladesLabel}</div>
+        </button>
+
+        <button type="button" class="hint-tab-btn ${activeHintTab === 'photo' ? 'is-active' : ''} ${isPhotoUnlocked ? 'is-unlocked' : 'is-locked'}" data-tab="photo">
+          <div class="hint-tab-icon">🖼️</div>
+          <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.photoTab") : "Blurred Photo"}</div>
+          <div class="hint-tab-badge">${photoLabel}</div>
+        </button>
+      </div>
+
+      <div id="hint-display-card" class="hint-display-card">
+        ${renderActiveHintContent()}
+      </div>
+    </div>
+  `;
+
+  hintSectionEl.querySelectorAll(".hint-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.getAttribute("data-tab");
+      activeHintTab = tab;
+      unlockedHints[tab] = true;
+      renderHintSection();
+      checkGiveUpVisibility();
+    });
+  });
+
+  checkGiveUpVisibility();
+}
+
 function renderGameScreen() {
   const card = document.getElementById("mystery-card");
   card.innerHTML = `
-    <div id="mystery-journey" class="mystery-journey"></div>
+    <div id="mystery-stint-years" class="mystery-stint-years"></div>
+    <div id="mystery-hint-section" class="mystery-hint-section"></div>
 
     <div id="guess-board" class="guess-board">
       <div id="guess-grid-headers" class="guess-grid-headers" hidden></div>
@@ -313,7 +490,12 @@ function renderGameScreen() {
       <ul id="mystery-suggestions" class="mystery-suggestions"></ul>
     </div>
 
-    <div id="mystery-attempts" class="mystery-attempts"></div>
+    <div class="mystery-actions-row">
+      <div id="mystery-attempts" class="mystery-attempts"></div>
+      <button id="mystery-giveup-btn" type="button" class="btn btn-secondary mystery-giveup-btn" style="display:none;">
+        ${typeof t === "function" ? t("teamHub.whoAmI.giveUpBtn") : "🏳️ Give Up"}
+      </button>
+    </div>
 
     <button id="mystery-next-btn" class="btn btn-primary" style="margin-top:16px; display:none;">
       ${typeof t === "function" ? t("teamHub.whoAmI.nextBtn") : "Next Player"}
@@ -344,13 +526,16 @@ function renderGameScreen() {
     if (e.key === "Escape") closeSuggestions();
   });
 
+  document.getElementById("mystery-giveup-btn").addEventListener("click", giveUpRound);
   document.getElementById("mystery-next-btn").addEventListener("click", startNewRound);
 }
 
 function renderJourney(player) {
+  // Retained for compatibility — career journey is now rendered inside the Career Path hint tab.
   const journeyEl = document.getElementById("mystery-journey");
   if (!journeyEl) return;
   journeyEl.innerHTML = "";
+  if (!Array.isArray(player?.career_stints)) return;
   player.career_stints.forEach((stint, idx) => {
     if (idx > 0) {
       const arrow = document.createElement("span");
@@ -359,7 +544,7 @@ function renderJourney(player) {
       journeyEl.appendChild(arrow);
     }
     const badge = document.createElement("span");
-    badge.className = "journey-badge" + (stint.team === currentTeam.abbr ? " is-current-team" : "");
+    badge.className = "journey-badge" + (stint.team === (currentTeam ? currentTeam.abbr : "") ? " is-current-team" : "");
     badge.textContent = teamNameByAbbr(stint.team);
     journeyEl.appendChild(badge);
   });
@@ -379,6 +564,7 @@ function setupFuse(pool) {
 
 function resetGuessState() {
   wrongAttempts = 0;
+  resetHintState();
   const input = document.getElementById("mystery-guess-input");
   const successEl = document.getElementById("mystery-success");
   const nameEl = document.getElementById("mystery-name");
@@ -387,13 +573,16 @@ function resetGuessState() {
   const attemptsEl = document.getElementById("mystery-attempts");
   const historyEl = document.getElementById("guess-history");
   const headersEl = document.getElementById("guess-grid-headers");
+  const giveUpBtn = document.getElementById("mystery-giveup-btn");
 
   input.value = "";
   input.disabled = false;
   successEl.hidden = true;
+  successEl.classList.remove("is-gaveup");
   nameEl.textContent = "";
   nextBtn.style.display = "none";
   guessRow.style.display = "flex";
+  if (giveUpBtn) giveUpBtn.style.display = "none";
   attemptsEl.textContent = "";
   if (historyEl) historyEl.innerHTML = "";
   if (headersEl) {
@@ -407,7 +596,8 @@ function startNewRound() {
   currentTarget = pickTarget(currentPool);
   lastTargetName = currentTarget.display_name;
   resetGuessState();
-  renderJourney(currentTarget);
+  renderTopStintHeader(currentTarget);
+  renderHintSection();
   document.getElementById("mystery-guess-input").focus();
 }
 
@@ -534,38 +724,19 @@ function formatDraft(draft) {
 }
 
 function awardsSummary(awards) {
-  const bits = [];
-  if (awards?.is_nba_75_legend) bits.push("75th");
-  if (awards?.all_star_selected) bits.push(`${awards.all_star_count || 0}x AS`);
-  if (awards?.mvp_count) bits.push(`${awards.mvp_count}x MVP`);
-  if (awards?.championships) bits.push(`${awards.championships}x 🏆`);
-  return bits.length
-    ? bits.join(" · ")
-    : (typeof t === "function" ? t("teamHub.whoAmI.hint.noAwards") : "None");
-}
-
-function awardsMatchFlags(awards) {
-  return {
-    legend: Boolean(awards?.is_nba_75_legend),
-    allStar: Boolean(awards?.all_star_selected),
-    mvp: Boolean(awards?.mvp_count),
-    champion: Boolean(awards?.championships)
-  };
+  if (awards?.all_star_selected) {
+    const count = awards.all_star_count || 1;
+    return `${count}x All-Star ⭐`;
+  }
+  return "0x All-Star";
 }
 
 function compareAwards(guessAwards, targetAwards) {
-  const guess = awardsMatchFlags(guessAwards);
-  const target = awardsMatchFlags(targetAwards);
-  const keys = ["legend", "allStar", "mvp", "champion"];
-  const matches = keys.filter((key) => guess[key] && target[key]).length;
-  const guessHas = keys.some((key) => guess[key]);
-  const targetHas = keys.some((key) => target[key]);
+  const gCount = guessAwards?.all_star_selected ? (guessAwards.all_star_count || 1) : 0;
+  const tCount = targetAwards?.all_star_selected ? (targetAwards.all_star_count || 1) : 0;
 
-  if (!guessHas && !targetHas) return "correct";
-  if (matches === keys.filter((key) => target[key]).length && matches === keys.filter((key) => guess[key]).length) {
-    return "correct";
-  }
-  if (matches > 0) return "partial";
+  if (gCount === tCount) return "correct";
+  if (gCount > 0 && tCount > 0) return "partial";
   return "wrong";
 }
 
@@ -661,21 +832,50 @@ function renderGuessRow(guessPlayer, targetPlayer) {
 
 // ---------- Guess handling ----------
 
-function revealAnswer() {
+function revealAnswer(isGaveUp = false) {
   const nameEl = document.getElementById("mystery-name");
   const successEl = document.getElementById("mystery-success");
   const nextBtn = document.getElementById("mystery-next-btn");
   const guessRow = document.getElementById("mystery-guess-row");
   const input = document.getElementById("mystery-guess-input");
+  const giveUpBtn = document.getElementById("mystery-giveup-btn");
 
   nameEl.textContent = currentTarget.display_name;
   renderGuessRow(currentTarget, currentTarget);
 
+  if (isGaveUp) {
+    successEl.textContent = typeof t === "function"
+      ? t("teamHub.whoAmI.gaveUpMsg", { name: currentTarget.display_name })
+      : `The player was ${currentTarget.display_name}! 🏀`;
+    successEl.classList.add("is-gaveup");
+  } else {
+    successEl.textContent = typeof t === "function"
+      ? t("teamHub.whoAmI.success")
+      : "Mastermind! You guessed it! 🏀";
+    successEl.classList.remove("is-gaveup");
+  }
+
+  unlockedHints.career = true;
+  unlockedHints.accolades = true;
+  unlockedHints.photo = true;
+  renderHintSection();
+
+  const blurredImg = document.querySelector(".blurred-headshot-img");
+  if (blurredImg) {
+    blurredImg.classList.add("is-unblurred");
+  }
+
   successEl.hidden = false;
   guessRow.style.display = "none";
+  if (giveUpBtn) giveUpBtn.style.display = "none";
   nextBtn.style.display = "inline-block";
   input.disabled = true;
   closeSuggestions();
+}
+
+function giveUpRound() {
+  if (!currentTarget) return;
+  revealAnswer(true);
 }
 
 function playShakeAnimation() {
@@ -722,9 +922,12 @@ function checkGuess(rawGuess) {
 
   wrongAttempts += 1;
   updateAttemptsLabel();
+  renderHintSection();
+  checkGiveUpVisibility();
   playShakeAnimation();
   renderGuessRow(guessedPlayer, currentTarget);
 }
+
 
 // ---------- Misc states ----------
 

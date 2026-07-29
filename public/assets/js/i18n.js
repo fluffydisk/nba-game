@@ -38,14 +38,19 @@ const translations = {
           awards: "Awards"
         },
         hint: {
-          basics: "Position & Jersey",
-          physical: "Height, Weight & Country",
-          college: "College & Draft",
-          stats: "Career Stats",
-          awards: "Awards",
-          photo: "Photo",
+          careerTab: "Career Path",
+          accoladesTab: "Accolades & Trophies",
+          photoTab: "Blurred Photo",
+          careerTitle: "Full Career Path",
+          accoladesTitle: "Championships & Awards",
+          photoTitle: "Blurred Headshot Photo",
+          unlocked: "Unlocked",
+          unlocksAt: "In {{count}} guesses",
           noAwards: "No major awards on record"
-        }
+        },
+        stintYearsLabel: "{{team}} Period",
+        giveUpBtn: "🏳️ Give Up",
+        gaveUpMsg: "The mystery player was {{name}}! 🏀"
       }
     },
     teamsPage: {
@@ -274,14 +279,19 @@ const translations = {
           awards: "Ödüller"
         },
         hint: {
-          basics: "Pozisyon ve Forma",
-          physical: "Boy, Kilo ve Ülke",
-          college: "Üniversite ve Draft",
-          stats: "Kariyer İstatistikleri",
-          awards: "Ödüller",
-          photo: "Fotoğraf",
+          careerTab: "Kariyer Yolu",
+          accoladesTab: "Ödüller & Başarılar",
+          photoTab: "Blurlu Fotoğraf",
+          careerTitle: "Tüm Kariyer Yolu",
+          accoladesTitle: "Şampiyonluklar ve Ödüller",
+          photoTitle: "Blurlu Oyuncu Fotoğrafı",
+          unlocked: "Açıldı",
+          unlocksAt: "{{count}} Denemede",
           noAwards: "Kayıtlı büyük ödül yok"
-        }
+        },
+        stintYearsLabel: "{{team}} Dönemi",
+        giveUpBtn: "🏳️ Pes Et",
+        gaveUpMsg: "Gizemli oyuncu: {{name}}! 🏀"
       }
     },
     teamsPage: {
@@ -472,14 +482,19 @@ const translations = {
           awards: "Auszeichnungen"
         },
         hint: {
-          basics: "Position & Trikot",
-          physical: "Größe, Gewicht & Land",
-          college: "College & Draft",
-          stats: "Karrierestatistik",
-          awards: "Auszeichnungen",
-          photo: "Foto",
+          careerTab: "Karriereweg",
+          accoladesTab: "Erfolge & Trophäen",
+          photoTab: "Verschwommenes Foto",
+          careerTitle: "Vollständiger Karriereweg",
+          accoladesTitle: "Meisterschaften & Auszeichnungen",
+          photoTitle: "Verschwommenes Spielerfoto",
+          unlocked: "Freigeschaltet",
+          unlocksAt: "In {{count}} Versuchen",
           noAwards: "Keine großen Auszeichnungen verzeichnet"
-        }
+        },
+        stintYearsLabel: "{{team}}-Zeitraum",
+        giveUpBtn: "🏳️ Aufgeben",
+        gaveUpMsg: "Der gesuchte Spieler war {{name}}! 🏀"
       }
     },
     teamsPage: {
@@ -668,14 +683,19 @@ const translations = {
           awards: "Premios"
         },
         hint: {
-          basics: "Posición y dorsal",
-          physical: "Altura, peso y país",
-          college: "Universidad y draft",
-          stats: "Estadísticas de carrera",
-          awards: "Premios",
-          photo: "Foto",
+          careerTab: "Trayectoria",
+          accoladesTab: "Títulos y Premios",
+          photoTab: "Foto Borrosa",
+          careerTitle: "Trayectoria Completa",
+          accoladesTitle: "Campeonatos y Premios",
+          photoTitle: "Foto Borrosa del Jugador",
+          unlocked: "Desbloqueado",
+          unlocksAt: "En {{count}} intentos",
           noAwards: "Sin premios importantes registrados"
-        }
+        },
+        stintYearsLabel: "Periodo en {{team}}",
+        giveUpBtn: "🏳️ Rendirse",
+        gaveUpMsg: "¡El jugador misterioso era {{name}}! 🏀"
       }
     },
     teamsPage: {
@@ -864,14 +884,19 @@ const translations = {
           awards: "Récompenses"
         },
         hint: {
-          basics: "Poste et numéro",
-          physical: "Taille, poids et pays",
-          college: "Université et draft",
-          stats: "Statistiques de carrière",
-          awards: "Récompenses",
-          photo: "Photo",
+          careerTab: "Parcours",
+          accoladesTab: "Trophées & Titres",
+          photoTab: "Photo Floutée",
+          careerTitle: "Parcours Complet",
+          accoladesTitle: "Titres & Récompenses",
+          photoTitle: "Photo Floutée du Joueur",
+          unlocked: "Débloqué",
+          unlocksAt: "En {{count}} essais",
           noAwards: "Aucune récompense majeure enregistrée"
-        }
+        },
+        stintYearsLabel: "Période {{team}}",
+        giveUpBtn: "🏳️ Abandonner",
+        gaveUpMsg: "Le joueur mystère était {{name}} ! 🏀"
       }
     },
     teamsPage: {

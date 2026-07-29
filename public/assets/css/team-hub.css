@@ -645,3 +645,265 @@ body.team-hub-page {
     animation: none;
   }
 }
+
+/* ==========================================
+   LOLDle-Style Hints & Stint Years Styles
+   ========================================== */
+
+.mystery-stint-years {
+  margin-bottom: 20px;
+}
+
+.stint-years-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--card-border);
+  border-radius: 100px;
+  padding: 8px 18px;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.stint-years-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stint-years-badge strong {
+  color: var(--team-primary);
+  font-weight: 800;
+}
+
+/* Hint Navigation Bar */
+.mystery-hint-section {
+  margin-bottom: 24px;
+}
+
+.hint-nav-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hint-nav-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hint-tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: var(--court-panel-hover, #18191c);
+  border: 1.5px solid var(--card-border);
+  border-radius: 14px;
+  padding: 12px 18px;
+  min-width: 130px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: var(--text-primary);
+  user-select: none;
+}
+
+.hint-tab-btn:hover {
+  border-color: var(--team-primary);
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hint-tab-btn.is-active {
+  border-color: var(--team-primary);
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 0 20px var(--team-primary-glow);
+}
+
+.hint-tab-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.hint-tab-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.hint-tab-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 100px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.hint-tab-btn.is-unlocked .hint-tab-badge {
+  background: rgba(46, 204, 113, 0.15);
+  color: #2ecc71;
+  border: 1px solid rgba(46, 204, 113, 0.3);
+}
+
+.hint-tab-btn.is-locked .hint-tab-badge {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  border: 1px solid var(--card-border);
+}
+
+/* Hint Display Box */
+.hint-display-card {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 18px 20px;
+  min-height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.hint-content-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.hint-panel-header {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.journey-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Accolades Chips */
+.accolade-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.accolade-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 100px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.accolade-chip.is-champ {
+  background: rgba(241, 196, 15, 0.15);
+  border: 1px solid rgba(241, 196, 15, 0.4);
+  color: #f1c40f;
+}
+
+.accolade-chip.is-mvp {
+  background: rgba(155, 89, 182, 0.15);
+  border: 1px solid rgba(155, 89, 182, 0.4);
+  color: #9b59b6;
+}
+
+.accolade-chip.is-legend {
+  background: rgba(52, 152, 219, 0.15);
+  border: 1px solid rgba(52, 152, 219, 0.4);
+  color: #3498db;
+}
+
+.accolade-chip.is-none {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--card-border);
+  color: var(--text-secondary);
+}
+
+/* Blurred Photo Hint */
+.blurred-photo-box {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px;
+  background: var(--court-panel-hover, #18191c);
+  border: 2px solid var(--team-primary);
+  border-radius: 16px;
+  box-shadow: 0 0 20px var(--team-primary-glow);
+  overflow: hidden;
+}
+
+.blurred-headshot-img {
+  width: 140px;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 10px;
+  filter: blur(14px) contrast(1.15) brightness(0.9);
+  transition: filter 0.5s ease;
+  user-select: none;
+  pointer-events: none;
+}
+
+.blurred-headshot-img.is-unblurred {
+  filter: blur(0) contrast(1) brightness(1);
+}
+
+.blurred-initials-avatar {
+  width: 100px;
+  height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  color: var(--team-primary);
+  filter: blur(8px);
+}
+
+/* Give Up Button & Actions Row */
+.mystery-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mystery-giveup-btn {
+  background: rgba(231, 76, 60, 0.12) !important;
+  border: 1px solid rgba(231, 76, 60, 0.4) !important;
+  color: #e74c3c !important;
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  padding: 8px 16px !important;
+  border-radius: 8px !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mystery-giveup-btn:hover {
+  background: rgba(231, 76, 60, 0.25) !important;
+  border-color: #e74c3c !important;
+  transform: translateY(-1px);
+}
+
+.mystery-success.is-gaveup {
+  color: #e74c3c;
+}
