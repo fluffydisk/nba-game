@@ -280,8 +280,21 @@ body.team-hub-page {
   }
 
   .mystery-guess-input {
-    font-size: 0.95rem;
+    font-size: 16px; /* Prevents iOS Safari auto-zoom */
     padding: 12px 14px;
+  }
+
+  .mystery-suggestions {
+    max-height: min(200px, 45vh);
+    z-index: 100;
+  }
+
+  .mystery-suggestions li {
+    padding: 12px 16px;
+    font-size: 0.95rem;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
   }
 
   .journey-badge {
@@ -531,8 +544,8 @@ body.team-hub-page {
 @media (max-width: 800px) {
   .guess-grid-headers,
   .guess-row {
-    grid-template-columns: 64px repeat(7, minmax(58px, 1fr));
-    min-width: 540px;
+    grid-template-columns: 68px repeat(7, minmax(58px, 1fr));
+    min-width: 500px;
   }
 
   .guess-tile {
@@ -543,6 +556,88 @@ body.team-hub-page {
   .guess-col-header {
     font-size: 0.58rem;
   }
+}
+
+@media (max-width: 480px) {
+  .who-am-i-card,
+  .team-hub-header {
+    padding: 0 8px;
+  }
+
+  .team-hub-logo {
+    width: 60px;
+    height: 60px;
+    margin-bottom: 8px;
+  }
+
+  .mystery-card {
+    padding: 16px 8px;
+    border-radius: 12px;
+  }
+
+  .guess-grid-headers,
+  .guess-row {
+    grid-template-columns: 60px repeat(7, minmax(54px, 1fr));
+    min-width: 438px;
+    gap: 3px;
+  }
+
+  .guess-tile {
+    min-height: 48px;
+    font-size: 0.64rem;
+    padding: 4px 2px;
+  }
+
+  .guess-tile-player {
+    min-height: 60px;
+  }
+
+  .guess-tile-player img,
+  .guess-tile-initials {
+    width: 34px;
+    height: 34px;
+  }
+
+  .guess-tile-player .guess-player-name {
+    font-size: 0.54rem;
+  }
+
+  .guess-col-header {
+    font-size: 0.54rem;
+    padding: 0 1px 4px;
+  }
+}
+
+/* Sticky player column for horizontal scroll on mobile */
+.guess-grid-headers .guess-col-header:first-child,
+.guess-row .guess-tile:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background-color: var(--card-bg);
+  box-shadow: 4px 0 10px rgba(0, 0, 0, 0.45);
+}
+
+.guess-row .guess-tile-player.is-correct {
+  background-color: var(--tile-correct);
+}
+.guess-row .guess-tile-player.is-partial {
+  background-color: var(--tile-partial);
+}
+.guess-row .guess-tile-player.is-wrong {
+  background-color: var(--tile-wrong);
+}
+
+.guess-board::-webkit-scrollbar {
+  height: 6px;
+}
+.guess-board::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+}
+.guess-board::-webkit-scrollbar-thumb {
+  background: var(--team-primary, var(--accent));
+  border-radius: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
