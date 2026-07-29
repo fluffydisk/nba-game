@@ -289,14 +289,15 @@ function selectDifficulty(difficulty) {
 
 // ---------- Game screen (rebuilds the mystery-card markup after difficulty pick) ----------
 
-function resetHintState() {
-  activeHintTab = "career";
-  unlockedHints = { career: true, accolades: false, photo: false };
+function isHintUnlocked(tab) {
+  if (tab === "career") return true;
+  if (tab === "accolades") return wrongAttempts >= 3;
+  if (tab === "photo") return wrongAttempts >= 5;
+  return false;
 }
 
-function updateHintUnlocks() {
-  if (wrongAttempts >= 2) unlockedHints.accolades = true;
-  if (wrongAttempts >= 4) unlockedHints.photo = true;
+function resetHintState() {
+  activeHintTab = "career";
 }
 
 function getPlayerTeamStintsYears(player, teamAbbr) {
@@ -394,10 +395,31 @@ function renderActiveHintContent() {
   return "";
 }
 
+function showLockToast(neededGuesses) {
+  let toastEl = document.getElementById("hint-lock-toast");
+  if (!toastEl) {
+    toastEl = document.createElement("div");
+    toastEl.id = "hint-lock-toast";
+    toastEl.className = "hint-lock-toast";
+    document.body.appendChild(toastEl);
+  }
+  const msg = typeof t === "function"
+    ? t("teamHub.whoAmI.hint.lockedTabMsg", { count: neededGuesses })
+    : `Unlocks after ${neededGuesses} wrong guesses!`;
+
+  toastEl.textContent = msg;
+  toastEl.classList.add("is-visible");
+  clearTimeout(toastEl._timer);
+  toastEl._timer = setTimeout(() => {
+    toastEl.classList.remove("is-visible");
+  }, 2200);
+}
+
 function checkGiveUpVisibility() {
   const giveUpBtn = document.getElementById("mystery-giveup-btn");
   if (!giveUpBtn) return;
-  const canGiveUp = wrongAttempts >= 4 || unlockedHints.photo || activeHintTab === "photo";
+  // Give Up unlocks ONLY after 6 wrong attempts
+  const canGiveUp = wrongAttempts >= 6;
   if (canGiveUp) {
     giveUpBtn.style.display = "inline-flex";
   } else {
@@ -409,10 +431,8 @@ function renderHintSection() {
   const hintSectionEl = document.getElementById("mystery-hint-section");
   if (!hintSectionEl || !currentTarget) return;
 
-  updateHintUnlocks();
-
-  const isAccoladesUnlocked = unlockedHints.accolades || wrongAttempts >= 2;
-  const isPhotoUnlocked = unlockedHints.photo || wrongAttempts >= 4;
+  const isAccoladesUnlocked = isHintUnlocked("accolades");
+  const isPhotoUnlocked = isHintUnlocked("photo");
 
   const accoladesLabel = isAccoladesUnlocked
     ? (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "Unlocked")
@@ -426,25 +446,34 @@ function renderHintSection() {
     <div class="hint-nav-container">
       <div class="hint-nav-tabs">
         <button type="button" class="hint-tab-btn ${activeHintTab === 'career' ? 'is-active' : ''} is-unlocked" data-tab="career">
-          <div class="hint-tab-icon">🛣️</div>
+          <div class="hint-tab-icon-ring">
+            <span class="hint-tab-icon">🛣️</span>
+          </div>
           <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.careerTab") : "Career Path"}</div>
           <div class="hint-tab-badge">${typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "Unlocked"}</div>
         </button>
 
         <button type="button" class="hint-tab-btn ${activeHintTab === 'accolades' ? 'is-active' : ''} ${isAccoladesUnlocked ? 'is-unlocked' : 'is-locked'}" data-tab="accolades">
-          <div class="hint-tab-icon">🏆</div>
+          <div class="hint-tab-icon-ring">
+            <span class="hint-tab-icon">🏆</span>
+            ${!isAccoladesUnlocked ? '<span class="hint-lock-overlay">🔒</span>' : ''}
+          </div>
           <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.accoladesTab") : "Accolades"}</div>
           <div class="hint-tab-badge">${accoladesLabel}</div>
         </button>
 
         <button type="button" class="hint-tab-btn ${activeHintTab === 'photo' ? 'is-active' : ''} ${isPhotoUnlocked ? 'is-unlocked' : 'is-locked'}" data-tab="photo">
-          <div class="hint-tab-icon">🖼️</div>
+          <div class="hint-tab-icon-ring">
+            <span class="hint-tab-icon">🖼️</span>
+            ${!isPhotoUnlocked ? '<span class="hint-lock-overlay">🔒</span>' : ''}
+          </div>
           <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.photoTab") : "Blurred Photo"}</div>
           <div class="hint-tab-badge">${photoLabel}</div>
         </button>
       </div>
 
       <div id="hint-display-card" class="hint-display-card">
+        <div class="speech-bubble-arrow"></div>
         ${renderActiveHintContent()}
       </div>
     </div>
@@ -453,15 +482,22 @@ function renderHintSection() {
   hintSectionEl.querySelectorAll(".hint-tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const tab = btn.getAttribute("data-tab");
+      if (!isHintUnlocked(tab)) {
+        btn.classList.remove("is-shaking-lock");
+        void btn.offsetWidth;
+        btn.classList.add("is-shaking-lock");
+        const needed = tab === "accolades" ? 3 : 5;
+        showLockToast(needed);
+        return;
+      }
       activeHintTab = tab;
-      unlockedHints[tab] = true;
       renderHintSection();
-      checkGiveUpVisibility();
     });
   });
 
   checkGiveUpVisibility();
 }
+
 
 function renderGameScreen() {
   const card = document.getElementById("mystery-card");
@@ -855,9 +891,7 @@ function revealAnswer(isGaveUp = false) {
     successEl.classList.remove("is-gaveup");
   }
 
-  unlockedHints.career = true;
-  unlockedHints.accolades = true;
-  unlockedHints.photo = true;
+  wrongAttempts = 999;
   renderHintSection();
 
   const blurredImg = document.querySelector(".blurred-headshot-img");

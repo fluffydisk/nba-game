@@ -46,11 +46,12 @@ const translations = {
           photoTitle: "Blurred Headshot Photo",
           unlocked: "Unlocked",
           unlocksAt: "In {{count}} guesses",
+          lockedTabMsg: "Unlocks after {{count}} wrong guesses!",
           noAwards: "No major awards on record"
         },
         stintYearsLabel: "{{team}} Period",
         giveUpBtn: "🏳️ Give Up",
-        gaveUpMsg: "The mystery player was {{name}}! 🏀"
+        gaveUpMsg: "You gave up! The mystery player was {{name}} 🏀"
       }
     },
     teamsPage: {
@@ -287,11 +288,12 @@ const translations = {
           photoTitle: "Blurlu Oyuncu Fotoğrafı",
           unlocked: "Açıldı",
           unlocksAt: "{{count}} Denemede",
+          lockedTabMsg: "Bu ipucu {{count}} yanlış tahminde açılır!",
           noAwards: "Kayıtlı büyük ödül yok"
         },
         stintYearsLabel: "{{team}} Dönemi",
         giveUpBtn: "🏳️ Pes Et",
-        gaveUpMsg: "Gizemli oyuncu: {{name}}! 🏀"
+        gaveUpMsg: "Pes ettin! Gizemli oyuncu: {{name}} 🏀"
       }
     },
     teamsPage: {
@@ -490,11 +492,12 @@ const translations = {
           photoTitle: "Verschwommenes Spielerfoto",
           unlocked: "Freigeschaltet",
           unlocksAt: "In {{count}} Versuchen",
+          lockedTabMsg: "Wird nach {{count}} falschen Versuchen freigeschaltet!",
           noAwards: "Keine großen Auszeichnungen verzeichnet"
         },
         stintYearsLabel: "{{team}}-Zeitraum",
         giveUpBtn: "🏳️ Aufgeben",
-        gaveUpMsg: "Der gesuchte Spieler war {{name}}! 🏀"
+        gaveUpMsg: "Du hast aufgegeben! Der gesuchte Spieler war {{name}} 🏀"
       }
     },
     teamsPage: {
@@ -691,11 +694,12 @@ const translations = {
           photoTitle: "Foto Borrosa del Jugador",
           unlocked: "Desbloqueado",
           unlocksAt: "En {{count}} intentos",
+          lockedTabMsg: "¡Se desbloquea tras {{count}} intentos fallidos!",
           noAwards: "Sin premios importantes registrados"
         },
         stintYearsLabel: "Periodo en {{team}}",
         giveUpBtn: "🏳️ Rendirse",
-        gaveUpMsg: "¡El jugador misterioso era {{name}}! 🏀"
+        gaveUpMsg: "¡Te rendiste! El jugador misterioso era {{name}} 🏀"
       }
     },
     teamsPage: {
@@ -892,11 +896,12 @@ const translations = {
           photoTitle: "Photo Floutée du Joueur",
           unlocked: "Débloqué",
           unlocksAt: "En {{count}} essais",
+          lockedTabMsg: "Se débloque après {{count}} erreurs !",
           noAwards: "Aucune récompense majeure enregistrée"
         },
         stintYearsLabel: "Période {{team}}",
         giveUpBtn: "🏳️ Abandonner",
-        gaveUpMsg: "Le joueur mystère était {{name}} ! 🏀"
+        gaveUpMsg: "Tu as abandonné ! Le joueur mystère était {{name}} 🏀"
       }
     },
     teamsPage: {

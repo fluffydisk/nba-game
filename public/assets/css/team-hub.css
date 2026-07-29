@@ -693,7 +693,7 @@ body.team-hub-page {
 .hint-nav-tabs {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
@@ -701,28 +701,74 @@ body.team-hub-page {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   background: var(--court-panel-hover, #18191c);
   border: 1.5px solid var(--card-border);
-  border-radius: 14px;
-  padding: 12px 18px;
-  min-width: 130px;
+  border-radius: 18px;
+  padding: 14px 18px;
+  min-width: 125px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   color: var(--text-primary);
   user-select: none;
+  position: relative;
 }
 
-.hint-tab-btn:hover {
+.hint-tab-btn.is-locked {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.hint-tab-btn.is-locked:hover {
+  border-color: rgba(231, 76, 60, 0.5);
+  background: rgba(231, 76, 60, 0.05);
+}
+
+.hint-tab-btn.is-unlocked:hover {
   border-color: var(--team-primary);
-  transform: translateY(-2px);
-  background: rgba(255, 255, 255, 0.06);
+  transform: translateY(-3px);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .hint-tab-btn.is-active {
   border-color: var(--team-primary);
-  background: rgba(255, 255, 255, 0.09);
-  box-shadow: 0 0 20px var(--team-primary-glow);
+  border-style: solid;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 24px var(--team-primary-glow), inset 0 0 12px rgba(255, 255, 255, 0.05);
+  transform: translateY(-2px);
+  opacity: 1;
+}
+
+.hint-tab-btn.is-shaking-lock {
+  animation: lock-shake 0.4s ease;
+  border-color: #e74c3c !important;
+}
+
+@keyframes lock-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+.hint-tab-icon-ring {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.4));
+  border: 2px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  transition: all 0.25s ease;
+}
+
+.hint-tab-btn.is-active .hint-tab-icon-ring {
+  border-color: var(--team-primary);
+  box-shadow: 0 0 14px var(--team-primary-glow);
 }
 
 .hint-tab-icon {
@@ -730,19 +776,35 @@ body.team-hub-page {
   line-height: 1;
 }
 
+.hint-lock-overlay {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  background: #191b20;
+  border: 1px solid var(--card-border);
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
 .hint-tab-title {
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .hint-tab-badge {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 100px;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 
 .hint-tab-btn.is-unlocked .hint-tab-badge {
@@ -752,22 +814,23 @@ body.team-hub-page {
 }
 
 .hint-tab-btn.is-locked .hint-tab-badge {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.05);
   color: var(--text-secondary);
   border: 1px solid var(--card-border);
 }
 
-/* Hint Display Box */
+/* LOLDle Speech Bubble Panel */
 .hint-display-card {
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid var(--card-border);
-  border-radius: 16px;
-  padding: 18px 20px;
-  min-height: 100px;
+  position: relative;
+  background: linear-gradient(135deg, rgba(22, 24, 29, 0.95), rgba(16, 17, 21, 0.95));
+  border: 1.5px solid var(--card-border);
+  border-radius: 18px;
+  padding: 22px 24px;
+  min-height: 110px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .hint-content-panel {
@@ -780,10 +843,10 @@ body.team-hub-page {
 
 .hint-panel-header {
   font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--text-secondary);
+  font-weight: 800;
+  color: var(--team-primary);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 
 .journey-badge-row {
@@ -806,10 +869,11 @@ body.team-hub-page {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px;
+  padding: 8px 16px;
   border-radius: 100px;
   font-size: 0.88rem;
   font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .accolade-chip.is-champ {
@@ -841,20 +905,20 @@ body.team-hub-page {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 6px;
+  padding: 8px;
   background: var(--court-panel-hover, #18191c);
   border: 2px solid var(--team-primary);
-  border-radius: 16px;
-  box-shadow: 0 0 20px var(--team-primary-glow);
+  border-radius: 18px;
+  box-shadow: 0 0 24px var(--team-primary-glow);
   overflow: hidden;
 }
 
 .blurred-headshot-img {
-  width: 140px;
-  height: 110px;
+  width: 150px;
+  height: 120px;
   object-fit: cover;
-  border-radius: 10px;
-  filter: blur(14px) contrast(1.15) brightness(0.9);
+  border-radius: 12px;
+  filter: blur(16px) contrast(1.2) brightness(0.85);
   transition: filter 0.5s ease;
   user-select: none;
   pointer-events: none;
@@ -865,13 +929,13 @@ body.team-hub-page {
 }
 
 .blurred-initials-avatar {
-  width: 100px;
-  height: 100px;
+  width: 110px;
+  height: 110px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-display);
-  font-size: 2.2rem;
+  font-size: 2.4rem;
   color: var(--team-primary);
   filter: blur(8px);
 }
@@ -881,29 +945,58 @@ body.team-hub-page {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 14px;
+  margin-top: 16px;
   gap: 12px;
   flex-wrap: wrap;
 }
 
 .mystery-giveup-btn {
   background: rgba(231, 76, 60, 0.12) !important;
-  border: 1px solid rgba(231, 76, 60, 0.4) !important;
+  border: 1.5px solid rgba(231, 76, 60, 0.45) !important;
   color: #e74c3c !important;
   font-size: 0.85rem !important;
   font-weight: 700 !important;
-  padding: 8px 16px !important;
-  border-radius: 8px !important;
+  padding: 8px 18px !important;
+  border-radius: 10px !important;
   cursor: pointer;
   transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(231, 76, 60, 0.15);
 }
 
 .mystery-giveup-btn:hover {
   background: rgba(231, 76, 60, 0.25) !important;
   border-color: #e74c3c !important;
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(231, 76, 60, 0.3);
 }
 
 .mystery-success.is-gaveup {
   color: #e74c3c;
+}
+
+/* Floating Lock Toast Notice */
+.hint-lock-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: #1e2025;
+  color: #e74c3c;
+  border: 1px solid rgba(231, 76, 60, 0.4);
+  border-radius: 100px;
+  padding: 10px 22px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.hint-lock-toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
 }
