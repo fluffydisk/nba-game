@@ -110,8 +110,97 @@ setInterval(() => {
 // ==========================================
 // VERİ YÜKLEME
 // ==========================================
-const playersData = JSON.parse(fs.readFileSync(path.join(__dirname, "data/players.json")));
+const masterPlayersPath = path.join(__dirname, "data/master-players.json");
+const legacyPlayersPath = path.join(__dirname, "data/players.json");
+const masterPlayersData = fs.existsSync(masterPlayersPath)
+  ? JSON.parse(fs.readFileSync(masterPlayersPath))
+  : JSON.parse(fs.readFileSync(legacyPlayersPath));
+const playersData = masterPlayersData;
 const teamsData = JSON.parse(fs.readFileSync(path.join(__dirname, "data/teams.json")));
+
+// ==========================================
+// REST API: PLAYER & WHO AM I ENDPOINTS
+// ==========================================
+const whoamiSessions = new Map();
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [sid, session] of whoamiSessions.entries()) {
+    if (now - session.createdAt > 30 * 60 * 1000) whoamiSessions.delete(sid);
+  }
+}, 5 * 60 * 1000);
+
+app.get("/api/players/search", (req, res) => {
+  const q = normalizeText(req.query.q || "");
+  if (!q || q.length < 1) return res.json([]);
+  const limit = Math.min(parseInt(req.query.limit || "8", 10), 20);
+  const matches = [];
+
+  for (const player of masterPlayersData) {
+    const nameNorm = normalizeText(player.display_name || player.name || "");
+    const aliasMatches = Array.isArray(player.aliases) && player.aliases.some((a) => normalizeText(a).includes(q));
+    if (nameNorm.includes(q) || aliasMatches) {
+      matches.push({
+        id: player.id,
+        display_name: player.display_name || player.name,
+        headshot_url: player.media?.headshot_url || ""
+      });
+      if (matches.length >= limit) break;
+    }
+  }
+  res.json(matches);
+});
+
+app.post("/api/whoami/start", (req, res) => {
+  const { team, difficulty } = req.body || {};
+  if (!team) return res.status(400).json({ error: "team_required" });
+
+  let pool = masterPlayersData.filter((p) =>
+    Array.isArray(p.career_stints) && p.career_stints.some((s) => s.team === team)
+  );
+  if (difficulty === "easy") pool = pool.filter((p) => p.difficulty === "easy");
+  if (pool.length === 0) return res.status(404).json({ error: "no_players_found" });
+
+  const targetPlayer = pool[Math.floor(Math.random() * pool.length)];
+  const sessionId = "w_" + crypto.randomBytes(8).toString("hex");
+
+  whoamiSessions.set(sessionId, {
+    targetPlayer,
+    team,
+    difficulty,
+    createdAt: Date.now()
+  });
+
+  res.json({
+    sessionId,
+    stints: targetPlayer.career_stints || []
+  });
+});
+
+app.post("/api/whoami/guess", (req, res) => {
+  const { sessionId, guess } = req.body || {};
+  const session = whoamiSessions.get(sessionId);
+  if (!session) return res.status(404).json({ error: "invalid_or_expired_session" });
+
+  const target = session.targetPlayer;
+  const rawGuess = String(guess || "").trim();
+  const normGuess = normalizeText(rawGuess);
+
+  const guessedPlayer = masterPlayersData.find((p) => {
+    if (normalizeText(p.display_name || p.name) === normGuess) return true;
+    return Array.isArray(p.aliases) && p.aliases.some((a) => normalizeText(a) === normGuess);
+  });
+
+  if (!guessedPlayer) return res.status(400).json({ error: "player_not_found" });
+
+  const isMatch = normalizeText(guessedPlayer.display_name || guessedPlayer.name) === normalizeText(target.display_name || target.name);
+
+  res.json({
+    isCorrect: isMatch,
+    guessedPlayer,
+    targetName: isMatch ? (target.display_name || target.name) : null
+  });
+});
 
 // ==========================================
 // PAYLAŞIM (SHARE) KAYITLARI

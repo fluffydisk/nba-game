@@ -87,19 +87,28 @@ function teamNameByAbbr(abbr) {
 }
 
 async function loadData() {
-  const [teamsRes, brandRes, whoamiRes] = await Promise.all([
+  const [teamsRes, brandRes] = await Promise.all([
     fetch("/data/teams.json"),
-    fetch("/data/team-brand.json"),
-    fetch("/data/whoami-players.json")
+    fetch("/data/team-brand.json")
   ]);
-  if (!teamsRes.ok || !brandRes.ok || !whoamiRes.ok) {
+  if (!teamsRes.ok || !brandRes.ok) {
     throw new Error("Team hub data request failed");
   }
   teamsData = await teamsRes.json();
   brandMap = await brandRes.json();
-  whoamiPlayers = await whoamiRes.json();
-  if (!Array.isArray(whoamiPlayers) || whoamiPlayers.length === 0) {
-    throw new Error("Who Am I player dataset is empty or invalid");
+}
+
+async function loadTeamPool(teamAbbr) {
+  try {
+    const res = await fetch(`/data/whoami/${teamAbbr}.json`);
+    if (!res.ok) throw new Error(`Chunk for ${teamAbbr} not found`);
+    whoamiPlayers = await res.json();
+  } catch (err) {
+    console.warn(`Fallback to legacy whoami dataset for ${teamAbbr}:`, err.message);
+    const fallbackRes = await fetch("/data/whoami-players.json");
+    if (!fallbackRes.ok) throw new Error("Failed to load player dataset");
+    const all = await fallbackRes.json();
+    whoamiPlayers = all.filter((p) => Array.isArray(p.career_stints) && p.career_stints.some((s) => s.team === teamAbbr));
   }
 }
 
@@ -747,6 +756,12 @@ async function init() {
 
   applyTeamTheme(currentTeam);
   renderTeamHeader(currentTeam);
+
+  try {
+    await loadTeamPool(currentTeam.abbr);
+  } catch (err) {
+    console.error("hoopknowledge: failed to load team pool:", err);
+  }
 
   const teamPool = buildTeamPool(currentTeam);
   loadingEl.hidden = true;
