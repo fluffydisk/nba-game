@@ -315,25 +315,29 @@ function renderTopStintHeader(player) {
   if (!container || !player) return;
   const yearsText = getPlayerTeamStintsYears(player, currentTeam ? currentTeam.abbr : "");
   const teamName = currentTeam ? currentTeam.name : "";
-  const label = typeof t === "function" ? t("teamHub.whoAmI.stintYearsLabel", { team: teamName }) : `${teamName} Period`;
+  const teamId = currentTeam ? currentTeam.id : "";
+  const logoUrl = `${LOGO_BASE_URL}/${teamId}/global/L/logo.svg`;
+  const periodLabel = typeof t === "function" ? t("teamHub.whoAmI.stintYearsLabel", { team: teamName }) : `${teamName} DÖNEMİ`;
 
   container.innerHTML = `
-    <div class="stint-years-card">
-      <span class="stint-years-badge">
-        <i data-lucide="calendar" class="stint-icon"></i> ${escapeHtml(label)}: <strong>${escapeHtml(yearsText || "—")}</strong>
-      </span>
+    <div class="stint-hero-header">
+      <div class="stint-hero-title-row">
+        <span class="stint-hero-line"></span>
+        <img src="${logoUrl}" class="stint-hero-logo" alt="${escapeHtml(teamName)}">
+        <span class="stint-hero-team-title">${escapeHtml(periodLabel.toUpperCase())}</span>
+        <img src="${logoUrl}" class="stint-hero-logo" alt="${escapeHtml(teamName)}">
+        <span class="stint-hero-line"></span>
+      </div>
+      <div class="stint-hero-years-big">${escapeHtml(yearsText || "—")}</div>
     </div>
   `;
-  if (window.lucide && typeof window.lucide.createIcons === "function") {
-    window.lucide.createIcons();
-  }
 }
 
 function renderActiveHintContent() {
   if (!currentTarget) return "";
 
   if (activeHintTab === "career") {
-    const title = typeof t === "function" ? t("teamHub.whoAmI.hint.careerTitle") : "Full Career Path";
+    const title = typeof t === "function" ? t("teamHub.whoAmI.hint.careerTitle") : "TÜM KARİYER YOLU";
     let journeyBadgesHtml = "";
     if (Array.isArray(currentTarget.career_stints)) {
       journeyBadgesHtml = currentTarget.career_stints.map((stint, idx) => {
@@ -345,7 +349,7 @@ function renderActiveHintContent() {
     }
     return `
       <div class="hint-content-panel">
-        <div class="hint-panel-header"><i data-lucide="route" class="hint-icon-inline"></i> ${escapeHtml(title)}</div>
+        <div class="hint-panel-header"><i data-lucide="route" class="hint-icon-inline"></i> ${escapeHtml(title.toUpperCase())}</div>
         <div class="journey-badge-row">${journeyBadgesHtml}</div>
       </div>
     `;
@@ -372,7 +376,7 @@ function renderActiveHintContent() {
 
     return `
       <div class="hint-content-panel">
-        <div class="hint-panel-header"><i data-lucide="trophy" class="hint-icon-inline"></i> ${escapeHtml(title)}</div>
+        <div class="hint-panel-header"><i data-lucide="trophy" class="hint-icon-inline"></i> ${escapeHtml(title.toUpperCase())}</div>
         <div class="accolade-chips-row">${accoladeItems.join("")}</div>
       </div>
     `;
@@ -390,7 +394,7 @@ function renderActiveHintContent() {
 
     return `
       <div class="hint-content-panel">
-        <div class="hint-panel-header"><i data-lucide="image" class="hint-icon-inline"></i> ${escapeHtml(title)}</div>
+        <div class="hint-panel-header"><i data-lucide="image" class="hint-icon-inline"></i> ${escapeHtml(title.toUpperCase())}</div>
         <div class="blurred-photo-box">
           ${photoHtml}
         </div>
@@ -434,29 +438,32 @@ function checkGiveUpVisibility() {
 }
 
 function renderHintSection() {
-  const hintSectionEl = document.getElementById("mystery-hint-section");
-  if (!hintSectionEl || !currentTarget) return;
+  const tabsContainer = document.getElementById("mystery-hint-tabs");
+  const displayCard = document.getElementById("hint-display-card");
+  if (!currentTarget) return;
 
   const isAccoladesUnlocked = isHintUnlocked("accolades");
   const isPhotoUnlocked = isHintUnlocked("photo");
 
   const accoladesLabel = isAccoladesUnlocked
-    ? (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "Unlocked")
-    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 3 }) : "In 3 guesses");
+    ? (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "AÇILDI")
+    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 3 }) : "3 DENEMEDE");
 
   const photoLabel = isPhotoUnlocked
-    ? (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "Unlocked")
-    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 5 }) : "In 5 guesses");
+    ? (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "AÇILDI")
+    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 5 }) : "5 DENEMEDE");
 
-  hintSectionEl.innerHTML = `
-    <div class="hint-nav-container">
+  const careerLabel = typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "AÇILDI";
+
+  if (tabsContainer) {
+    tabsContainer.innerHTML = `
       <div class="hint-nav-tabs">
         <button type="button" class="hint-tab-btn ${activeHintTab === 'career' ? 'is-active' : ''} is-unlocked" data-tab="career">
           <div class="hint-tab-icon-ring">
             <i data-lucide="route" class="hint-tab-lucide"></i>
           </div>
-          <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.careerTab") : "Career Path"}</div>
-          <div class="hint-tab-badge">${typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "Unlocked"}</div>
+          <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.careerTab") : "Kariyer Yolu"}</div>
+          <div class="hint-tab-badge">${careerLabel}</div>
         </button>
 
         <button type="button" class="hint-tab-btn ${activeHintTab === 'accolades' ? 'is-active' : ''} ${isAccoladesUnlocked ? 'is-unlocked' : 'is-locked'}" data-tab="accolades">
@@ -464,7 +471,7 @@ function renderHintSection() {
             <i data-lucide="trophy" class="hint-tab-lucide"></i>
             ${!isAccoladesUnlocked ? '<span class="hint-lock-overlay"><i data-lucide="lock" class="hint-lock-icon"></i></span>' : ''}
           </div>
-          <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.accoladesTab") : "Accolades"}</div>
+          <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.accoladesTab") : "Ödüller & Başarılar"}</div>
           <div class="hint-tab-badge">${accoladesLabel}</div>
         </button>
 
@@ -473,33 +480,32 @@ function renderHintSection() {
             <i data-lucide="image" class="hint-tab-lucide"></i>
             ${!isPhotoUnlocked ? '<span class="hint-lock-overlay"><i data-lucide="lock" class="hint-lock-icon"></i></span>' : ''}
           </div>
-          <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.photoTab") : "Blurred Photo"}</div>
+          <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.photoTab") : "Blurlu Fotoğraf"}</div>
           <div class="hint-tab-badge">${photoLabel}</div>
         </button>
       </div>
+    `;
 
-      <div id="hint-display-card" class="hint-display-card">
-        <div class="speech-bubble-arrow"></div>
-        ${renderActiveHintContent()}
-      </div>
-    </div>
-  `;
-
-  hintSectionEl.querySelectorAll(".hint-tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const tab = btn.getAttribute("data-tab");
-      if (!isHintUnlocked(tab)) {
-        btn.classList.remove("is-shaking-lock");
-        void btn.offsetWidth;
-        btn.classList.add("is-shaking-lock");
-        const needed = tab === "accolades" ? 3 : 5;
-        showLockToast(needed);
-        return;
-      }
-      activeHintTab = tab;
-      renderHintSection();
+    tabsContainer.querySelectorAll(".hint-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.getAttribute("data-tab");
+        if (!isHintUnlocked(tab)) {
+          btn.classList.remove("is-shaking-lock");
+          void btn.offsetWidth;
+          btn.classList.add("is-shaking-lock");
+          const needed = tab === "accolades" ? 3 : 5;
+          showLockToast(needed);
+          return;
+        }
+        activeHintTab = tab;
+        renderHintSection();
+      });
     });
-  });
+  }
+
+  if (displayCard) {
+    displayCard.innerHTML = renderActiveHintContent();
+  }
 
   if (window.lucide && typeof window.lucide.createIcons === "function") {
     window.lucide.createIcons();
@@ -512,8 +518,20 @@ function renderHintSection() {
 function renderGameScreen() {
   const card = document.getElementById("mystery-card");
   card.innerHTML = `
+    <div id="mystery-hint-tabs" class="mystery-hint-tabs"></div>
     <div id="mystery-stint-years" class="mystery-stint-years"></div>
-    <div id="mystery-hint-section" class="mystery-hint-section"></div>
+    <div id="hint-display-card" class="hint-display-card"></div>
+
+    <div id="mystery-guess-row" class="mystery-guess-row">
+      <input
+        id="mystery-guess-input"
+        class="mystery-guess-input"
+        type="text"
+        autocomplete="off"
+        placeholder="${typeof t === "function" ? t("teamHub.whoAmI.inputPlaceholder") : "Bir oyuncu adı yaz…"}"
+      >
+      <ul id="mystery-suggestions" class="mystery-suggestions"></ul>
+    </div>
 
     <div id="guess-board" class="guess-board">
       <div id="guess-grid-headers" class="guess-grid-headers" hidden></div>
@@ -524,17 +542,6 @@ function renderGameScreen() {
     <div id="mystery-success" class="mystery-success" hidden>${
       typeof t === "function" ? t("teamHub.whoAmI.success") : "Mastermind! You guessed it! 🏀"
     }</div>
-
-    <div id="mystery-guess-row" class="mystery-guess-row">
-      <input
-        id="mystery-guess-input"
-        class="mystery-guess-input"
-        type="text"
-        autocomplete="off"
-        placeholder="${typeof t === "function" ? t("teamHub.whoAmI.inputPlaceholder") : "Type a player name…"}"
-      >
-      <ul id="mystery-suggestions" class="mystery-suggestions"></ul>
-    </div>
 
     <div class="mystery-actions-row">
       <div id="mystery-attempts" class="mystery-attempts"></div>
@@ -781,9 +788,21 @@ function compareAwards(guessAwards, targetAwards) {
   const gCount = guessAwards?.all_star_selected ? (guessAwards.all_star_count || 1) : 0;
   const tCount = targetAwards?.all_star_selected ? (targetAwards.all_star_count || 1) : 0;
 
-  if (gCount === tCount) return "correct";
-  if (gCount > 0 && tCount > 0) return "partial";
-  return "wrong";
+  let status = "wrong";
+  if (gCount === tCount) {
+    status = "correct";
+  } else if (gCount > 0 && tCount > 0) {
+    status = "partial";
+  }
+
+  let direction = null;
+  if (gCount < tCount) {
+    direction = "up";
+  } else if (gCount > tCount) {
+    direction = "down";
+  }
+
+  return { status, direction };
 }
 
 function compareDraft(guessDraft, targetDraft) {
@@ -805,6 +824,7 @@ function compareAttributes(guessPlayer, targetPlayer) {
     typeof gp.stats?.ppg === "number" ? gp.stats.ppg : null,
     typeof tp.stats?.ppg === "number" ? tp.stats.ppg : null
   );
+  const awardsCmp = compareAwards(guessPlayer.awards, targetPlayer.awards);
 
   return {
     player: { status: isSamePlayer ? "correct" : "neutral", value: guessPlayer.display_name, player: guessPlayer },
@@ -814,7 +834,7 @@ function compareAttributes(guessPlayer, targetPlayer) {
     college: { status: isSamePlayer ? "correct" : compareExact(gp.college, tp.college), value: gp.college || "—" },
     draft: { status: isSamePlayer ? "correct" : draftCmp.status, value: formatDraft(gp.draft), direction: isSamePlayer ? null : draftCmp.direction },
     ppg: { status: isSamePlayer ? "correct" : ppgCmp.status, value: formatPpg(gp.stats), direction: isSamePlayer ? null : ppgCmp.direction },
-    awards: { status: isSamePlayer ? "correct" : compareAwards(guessPlayer.awards, targetPlayer.awards), value: awardsSummary(guessPlayer.awards) }
+    awards: { status: isSamePlayer ? "correct" : awardsCmp.status, value: awardsSummary(guessPlayer.awards), direction: isSamePlayer ? null : awardsCmp.direction }
   };
 }
 
