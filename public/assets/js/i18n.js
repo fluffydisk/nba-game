@@ -14,15 +14,27 @@ const translations = {
     teamHub: {
       back: "← All Teams",
       loading: "Loading team hub…",
-      notFound: "Team not found. Redirecting to home…",
+      notFound: "Team not found. Redirecting to teams…",
       whoAmI: {
         title: "Who Am I?",
         subtitle: "Guess the mystery {{team}} player from their career path",
+        chooseDifficulty: "Choose Difficulty",
+        easy: "Easy",
+        hard: "Hard",
         inputPlaceholder: "Type a player name…",
         success: "Mastermind! You guessed it! 🏀",
         nextBtn: "Next Player",
         attemptsLabel: "Attempts: {{count}}",
-        empty: "No player data available for this team yet."
+        empty: "No player data available for this team yet.",
+        hint: {
+          basics: "Position & Jersey",
+          physical: "Height, Weight & Country",
+          college: "College & Draft",
+          stats: "Career Stats",
+          awards: "Awards",
+          photo: "Photo",
+          noAwards: "No major awards on record"
+        }
       }
     },
     teamsPage: {
@@ -227,15 +239,27 @@ const translations = {
     teamHub: {
       back: "← Tüm Takımlar",
       loading: "Takım merkezi yükleniyor…",
-      notFound: "Takım bulunamadı. Ana sayfaya yönlendiriliyorsun…",
+      notFound: "Takım bulunamadı. Takımlar sayfasına yönlendiriliyorsun…",
       whoAmI: {
         title: "Ben Kimim?",
         subtitle: "Kariyer yolculuğundan gizemli {{team}} oyuncusunu tahmin et",
+        chooseDifficulty: "Zorluk Seç",
+        easy: "Kolay",
+        hard: "Zor",
         inputPlaceholder: "Bir oyuncu adı yaz…",
         success: "Dahice! Bildin! 🏀",
         nextBtn: "Sıradaki Oyuncu",
         attemptsLabel: "Deneme: {{count}}",
-        empty: "Bu takım için henüz oyuncu verisi yok."
+        empty: "Bu takım için henüz oyuncu verisi yok.",
+        hint: {
+          basics: "Pozisyon ve Forma",
+          physical: "Boy, Kilo ve Ülke",
+          college: "Üniversite ve Draft",
+          stats: "Kariyer İstatistikleri",
+          awards: "Ödüller",
+          photo: "Fotoğraf",
+          noAwards: "Kayıtlı büyük ödül yok"
+        }
       }
     },
     teamsPage: {
@@ -402,15 +426,27 @@ const translations = {
     teamHub: {
       back: "← Alle Teams",
       loading: "Team-Hub wird geladen…",
-      notFound: "Team nicht gefunden. Weiterleitung zur Startseite…",
+      notFound: "Team nicht gefunden. Weiterleitung zur Teamübersicht…",
       whoAmI: {
         title: "Wer bin ich?",
         subtitle: "Errate den mysteriösen {{team}}-Spieler anhand seiner Stationen",
+        chooseDifficulty: "Schwierigkeit wählen",
+        easy: "Leicht",
+        hard: "Schwer",
         inputPlaceholder: "Spielernamen eingeben…",
         success: "Genial! Du hast es erraten! 🏀",
         nextBtn: "Nächster Spieler",
         attemptsLabel: "Versuche: {{count}}",
-        empty: "Für dieses Team sind noch keine Spielerdaten verfügbar."
+        empty: "Für dieses Team sind noch keine Spielerdaten verfügbar.",
+        hint: {
+          basics: "Position & Trikot",
+          physical: "Größe, Gewicht & Land",
+          college: "College & Draft",
+          stats: "Karrierestatistik",
+          awards: "Auszeichnungen",
+          photo: "Foto",
+          noAwards: "Keine großen Auszeichnungen verzeichnet"
+        }
       }
     },
     teamsPage: {
@@ -575,15 +611,27 @@ const translations = {
     teamHub: {
       back: "← Todos los equipos",
       loading: "Cargando el centro del equipo…",
-      notFound: "Equipo no encontrado. Redirigiendo al inicio…",
+      notFound: "Equipo no encontrado. Redirigiendo a la lista de equipos…",
       whoAmI: {
         title: "¿Quién soy?",
         subtitle: "Adivina al jugador misterioso de {{team}} por su trayectoria",
+        chooseDifficulty: "Elige la dificultad",
+        easy: "Fácil",
+        hard: "Difícil",
         inputPlaceholder: "Escribe el nombre de un jugador…",
         success: "¡Genial! ¡Lo adivinaste! 🏀",
         nextBtn: "Siguiente jugador",
         attemptsLabel: "Intentos: {{count}}",
-        empty: "Aún no hay datos de jugadores para este equipo."
+        empty: "Aún no hay datos de jugadores para este equipo.",
+        hint: {
+          basics: "Posición y dorsal",
+          physical: "Altura, peso y país",
+          college: "Universidad y draft",
+          stats: "Estadísticas de carrera",
+          awards: "Premios",
+          photo: "Foto",
+          noAwards: "Sin premios importantes registrados"
+        }
       }
     },
     teamsPage: {
@@ -748,15 +796,27 @@ const translations = {
     teamHub: {
       back: "← Toutes les équipes",
       loading: "Chargement de l'espace équipe…",
-      notFound: "Équipe introuvable. Redirection vers l'accueil…",
+      notFound: "Équipe introuvable. Redirection vers la liste des équipes…",
       whoAmI: {
         title: "Qui suis-je ?",
         subtitle: "Devine le joueur mystère des {{team}} grâce à son parcours",
+        chooseDifficulty: "Choisir la difficulté",
+        easy: "Facile",
+        hard: "Difficile",
         inputPlaceholder: "Tapez un nom de joueur…",
         success: "Brillant ! Tu as trouvé ! 🏀",
         nextBtn: "Joueur suivant",
         attemptsLabel: "Essais : {{count}}",
-        empty: "Aucune donnée de joueur disponible pour cette équipe pour le moment."
+        empty: "Aucune donnée de joueur disponible pour cette équipe pour le moment.",
+        hint: {
+          basics: "Poste et numéro",
+          physical: "Taille, poids et pays",
+          college: "Université et draft",
+          stats: "Statistiques de carrière",
+          awards: "Récompenses",
+          photo: "Photo",
+          noAwards: "Aucune récompense majeure enregistrée"
+        }
       }
     },
     teamsPage: {

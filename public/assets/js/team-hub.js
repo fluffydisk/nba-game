@@ -52,6 +52,16 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
+function isSafeHeadshotUrl(url) {
+  if (typeof url !== "string" || !url) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 function getInitials(displayName) {
   const ascii = String(displayName || "")
     .normalize("NFD")
@@ -85,9 +95,15 @@ async function loadData() {
     fetch("/data/team-brand.json"),
     fetch("/data/whoami-players.json")
   ]);
+  if (!teamsRes.ok || !brandRes.ok || !whoamiRes.ok) {
+    throw new Error("Team hub data request failed");
+  }
   teamsData = await teamsRes.json();
   brandMap = await brandRes.json();
   whoamiPlayers = await whoamiRes.json();
+  if (!Array.isArray(whoamiPlayers) || whoamiPlayers.length === 0) {
+    throw new Error("Who Am I player dataset is empty or invalid");
+  }
 }
 
 function resolveTeamFromUrl() {
@@ -367,6 +383,7 @@ function resetGuessState() {
   avatarEl.textContent = "?";
   avatarEl.classList.remove("is-revealed");
   avatarEl.style.backgroundImage = "";
+  avatarEl.style.filter = "";
   nextBtn.style.display = "none";
   guessRow.style.display = "flex";
   attemptsEl.textContent = "";
@@ -498,7 +515,7 @@ function renderHint(key, player) {
 
   if (key === "photo") {
     const url = player.media && player.media.headshot_url;
-    if (!url) return;
+    if (!isSafeHeadshotUrl(url)) return;
     const wrap = document.createElement("div");
     wrap.className = "journey-badge";
     wrap.style.display = "flex";
@@ -509,7 +526,7 @@ function renderHint(key, player) {
     // Blurred headshot goes into the avatar circle itself.
     const avatarEl = document.getElementById("mystery-avatar");
     avatarEl.textContent = "";
-    avatarEl.style.backgroundImage = `url("${url}")`;
+    avatarEl.style.backgroundImage = `url(${JSON.stringify(url)})`;
     avatarEl.style.backgroundSize = "cover";
     avatarEl.style.backgroundPosition = "center";
     avatarEl.style.filter = "blur(6px)";
@@ -545,9 +562,9 @@ function revealAnswer() {
   nameEl.textContent = currentTarget.display_name;
 
   const headshot = currentTarget.media && currentTarget.media.headshot_url;
-  if (headshot) {
+  if (isSafeHeadshotUrl(headshot)) {
     avatarEl.textContent = "";
-    avatarEl.style.backgroundImage = `url("${headshot}")`;
+    avatarEl.style.backgroundImage = `url(${JSON.stringify(headshot)})`;
     avatarEl.style.backgroundSize = "cover";
     avatarEl.style.backgroundPosition = "center";
     avatarEl.style.filter = "none";
