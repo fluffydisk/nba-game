@@ -48,33 +48,26 @@
     <span id="team-hub-abbr" class="team-hub-abbr" hidden></span>
   </header>
 
+  <!--
+    team-hub.html içindeki mevcut <main id="who-am-i">...</main> bloğunun
+    YERİNE geçer. Kart içeriği artık statik değil — team-hub.js açılışta
+    #mystery-card'ın innerHTML'ini iki state arasında değiştiriyor:
+
+      1) Zorluk seçim state'i  -> renderDifficultyScreen()
+      2) Oyun state'i          -> renderGameScreen()
+
+    Bu yüzden mystery-card'ın İÇİ burada boş bırakılıyor; JS dolduruyor.
+    #who-am-i-subtitle, #team-hub-empty, #team-hub-loading ve dışarıdaki
+    script tag'leri (fuse.js, i18n.js, team-hub.js) DEĞİŞMEDİ.
+  -->
+
   <main id="who-am-i" class="who-am-i-card" hidden>
     <h2 class="title" style="text-align:center; margin-bottom:6px;" data-i18n="teamHub.whoAmI.title">Who Am I?</h2>
     <p style="text-align:center; color:var(--text-secondary); margin-bottom:20px;" id="who-am-i-subtitle"></p>
 
     <div id="mystery-card" class="mystery-card">
-      <div id="mystery-avatar" class="mystery-avatar">?</div>
-
-      <div id="mystery-journey" class="mystery-journey"></div>
-
-      <div id="mystery-name" class="mystery-name"></div>
-      <div id="mystery-success" class="mystery-success" hidden data-i18n="teamHub.whoAmI.success">Mastermind! You guessed it! 🏀</div>
-
-      <div id="mystery-guess-row" class="mystery-guess-row">
-        <input
-          id="mystery-guess-input"
-          class="mystery-guess-input"
-          type="text"
-          autocomplete="off"
-          data-i18n-placeholder="teamHub.whoAmI.inputPlaceholder"
-          placeholder="Type a player name…"
-        >
-        <ul id="mystery-suggestions" class="mystery-suggestions"></ul>
-      </div>
-
-      <div id="mystery-attempts" class="mystery-attempts"></div>
-
-      <button id="mystery-next-btn" class="btn btn-primary" style="margin-top:16px; display:none;" data-i18n="teamHub.whoAmI.nextBtn">Next Player</button>
+      <!-- team-hub.js: renderDifficultyScreen() burayı dolduruyor,
+          ardından bir zorluk seçilince renderGameScreen() değiştiriyor. -->
     </div>
   </main>
 

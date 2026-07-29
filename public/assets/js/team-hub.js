@@ -1,22 +1,37 @@
 // ==========================================
-// team-hub.js — Phase 1
-// Team-Specific Fan Hub: dynamic theming + "Who Am I?" mode.
-// No server route backs this page yet — the team is resolved
-// entirely client-side from ?team=<slug> against data/team-brand.json.
-// No DB sync / badges / stat counters here by design (Phase 1 scope).
+// team-hub.js — Phase 2
+// Team-Specific Fan Hub: dynamic theming + LOLdle-style "Who Am I?" mode.
+//
+// Data sources:
+//   - data/teams.json        -> team list (id, abbr, name) — used for header/theme/journey labels
+//   - data/team-brand.json   -> per-team colors + slug
+//   - data/whoami-players.json -> NEW dedicated dataset for this mode
+//        (profile / awards / career_stints / difficulty / aliases / media.headshot_url)
+//
+// NOTE: whoami-players.json is intentionally a SEPARATE dataset from the
+// legacy players.json used by other modes. This is a deliberate short-term
+// duplication — see /areas/hoopknowledge.md — to be unified later once the
+// richer schema proves out. Do not merge them silently.
 // ==========================================
 
 const LOGO_BASE_URL = "https://cdn.nba.com/logos/nba";
 const MAX_SUGGESTIONS = 8;
 
+// How many wrong attempts reveal each hint tier. Index = attempt number - 1.
+// Tier order matches the spec: position/jersey -> physical -> college/draft
+// -> career stats -> awards -> blurred headshot.
+const HINT_TIERS = ["basics", "physical", "college", "stats", "awards", "photo"];
+
 let teamsData = [];
-let playersData = [];
+let whoamiPlayers = [];
 let brandMap = {};
 let currentTeam = null;
+let currentDifficulty = null; // "easy" | "all"
 let currentPool = [];
 let currentTarget = null;
 let lastTargetName = null;
 let wrongAttempts = 0;
+let revealedTiers = new Set();
 let fuseInstance = null;
 let activeSuggestionIndex = -1;
 
@@ -65,14 +80,14 @@ function teamNameByAbbr(abbr) {
 }
 
 async function loadData() {
-  const [teamsRes, playersRes, brandRes] = await Promise.all([
+  const [teamsRes, brandRes, whoamiRes] = await Promise.all([
     fetch("/data/teams.json"),
-    fetch("/data/players.json"),
-    fetch("/data/team-brand.json")
+    fetch("/data/team-brand.json"),
+    fetch("/data/whoami-players.json")
   ]);
   teamsData = await teamsRes.json();
-  playersData = await playersRes.json();
   brandMap = await brandRes.json();
+  whoamiPlayers = await whoamiRes.json();
 }
 
 function resolveTeamFromUrl() {
@@ -117,12 +132,10 @@ function renderTeamHeader(team) {
   abbrEl.hidden = false;
 
   document.title = `${team.name} Fan Hub | hoopknowledge.com`;
-document.title = `${team.name} Fan Hub | hoopknowledge.com`;
 
   const slug = window.location.pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
   const pageUrl = `https://hoopknowledge.com/${slug}`;
   const pageDescription = `Guess the mystery ${team.name} player from their career journey on hoopknowledge.com.`;
-  const teamLogoUrl = `${LOGO_BASE_URL}/${team.id}/global/L/logo.svg`;
   const ogImageUrl = `https://hoopknowledge.com/assets/og/${slug}.png`;
 
   const setMetaTag = (attrName, attrValue, content) => {
@@ -172,8 +185,17 @@ document.title = `${team.name} Fan Hub | hoopknowledge.com`;
   }
 }
 
-function buildPool(team) {
-  return playersData.filter((p) => Array.isArray(p.teams) && p.teams.includes(team.abbr));
+// ---------- Pool building (team + difficulty filtering) ----------
+
+function buildTeamPool(team) {
+  return whoamiPlayers.filter(
+    (p) => Array.isArray(p.career_stints) && p.career_stints.some((s) => s.team === team.abbr)
+  );
+}
+
+function applyDifficulty(pool, difficulty) {
+  if (difficulty === "easy") return pool.filter((p) => p.difficulty === "easy");
+  return pool; // "all" -> easy + medium + hard, no filtering
 }
 
 function isValidPlayerName(name) {
@@ -185,219 +207,90 @@ function isValidPlayerName(name) {
 }
 
 function pickTarget(pool) {
-  const safePool = pool.filter((p) => isValidPlayerName(p.name));
+  const safePool = pool.filter((p) => isValidPlayerName(p.display_name));
   const usablePool = safePool.length ? safePool : pool;
   if (usablePool.length === 1) return usablePool[0];
   let candidate;
   do {
     candidate = usablePool[Math.floor(Math.random() * usablePool.length)];
-  } while (candidate.name === lastTargetName);
+  } while (candidate.display_name === lastTargetName);
   return candidate;
 }
 
-function renderJourney(player) {
-  const journeyEl = document.getElementById("mystery-journey");
-  journeyEl.innerHTML = "";
-  player.teams.forEach((abbr, idx) => {
-    if (idx > 0) {
-      const arrow = document.createElement("span");
-      arrow.className = "journey-arrow";
-      arrow.textContent = "➔";
-      journeyEl.appendChild(arrow);
-    }
-    const badge = document.createElement("span");
-    badge.className = "journey-badge" + (abbr === currentTeam.abbr ? " is-current-team" : "");
-    badge.textContent = teamNameByAbbr(abbr);
-    journeyEl.appendChild(badge);
-  });
-}
+// ---------- Difficulty select screen ----------
 
-function setupFuse(pool) {
-  if (typeof Fuse === "undefined") return;
-  fuseInstance = new Fuse(pool, {
-    keys: ["name"],
-    threshold: 0.4,
-    distance: 100,
-    minMatchCharLength: 1
-  });
-}
+function renderDifficultyScreen() {
+  const card = document.getElementById("mystery-card");
+  card.innerHTML = `
+    <div id="mystery-difficulty-screen" class="mystery-difficulty-screen">
+      <div class="mystery-name" style="margin-bottom:18px;">
+        ${typeof t === "function" ? t("teamHub.whoAmI.chooseDifficulty") : "Choose Difficulty"}
+      </div>
+      <div class="mystery-difficulty-options">
+        <button type="button" class="btn btn-primary mystery-difficulty-btn" data-difficulty="easy">
+          ${typeof t === "function" ? t("teamHub.whoAmI.easy") : "Easy"}
+        </button>
+        <button type="button" class="btn btn-primary mystery-difficulty-btn" data-difficulty="all">
+          ${typeof t === "function" ? t("teamHub.whoAmI.hard") : "Hard"}
+        </button>
+      </div>
+    </div>
+  `;
 
-function resetGuessState() {
-  wrongAttempts = 0;
-  const input = document.getElementById("mystery-guess-input");
-  const successEl = document.getElementById("mystery-success");
-  const nameEl = document.getElementById("mystery-name");
-  const avatarEl = document.getElementById("mystery-avatar");
-  const nextBtn = document.getElementById("mystery-next-btn");
-  const guessRow = document.getElementById("mystery-guess-row");
-  const attemptsEl = document.getElementById("mystery-attempts");
-
-  input.value = "";
-  input.disabled = false;
-  successEl.hidden = true;
-  nameEl.textContent = "";
-  avatarEl.textContent = "?";
-  avatarEl.classList.remove("is-revealed");
-  nextBtn.style.display = "none";
-  guessRow.style.display = "flex";
-  attemptsEl.textContent = "";
-  closeSuggestions();
-}
-
-function startNewRound() {
-  currentTarget = pickTarget(currentPool);
-  lastTargetName = currentTarget.name;
-  resetGuessState();
-  renderJourney(currentTarget);
-  document.getElementById("mystery-guess-input").focus();
-}
-
-function closeSuggestions() {
-  const list = document.getElementById("mystery-suggestions");
-  list.innerHTML = "";
-  list.classList.remove("is-open");
-  activeSuggestionIndex = -1;
-}
-
-function renderSuggestions(query) {
-  const list = document.getElementById("mystery-suggestions");
-  if (!query || !fuseInstance) {
-    closeSuggestions();
-    return;
-  }
-  const matches = fuseInstance.search(query, { limit: MAX_SUGGESTIONS }).map((r) => r.item);
-  if (matches.length === 0) {
-    closeSuggestions();
-    return;
-  }
-  list.innerHTML = matches
-    .map((p) => `<li data-name="${escapeHtml(p.name)}">${escapeHtml(p.name)}</li>`)
-    .join("");
-  list.classList.add("is-open");
-  activeSuggestionIndex = -1;
-
-  list.querySelectorAll("li").forEach((li) => {
-    li.addEventListener("click", () => {
-      document.getElementById("mystery-guess-input").value = li.dataset.name;
-      closeSuggestions();
-      checkGuess(li.dataset.name);
+  card.querySelectorAll(".mystery-difficulty-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectDifficulty(btn.getAttribute("data-difficulty"));
     });
   });
 }
 
-// Highlights the suggestion at activeSuggestionIndex and keeps it in view.
-// Also mirrors the highlighted name into the input so Tab/Enter feel
-// consistent whether or not the user has looked at the dropdown.
-function setActiveSuggestion(index) {
-  const list = document.getElementById("mystery-suggestions");
-  const items = list.querySelectorAll("li");
-  if (items.length === 0) return;
-
-  activeSuggestionIndex = ((index % items.length) + items.length) % items.length;
-
-  items.forEach((li, i) => {
-    li.classList.toggle("is-active", i === activeSuggestionIndex);
-  });
-
-  const activeLi = items[activeSuggestionIndex];
-  activeLi.scrollIntoView({ block: "nearest" });
-
-  const input = document.getElementById("mystery-guess-input");
-  input.value = activeLi.dataset.name;
-}
-
-function revealAnswer() {
-  const nameEl = document.getElementById("mystery-name");
-  const avatarEl = document.getElementById("mystery-avatar");
-  const successEl = document.getElementById("mystery-success");
-  const nextBtn = document.getElementById("mystery-next-btn");
-  const guessRow = document.getElementById("mystery-guess-row");
-  const input = document.getElementById("mystery-guess-input");
-
-  nameEl.textContent = currentTarget.name;
-  avatarEl.textContent = getInitials(currentTarget.name);
-  avatarEl.classList.add("is-revealed");
-  successEl.hidden = false;
-  guessRow.style.display = "none";
-  nextBtn.style.display = "inline-block";
-  input.disabled = true;
-  closeSuggestions();
-}
-
-function playShakeAnimation() {
-  const card = document.getElementById("mystery-card");
-  card.classList.remove("is-shaking");
-  // Force reflow so the animation can restart on consecutive wrong guesses.
-  void card.offsetWidth;
-  card.classList.add("is-shaking");
-}
-
-function updateAttemptsLabel() {
-  const attemptsEl = document.getElementById("mystery-attempts");
-  if (typeof t === "function") {
-    attemptsEl.textContent = t("teamHub.whoAmI.attemptsLabel", { count: wrongAttempts });
-  }
-}
-
-function checkGuess(rawGuess) {
-  const guess = normalizeText(rawGuess);
-  if (!guess || !currentTarget) return;
-
-  if (guess === normalizeText(currentTarget.name)) {
-    revealAnswer();
-    return;
-  }
-
-  wrongAttempts += 1;
-  updateAttemptsLabel();
-  playShakeAnimation();
-}
-
-function showEmptyState() {
-  document.getElementById("who-am-i").hidden = true;
-  document.getElementById("team-hub-empty").hidden = false;
-}
-
-function redirectHome() {
-  window.location.href = "/";
-}
-
-function redirectToTeams() {
-  window.location.href = "/teams";
-}
-
-async function init() {
-  const loadingEl = document.getElementById("team-hub-loading");
-
-  try {
-    await loadData();
-  } catch (err) {
-    console.error("hoopknowledge: team hub data failed to load:", err);
-    redirectHome();
-    return;
-  }
-
-  currentTeam = resolveTeamFromUrl();
-  if (!currentTeam) {
-    if (typeof t === "function") loadingEl.textContent = t("teamHub.notFound");
-    setTimeout(redirectToTeams, 1200);
-    return;
-  }
-
-  applyTeamTheme(currentTeam);
-  renderTeamHeader(currentTeam);
-
-  currentPool = buildPool(currentTeam);
-  loadingEl.hidden = true;
+function selectDifficulty(difficulty) {
+  currentDifficulty = difficulty;
+  currentPool = applyDifficulty(buildTeamPool(currentTeam), difficulty);
 
   if (currentPool.length === 0) {
     showEmptyState();
     return;
   }
 
+  renderGameScreen();
   setupFuse(currentPool);
-  document.getElementById("who-am-i").hidden = false;
   startNewRound();
+}
+
+// ---------- Game screen (rebuilds the mystery-card markup after difficulty pick) ----------
+
+function renderGameScreen() {
+  const card = document.getElementById("mystery-card");
+  card.innerHTML = `
+    <div id="mystery-avatar" class="mystery-avatar">?</div>
+
+    <div id="mystery-journey" class="mystery-journey"></div>
+
+    <div id="mystery-hints" class="mystery-hints"></div>
+
+    <div id="mystery-name" class="mystery-name"></div>
+    <div id="mystery-success" class="mystery-success" hidden>${
+      typeof t === "function" ? t("teamHub.whoAmI.success") : "Mastermind! You guessed it! 🏀"
+    }</div>
+
+    <div id="mystery-guess-row" class="mystery-guess-row">
+      <input
+        id="mystery-guess-input"
+        class="mystery-guess-input"
+        type="text"
+        autocomplete="off"
+        placeholder="${typeof t === "function" ? t("teamHub.whoAmI.inputPlaceholder") : "Type a player name…"}"
+      >
+      <ul id="mystery-suggestions" class="mystery-suggestions"></ul>
+    </div>
+
+    <div id="mystery-attempts" class="mystery-attempts"></div>
+
+    <button id="mystery-next-btn" class="btn btn-primary" style="margin-top:16px; display:none;">
+      ${typeof t === "function" ? t("teamHub.whoAmI.nextBtn") : "Next Player"}
+    </button>
+  `;
 
   const input = document.getElementById("mystery-guess-input");
   input.addEventListener("input", () => renderSuggestions(input.value));
@@ -422,25 +315,360 @@ async function init() {
     }
     if (e.key === "Escape") closeSuggestions();
   });
+
+  document.getElementById("mystery-next-btn").addEventListener("click", startNewRound);
+}
+
+function renderJourney(player) {
+  const journeyEl = document.getElementById("mystery-journey");
+  if (!journeyEl) return;
+  journeyEl.innerHTML = "";
+  player.career_stints.forEach((stint, idx) => {
+    if (idx > 0) {
+      const arrow = document.createElement("span");
+      arrow.className = "journey-arrow";
+      arrow.textContent = "➔";
+      journeyEl.appendChild(arrow);
+    }
+    const badge = document.createElement("span");
+    badge.className = "journey-badge" + (stint.team === currentTeam.abbr ? " is-current-team" : "");
+    badge.textContent = teamNameByAbbr(stint.team);
+    journeyEl.appendChild(badge);
+  });
+}
+
+function setupFuse(pool) {
+  if (typeof Fuse === "undefined") return;
+  // Search across display_name AND aliases so e.g. "Stockton" or "Ochai" match too.
+  fuseInstance = new Fuse(pool, {
+    keys: ["display_name", "aliases"],
+    threshold: 0.4,
+    distance: 100,
+    minMatchCharLength: 1
+  });
+}
+
+function resetGuessState() {
+  wrongAttempts = 0;
+  revealedTiers = new Set();
+  const input = document.getElementById("mystery-guess-input");
+  const successEl = document.getElementById("mystery-success");
+  const nameEl = document.getElementById("mystery-name");
+  const avatarEl = document.getElementById("mystery-avatar");
+  const nextBtn = document.getElementById("mystery-next-btn");
+  const guessRow = document.getElementById("mystery-guess-row");
+  const attemptsEl = document.getElementById("mystery-attempts");
+  const hintsEl = document.getElementById("mystery-hints");
+
+  input.value = "";
+  input.disabled = false;
+  successEl.hidden = true;
+  nameEl.textContent = "";
+  avatarEl.textContent = "?";
+  avatarEl.classList.remove("is-revealed");
+  avatarEl.style.backgroundImage = "";
+  nextBtn.style.display = "none";
+  guessRow.style.display = "flex";
+  attemptsEl.textContent = "";
+  if (hintsEl) hintsEl.innerHTML = "";
+  closeSuggestions();
+}
+
+function startNewRound() {
+  currentTarget = pickTarget(currentPool);
+  lastTargetName = currentTarget.display_name;
+  resetGuessState();
+  renderJourney(currentTarget);
+  document.getElementById("mystery-guess-input").focus();
+}
+
+function closeSuggestions() {
+  const list = document.getElementById("mystery-suggestions");
+  if (!list) return;
+  list.innerHTML = "";
+  list.classList.remove("is-open");
+  activeSuggestionIndex = -1;
+}
+
+function renderSuggestions(query) {
+  const list = document.getElementById("mystery-suggestions");
+  if (!query || !fuseInstance) {
+    closeSuggestions();
+    return;
+  }
+  const matches = fuseInstance.search(query, { limit: MAX_SUGGESTIONS }).map((r) => r.item);
+  if (matches.length === 0) {
+    closeSuggestions();
+    return;
+  }
+  list.innerHTML = matches
+    .map((p) => `<li data-name="${escapeHtml(p.display_name)}">${escapeHtml(p.display_name)}</li>`)
+    .join("");
+  list.classList.add("is-open");
+  activeSuggestionIndex = -1;
+
+  list.querySelectorAll("li").forEach((li) => {
+    li.addEventListener("click", () => {
+      document.getElementById("mystery-guess-input").value = li.dataset.name;
+      closeSuggestions();
+      checkGuess(li.dataset.name);
+    });
+  });
+}
+
+function setActiveSuggestion(index) {
+  const list = document.getElementById("mystery-suggestions");
+  const items = list.querySelectorAll("li");
+  if (items.length === 0) return;
+
+  activeSuggestionIndex = ((index % items.length) + items.length) % items.length;
+
+  items.forEach((li, i) => {
+    li.classList.toggle("is-active", i === activeSuggestionIndex);
+  });
+
+  const activeLi = items[activeSuggestionIndex];
+  activeLi.scrollIntoView({ block: "nearest" });
+
+  const input = document.getElementById("mystery-guess-input");
+  input.value = activeLi.dataset.name;
+}
+
+// ---------- Hint system ----------
+// Each wrong guess unlocks the next tier in HINT_TIERS, in order.
+// Hints accumulate — once unlocked, a hint stays visible for the round.
+
+function hintLabel(key) {
+  const labels = {
+    basics: "teamHub.whoAmI.hint.basics",
+    physical: "teamHub.whoAmI.hint.physical",
+    college: "teamHub.whoAmI.hint.college",
+    stats: "teamHub.whoAmI.hint.stats",
+    awards: "teamHub.whoAmI.hint.awards",
+    photo: "teamHub.whoAmI.hint.photo"
+  };
+  const fallback = {
+    basics: "Position & Jersey",
+    physical: "Height, Weight & Country",
+    college: "College & Draft",
+    stats: "Career Stats",
+    awards: "Awards",
+    photo: "Photo"
+  };
+  return typeof t === "function" ? t(labels[key]) : fallback[key];
+}
+
+function buildHintValue(key, player) {
+  const p = player.profile || {};
+  const a = player.awards || {};
+  switch (key) {
+    case "basics": {
+      const jersey = Array.isArray(p.jersey_numbers) && p.jersey_numbers.length
+        ? `#${p.jersey_numbers.join(", #")}`
+        : "—";
+      return `${p.position || "—"} · ${jersey}`;
+    }
+    case "physical":
+      return `${p.height || "—"} · ${p.weight ? p.weight + " lb" : "—"} · ${p.country || "—"}`;
+    case "college":
+      return `${p.college || "—"} · ${p.draft || "—"}`;
+    case "stats": {
+      const s = p.stats || {};
+      const ppg = typeof s.ppg === "number" ? s.ppg.toFixed(1) : "—";
+      const rpg = typeof s.rpg === "number" ? s.rpg.toFixed(1) : "—";
+      const apg = typeof s.apg === "number" ? s.apg.toFixed(1) : "—";
+      return `${ppg} PPG · ${rpg} RPG · ${apg} APG`;
+    }
+    case "awards": {
+      const bits = [];
+      if (a.is_nba_75_legend) bits.push("NBA 75th Anniversary Team");
+      if (a.all_star_selected) bits.push(`${a.all_star_count || 0}x All-Star`);
+      if (a.mvp_count) bits.push(`${a.mvp_count}x MVP`);
+      if (a.championships) bits.push(`${a.championships}x Champion`);
+      return bits.length ? bits.join(" · ") : (typeof t === "function" ? t("teamHub.whoAmI.hint.noAwards") : "No major awards on record");
+    }
+    default:
+      return "";
+  }
+}
+
+function renderHint(key, player) {
+  const hintsEl = document.getElementById("mystery-hints");
+  if (!hintsEl) return;
+
+  if (key === "photo") {
+    const url = player.media && player.media.headshot_url;
+    if (!url) return;
+    const wrap = document.createElement("div");
+    wrap.className = "journey-badge";
+    wrap.style.display = "flex";
+    wrap.style.gap = "8px";
+    wrap.innerHTML = `<span>${hintLabel("photo")}</span>`;
+    hintsEl.appendChild(wrap);
+
+    // Blurred headshot goes into the avatar circle itself.
+    const avatarEl = document.getElementById("mystery-avatar");
+    avatarEl.textContent = "";
+    avatarEl.style.backgroundImage = `url("${url}")`;
+    avatarEl.style.backgroundSize = "cover";
+    avatarEl.style.backgroundPosition = "center";
+    avatarEl.style.filter = "blur(6px)";
+    return;
+  }
+
+  const badge = document.createElement("span");
+  badge.className = "journey-badge";
+  badge.textContent = `${hintLabel(key)}: ${buildHintValue(key, player)}`;
+  hintsEl.appendChild(badge);
+}
+
+function revealNextHintTier() {
+  // wrongAttempts is 1-based by the time this runs (incremented just before).
+  const tierIndex = wrongAttempts - 1;
+  if (tierIndex < 0 || tierIndex >= HINT_TIERS.length) return;
+  const tier = HINT_TIERS[tierIndex];
+  if (revealedTiers.has(tier)) return;
+  revealedTiers.add(tier);
+  renderHint(tier, currentTarget);
+}
+
+// ---------- Guess handling ----------
+
+function revealAnswer() {
+  const nameEl = document.getElementById("mystery-name");
+  const avatarEl = document.getElementById("mystery-avatar");
+  const successEl = document.getElementById("mystery-success");
+  const nextBtn = document.getElementById("mystery-next-btn");
+  const guessRow = document.getElementById("mystery-guess-row");
+  const input = document.getElementById("mystery-guess-input");
+
+  nameEl.textContent = currentTarget.display_name;
+
+  const headshot = currentTarget.media && currentTarget.media.headshot_url;
+  if (headshot) {
+    avatarEl.textContent = "";
+    avatarEl.style.backgroundImage = `url("${headshot}")`;
+    avatarEl.style.backgroundSize = "cover";
+    avatarEl.style.backgroundPosition = "center";
+    avatarEl.style.filter = "none";
+  } else {
+    avatarEl.textContent = getInitials(currentTarget.display_name);
+  }
+  avatarEl.classList.add("is-revealed");
+
+  successEl.hidden = false;
+  guessRow.style.display = "none";
+  nextBtn.style.display = "inline-block";
+  input.disabled = true;
+  closeSuggestions();
+}
+
+function playShakeAnimation() {
+  const card = document.getElementById("mystery-card");
+  card.classList.remove("is-shaking");
+  // Force reflow so the animation can restart on consecutive wrong guesses.
+  void card.offsetWidth;
+  card.classList.add("is-shaking");
+}
+
+function updateAttemptsLabel() {
+  const attemptsEl = document.getElementById("mystery-attempts");
+  if (!attemptsEl) return;
+  if (typeof t === "function") {
+    attemptsEl.textContent = t("teamHub.whoAmI.attemptsLabel", { count: wrongAttempts });
+  } else {
+    attemptsEl.textContent = `Attempts: ${wrongAttempts}`;
+  }
+}
+
+function matchesTarget(rawGuess, target) {
+  const guess = normalizeText(rawGuess);
+  if (!guess) return false;
+  if (guess === normalizeText(target.display_name)) return true;
+  if (Array.isArray(target.aliases)) {
+    return target.aliases.some((alias) => normalizeText(alias) === guess);
+  }
+  return false;
+}
+
+function checkGuess(rawGuess) {
+  if (!String(rawGuess || "").trim() || !currentTarget) return;
+
+  if (matchesTarget(rawGuess, currentTarget)) {
+    revealAnswer();
+    return;
+  }
+
+  wrongAttempts += 1;
+  updateAttemptsLabel();
+  playShakeAnimation();
+  revealNextHintTier();
+}
+
+// ---------- Misc states ----------
+
+function showEmptyState() {
+  document.getElementById("who-am-i").hidden = true;
+  document.getElementById("team-hub-empty").hidden = false;
+}
+
+function redirectHome() {
+  window.location.href = "/";
+}
+
+function redirectToTeams() {
+  window.location.href = "/teams";
+}
+
+// ---------- Init ----------
+
+async function init() {
+  const loadingEl = document.getElementById("team-hub-loading");
+
+  try {
+    await loadData();
+  } catch (err) {
+    console.error("hoopknowledge: team hub data failed to load:", err);
+    redirectHome();
+    return;
+  }
+
+  currentTeam = resolveTeamFromUrl();
+  if (!currentTeam) {
+    if (typeof t === "function") loadingEl.textContent = t("teamHub.notFound");
+    setTimeout(redirectToTeams, 1200);
+    return;
+  }
+
+  applyTeamTheme(currentTeam);
+  renderTeamHeader(currentTeam);
+
+  const teamPool = buildTeamPool(currentTeam);
+  loadingEl.hidden = true;
+
+  if (teamPool.length === 0) {
+    showEmptyState();
+    return;
+  }
+
+  document.getElementById("who-am-i").hidden = false;
+  renderDifficultyScreen();
+
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".mystery-guess-row")) closeSuggestions();
   });
-
-  document.getElementById("mystery-next-btn").addEventListener("click", startNewRound);
 }
 
 init();
 
 // Dil değişikliğini dinle — dinamik metinleri güncelle
 document.addEventListener("langchange", () => {
-  // Subtitle metnini güncelle
   const subtitleEl = document.getElementById("who-am-i-subtitle");
   if (subtitleEl && currentTeam && typeof t === "function") {
     subtitleEl.textContent = t("teamHub.whoAmI.subtitle", { team: currentTeam.name });
   }
-  // Deneme sayacını güncelle
   const attemptsEl = document.getElementById("mystery-attempts");
-  if (attemptsEl && typeof t === "function") {
+  if (attemptsEl && typeof t === "function" && currentTarget) {
     attemptsEl.textContent = t("teamHub.whoAmI.attemptsLabel", { count: wrongAttempts });
   }
 });

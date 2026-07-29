@@ -321,3 +321,46 @@ body.team-hub-page {
     border-color: var(--error);
   }
 }
+
+/* ==========================================
+   TEAM HUB — Phase 2 additions
+   Appended to team-hub.css, nothing above this point changes.
+   Covers: difficulty select screen, accumulating hint badges.
+   Reuses existing tokens (--team-primary, --card-border, --font-*)
+   and the existing .journey-badge look for hints, so no new visual
+   language is introduced.
+   ========================================== */
+
+.mystery-difficulty-screen {
+  padding: 8px 0 4px;
+}
+
+.mystery-difficulty-options {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.mystery-difficulty-btn {
+  min-width: 130px;
+}
+
+.mystery-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 4px 0 16px;
+}
+
+.mystery-hints .journey-badge {
+  color: var(--text-primary);
+}
+
+@media (max-width: 380px) {
+  .mystery-difficulty-btn {
+    min-width: 110px;
+    flex: 1;
+  }
+}
