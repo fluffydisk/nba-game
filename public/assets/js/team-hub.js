@@ -317,10 +317,13 @@ function renderTopStintHeader(player) {
   container.innerHTML = `
     <div class="stint-years-card">
       <span class="stint-years-badge">
-        🏀 ${escapeHtml(label)}: <strong>${escapeHtml(yearsText || "—")}</strong>
+        <i data-lucide="calendar" class="stint-icon"></i> ${escapeHtml(label)}: <strong>${escapeHtml(yearsText || "—")}</strong>
       </span>
     </div>
   `;
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons();
+  }
 }
 
 function renderActiveHintContent() {
@@ -339,7 +342,7 @@ function renderActiveHintContent() {
     }
     return `
       <div class="hint-content-panel">
-        <div class="hint-panel-header">🛣️ ${escapeHtml(title)}</div>
+        <div class="hint-panel-header"><i data-lucide="route" class="hint-icon-inline"></i> ${escapeHtml(title)}</div>
         <div class="journey-badge-row">${journeyBadgesHtml}</div>
       </div>
     `;
@@ -351,22 +354,22 @@ function renderActiveHintContent() {
     const accoladeItems = [];
 
     if (awards.championships && awards.championships > 0) {
-      accoladeItems.push(`<div class="accolade-chip is-champ">🏆 ${awards.championships}x NBA Champion</div>`);
+      accoladeItems.push(`<div class="accolade-chip is-champ"><i data-lucide="trophy" class="chip-icon"></i> ${awards.championships}x Champion</div>`);
     } else {
-      accoladeItems.push(`<div class="accolade-chip is-none">🏆 0x NBA Champion</div>`);
+      accoladeItems.push(`<div class="accolade-chip is-none"><i data-lucide="trophy" class="chip-icon"></i> 0x Champion</div>`);
     }
 
     if (awards.mvp_count && awards.mvp_count > 0) {
-      accoladeItems.push(`<div class="accolade-chip is-mvp">⭐ ${awards.mvp_count}x NBA MVP</div>`);
+      accoladeItems.push(`<div class="accolade-chip is-mvp"><i data-lucide="award" class="chip-icon"></i> ${awards.mvp_count}x MVP</div>`);
     }
 
     if (awards.is_nba_75_legend) {
-      accoladeItems.push(`<div class="accolade-chip is-legend">🌟 NBA 75th Anniversary Team</div>`);
+      accoladeItems.push(`<div class="accolade-chip is-legend"><i data-lucide="star" class="chip-icon"></i> NBA 75th Anniversary Team</div>`);
     }
 
     return `
       <div class="hint-content-panel">
-        <div class="hint-panel-header">🏆 ${escapeHtml(title)}</div>
+        <div class="hint-panel-header"><i data-lucide="trophy" class="hint-icon-inline"></i> ${escapeHtml(title)}</div>
         <div class="accolade-chips-row">${accoladeItems.join("")}</div>
       </div>
     `;
@@ -384,7 +387,7 @@ function renderActiveHintContent() {
 
     return `
       <div class="hint-content-panel">
-        <div class="hint-panel-header">🖼️ ${escapeHtml(title)}</div>
+        <div class="hint-panel-header"><i data-lucide="image" class="hint-icon-inline"></i> ${escapeHtml(title)}</div>
         <div class="blurred-photo-box">
           ${photoHtml}
         </div>
@@ -447,7 +450,7 @@ function renderHintSection() {
       <div class="hint-nav-tabs">
         <button type="button" class="hint-tab-btn ${activeHintTab === 'career' ? 'is-active' : ''} is-unlocked" data-tab="career">
           <div class="hint-tab-icon-ring">
-            <span class="hint-tab-icon">🛣️</span>
+            <i data-lucide="route" class="hint-tab-lucide"></i>
           </div>
           <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.careerTab") : "Career Path"}</div>
           <div class="hint-tab-badge">${typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "Unlocked"}</div>
@@ -455,8 +458,8 @@ function renderHintSection() {
 
         <button type="button" class="hint-tab-btn ${activeHintTab === 'accolades' ? 'is-active' : ''} ${isAccoladesUnlocked ? 'is-unlocked' : 'is-locked'}" data-tab="accolades">
           <div class="hint-tab-icon-ring">
-            <span class="hint-tab-icon">🏆</span>
-            ${!isAccoladesUnlocked ? '<span class="hint-lock-overlay">🔒</span>' : ''}
+            <i data-lucide="trophy" class="hint-tab-lucide"></i>
+            ${!isAccoladesUnlocked ? '<span class="hint-lock-overlay"><i data-lucide="lock" class="hint-lock-icon"></i></span>' : ''}
           </div>
           <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.accoladesTab") : "Accolades"}</div>
           <div class="hint-tab-badge">${accoladesLabel}</div>
@@ -464,8 +467,8 @@ function renderHintSection() {
 
         <button type="button" class="hint-tab-btn ${activeHintTab === 'photo' ? 'is-active' : ''} ${isPhotoUnlocked ? 'is-unlocked' : 'is-locked'}" data-tab="photo">
           <div class="hint-tab-icon-ring">
-            <span class="hint-tab-icon">🖼️</span>
-            ${!isPhotoUnlocked ? '<span class="hint-lock-overlay">🔒</span>' : ''}
+            <i data-lucide="image" class="hint-tab-lucide"></i>
+            ${!isPhotoUnlocked ? '<span class="hint-lock-overlay"><i data-lucide="lock" class="hint-lock-icon"></i></span>' : ''}
           </div>
           <div class="hint-tab-title">${typeof t === "function" ? t("teamHub.whoAmI.hint.photoTab") : "Blurred Photo"}</div>
           <div class="hint-tab-badge">${photoLabel}</div>
@@ -494,6 +497,10 @@ function renderHintSection() {
       renderHintSection();
     });
   });
+
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons();
+  }
 
   checkGiveUpVisibility();
 }

@@ -50,8 +50,8 @@ const translations = {
           noAwards: "No major awards on record"
         },
         stintYearsLabel: "{{team}} Period",
-        giveUpBtn: "🏳️ Give Up",
-        gaveUpMsg: "You gave up! The mystery player was {{name}} 🏀"
+        giveUpBtn: "Give Up",
+        gaveUpMsg: "You gave up! The mystery player was {{name}}"
       }
     },
     teamsPage: {
@@ -292,8 +292,8 @@ const translations = {
           noAwards: "Kayıtlı büyük ödül yok"
         },
         stintYearsLabel: "{{team}} Dönemi",
-        giveUpBtn: "🏳️ Pes Et",
-        gaveUpMsg: "Pes ettin! Gizemli oyuncu: {{name}} 🏀"
+        giveUpBtn: "Pes Et",
+        gaveUpMsg: "Pes ettin! Gizemli oyuncu: {{name}}"
       }
     },
     teamsPage: {
@@ -496,8 +496,8 @@ const translations = {
           noAwards: "Keine großen Auszeichnungen verzeichnet"
         },
         stintYearsLabel: "{{team}}-Zeitraum",
-        giveUpBtn: "🏳️ Aufgeben",
-        gaveUpMsg: "Du hast aufgegeben! Der gesuchte Spieler war {{name}} 🏀"
+        giveUpBtn: "Aufgeben",
+        gaveUpMsg: "Du hast aufgegeben! Der gesuchte Spieler war {{name}}"
       }
     },
     teamsPage: {
@@ -698,8 +698,8 @@ const translations = {
           noAwards: "Sin premios importantes registrados"
         },
         stintYearsLabel: "Periodo en {{team}}",
-        giveUpBtn: "🏳️ Rendirse",
-        gaveUpMsg: "¡Te rendiste! El jugador misterioso era {{name}} 🏀"
+        giveUpBtn: "Rendirse",
+        gaveUpMsg: "¡Te rendiste! El jugador misterioso era {{name}}"
       }
     },
     teamsPage: {
@@ -900,8 +900,8 @@ const translations = {
           noAwards: "Aucune récompense majeure enregistrée"
         },
         stintYearsLabel: "Période {{team}}",
-        giveUpBtn: "🏳️ Abandonner",
-        gaveUpMsg: "Tu as abandonné ! Le joueur mystère était {{name}} 🏀"
+        giveUpBtn: "Abandonner",
+        gaveUpMsg: "Tu as abandonné ! Le joueur mystère était {{name}}"
       }
     },
     teamsPage: {
