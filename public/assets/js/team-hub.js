@@ -509,15 +509,15 @@ function renderHintSection() {
 
   const careerLabel = isCareerUnlocked
     ? (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "AÇILDI")
-    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 2 }) : "2 DENEMEDE");
+    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 1 }) : "1 DENEMEDE");
 
   const accoladesLabel = isAccoladesUnlocked
     ? (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "AÇILDI")
-    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 4 }) : "4 DENEMEDE");
+    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 3 }) : "3 DENEMEDE");
 
   const photoLabel = isPhotoUnlocked
     ? (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocked") : "AÇILDI")
-    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 6 }) : "6 DENEMEDE");
+    : (typeof t === "function" ? t("teamHub.whoAmI.hint.unlocksAt", { count: 5 }) : "5 DENEMEDE");
 
   if (tabsContainer) {
     tabsContainer.innerHTML = `
@@ -558,7 +558,7 @@ function renderHintSection() {
           btn.classList.remove("is-shaking-lock");
           void btn.offsetWidth;
           btn.classList.add("is-shaking-lock");
-          const needed = tab === "career" ? 2 : tab === "accolades" ? 4 : 6;
+          const needed = tab === "career" ? 1 : tab === "accolades" ? 3 : 5;
           showLockToast(needed);
           return;
         }
