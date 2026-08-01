@@ -12,7 +12,6 @@ const STATIC_ASSETS = [
   "/teams.html",
   "/assets/css/teams.css",
   "/assets/js/teams.js",
-  "/data/player-index.json",
   "/data/teams.json",
   "/data/team-brand.json",
   "/assets/hoopknowledge-logo.webp",

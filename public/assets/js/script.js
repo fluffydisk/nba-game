@@ -1339,6 +1339,9 @@ function playTeamRouletteAnimation(finalTeamA, finalTeamB, onComplete) {
 // ==========================================
 const SERVER_URL = "https://api.hoopknowledge.com";
 
+// Dedicated player-data API on the Render.com backend (lightweight, server-side querying)
+const PLAYERS_API_URL = "https://nba-game-backend-u3a6.onrender.com";
+
 // ==========================================
 // GDPR-COMPLIANT VISIT TRACKING
 // No IP address, no cookie, no fingerprint. A flag lives only in
@@ -2106,29 +2109,11 @@ onlineShareRunBtn.addEventListener("click", () => {
 // ==========================================
 async function loadData() {
   try {
-    const playersRes = await fetch("data/players.json");
-    const playersText = await playersRes.text();
-
+    // Player data is no longer bulk-downloaded to the browser. It is queried
+    // on-demand from the server-side API (/api/players/search). Only the small
+    // static team list is loaded here.
     const teamsRes = await fetch("data/teams.json");
     const teamsText = await teamsRes.text();
-
-    try {
-      playersData = JSON.parse(playersText);
-      console.log("✅ players.json başarıyla yüklendi! Oyuncu sayısı:", playersData.length);
-      // Fuse.js fuzzy search init
-      if (typeof Fuse !== "undefined") {
-        fuseInstance = new Fuse(playersData, {
-          keys: ["name"],
-          threshold: 0.4,
-          distance: 100,
-          minMatchCharLength: 1
-        });
-        console.log("✅ Fuse.js fuzzy search hazır");
-      }
-    } catch (err) {
-      console.error("❌ HATA: players.json çözümlenemedi! Gelen verinin ilk 100 karakteri şu:");
-      console.error(playersText.substring(0, 100));
-    }
 
     try {
       teamsData = JSON.parse(teamsText);
@@ -2142,6 +2127,42 @@ async function loadData() {
     console.error("Veri yüklenirken genel bir hata oluştu:", error);
   }
 }
+
+// ---------------------------------------------------------------------------
+// SERVER-SIDE PLAYER SEARCH
+// playersData is kept as a lightweight in-memory cache: every search result
+// returned by the backend is merged into it. This lets the game's guess
+// validation (checkTimeAttackAnswer / submitCrossoverGuess) keep working
+// without ever downloading the full ~5 MB dataset to the browser.
+// ---------------------------------------------------------------------------
+function cachePlayerMatches(matches) {
+  if (!Array.isArray(matches)) return;
+  for (const m of matches) {
+    if (!m || !m.name) continue;
+    const idx = playersData.findIndex((p) => p.name === m.name);
+    if (idx === -1) playersData.push(m);
+    else playersData[idx] = m;
+  }
+}
+
+async function searchPlayerSuggestions(query) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  try {
+    const res = await fetch(`${PLAYERS_API_URL}/api/players/search?q=${encodeURIComponent(q)}&limit=10`);
+    if (!res.ok) return [];
+    const matches = await res.json();
+    if (Array.isArray(matches)) {
+      cachePlayerMatches(matches);
+      return matches;
+    }
+    return [];
+  } catch (err) {
+    console.warn("Player search failed:", err);
+    return [];
+  }
+}
+
 
 function changeScreen(screenId) {
   screens.forEach(s => s.classList.remove("active"));
@@ -2158,7 +2179,8 @@ function normalizeText(text) {
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-function showSuggestions(inputValue) {
+let showSuggestionsReq = 0;
+async function showSuggestions(inputValue) {
   suggestionsList.innerHTML = "";
 
   if (inputValue.trim().length === 0) {
@@ -2166,21 +2188,11 @@ function showSuggestions(inputValue) {
     return;
   }
 
-  let matches;
+  const reqId = ++showSuggestionsReq;
+  // Server-side debounced search (race-safe: only the latest request renders)
+  const matches = await searchPlayerSuggestions(inputValue);
 
-  if (fuseInstance) {
-    // Fuse.js ile fuzzy search (typo toleransli)
-    const fuseResults = fuseInstance.search(inputValue.trim(), { limit: 20 });
-    matches = fuseResults.map(r => r.item);
-  } else {
-    // Fallback: manuel prefix-match (Fuse yuklenmemisse)
-    const normalizedInput = normalizeText(inputValue);
-    const inputWords = normalizedInput.split(/\s+/).filter(word => word.length > 0);
-    matches = playersData.filter((player) => {
-      const nameParts = normalizeText(player.name).split(/\s+/);
-      return inputWords.every(word => nameParts.some(part => part.startsWith(word)));
-    });
-  }
+  if (reqId !== showSuggestionsReq) return; // a newer keystroke superseded this one
 
   if (matches.length === 0) {
     suggestionsList.classList.remove("active");
@@ -2207,11 +2219,11 @@ function showSuggestions(inputValue) {
   suggestionsList.classList.add("active");
 }
 
-// Input debounce: 150ms gecikmeli arama
+// Input debounce: 250ms gecikmeli server-side arama
 let inputDebounceTimer = null;
 playerInput.addEventListener("input", (e) => {
   clearTimeout(inputDebounceTimer);
-  inputDebounceTimer = setTimeout(() => showSuggestions(e.target.value), 150);
+  inputDebounceTimer = setTimeout(() => showSuggestions(e.target.value), 250);
 });
 
 playerInput.addEventListener("keydown", (event) => {
@@ -3067,12 +3079,19 @@ function getChallengePair(type) {
   return [teamsData[teamAIdx], teamsData[teamBIdx]];
 }
 
-// Challenge'da bu ikili icin kac oyuncu bulunabilir?
-function countPlayersForPair(teamA, teamB) {
-  if (!playersData) return 0;
-  return playersData.filter(p =>
-    p.teams.includes(teamA.abbr) && p.teams.includes(teamB.abbr)
-  ).length;
+// Challenge'da bu ikili icin kac oyuncu bulunabilir? (server-side, küçük yük)
+async function countPlayersForPair(teamA, teamB) {
+  try {
+    const res = await fetch(
+      `${PLAYERS_API_URL}/api/players/count?teamA=${encodeURIComponent(teamA.abbr)}&teamB=${encodeURIComponent(teamB.abbr)}`
+    );
+    if (!res.ok) return 0;
+    const data = await res.json();
+    return typeof data.count === "number" ? data.count : 0;
+  } catch (err) {
+    console.warn("Player count fetch failed:", err);
+    return 0;
+  }
 }
 
 // Challenge icin kac saniye kaldi?
@@ -3115,7 +3134,7 @@ async function loadChallenges(type) {
   }
 
   const [teamA, teamB] = pair;
-  const totalPlayers = countPlayersForPair(teamA, teamB);
+  const totalPlayers = await countPlayersForPair(teamA, teamB);
   const countdown = getChallengeCountdown(type);
   const hours = Math.floor(countdown / 3600);
   const mins = Math.floor((countdown % 3600) / 60);
@@ -3439,9 +3458,10 @@ function submitCrossoverGuess(rawName) {
   }
 }
 
-// Dedicated Fuse.js-powered suggestions for the Crossover input (isolated from the
+// Dedicated server-side suggestions for the Crossover input (isolated from the
 // shared #player-input, which stays wired to Time Attack / 1v1 logic)
-function showCrossoverSuggestions(inputValue) {
+let showCrossoverSuggestionsReq = 0;
+async function showCrossoverSuggestions(inputValue) {
   const suggestionsEl = document.getElementById("crossover-suggestions-list");
   const inputEl = document.getElementById("crossover-player-input");
   if (!suggestionsEl || !inputEl) return;
@@ -3453,17 +3473,11 @@ function showCrossoverSuggestions(inputValue) {
     return;
   }
 
-  let matches;
-  if (fuseInstance) {
-    matches = fuseInstance.search(inputValue.trim(), { limit: 20 }).map((r) => r.item);
-  } else {
-    const normalizedInput = normalizeText(inputValue);
-    const inputWords = normalizedInput.split(/\s+/).filter((w) => w.length > 0);
-    matches = playersData.filter((player) => {
-      const nameParts = normalizeText(player.name).split(/\s+/);
-      return inputWords.every((word) => nameParts.some((part) => part.startsWith(word)));
-    });
-  }
+  const reqId = ++showCrossoverSuggestionsReq;
+  // Server-side debounced search (race-safe: only the latest request renders)
+  const matches = await searchPlayerSuggestions(inputValue);
+
+  if (reqId !== showCrossoverSuggestionsReq) return; // a newer keystroke superseded this one
 
   if (matches.length === 0) {
     suggestionsEl.classList.remove("active");
@@ -3488,7 +3502,7 @@ function showCrossoverSuggestions(inputValue) {
 let crossoverInputDebounceTimer = null;
 document.getElementById("crossover-player-input")?.addEventListener("input", (e) => {
   clearTimeout(crossoverInputDebounceTimer);
-  crossoverInputDebounceTimer = setTimeout(() => showCrossoverSuggestions(e.target.value), 150);
+  crossoverInputDebounceTimer = setTimeout(() => showCrossoverSuggestions(e.target.value), 250);
 });
 
 document.getElementById("crossover-player-input")?.addEventListener("keydown", (event) => {

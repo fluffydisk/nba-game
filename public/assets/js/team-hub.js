@@ -5,13 +5,14 @@
 // Data sources:
 //   - data/teams.json        -> team list (id, abbr, name) — used for header/theme/journey labels
 //   - data/team-brand.json   -> per-team colors + slug
-//   - data/whoami-players.json -> NEW dedicated dataset for this mode
-//        (profile / awards / career_stints / difficulty / aliases / media.headshot_url)
+//   - backend API            -> player data queried server-side, on demand:
+//        GET .../api/players/team/:abbr   (team-specific "Who Am I?" pool)
+//        GET .../api/players/search?q=    (lightweight autocomplete)
 //
-// NOTE: whoami-players.json is intentionally a SEPARATE dataset from the
-// legacy players.json used by other modes. This is a deliberate short-term
-// duplication — see /areas/hoopknowledge.md — to be unified later once the
-// richer schema proves out. Do not merge them silently.
+// NOTE: the ~5 MB master-players.json is now stored ONLY on the Node backend
+// (server/data/) and is never bulk-downloaded to the browser. The team hub
+// fetches a small (~26 KB gzipped) per-team subset via the API, then builds a
+// client-side Fuse index over just that pool for fast, team-specific guesses.
 // ==========================================
 
 (function() {
@@ -25,7 +26,6 @@ const GUESS_COLUMNS = ["player", "position", "height", "country", "college", "dr
 
 let teamsData = [];
 let whoamiPlayers = [];
-let allPlayerIndex = [];
 let brandMap = {};
 let currentTeam = null;
 let currentDifficulty = null; // "easy" | "all"
@@ -93,33 +93,28 @@ function teamNameByAbbr(abbr) {
 }
 
 async function loadData() {
-  const [teamsRes, brandRes, indexRes] = await Promise.all([
+  // Only load small, static metadata from the public folder.
+  // Player data is now fetched on-demand from the backend API.
+  const [teamsRes, brandRes] = await Promise.all([
     fetch("/data/teams.json"),
-    fetch("/data/team-brand.json"),
-    fetch("/data/player-index.json").catch(() => null)
+    fetch("/data/team-brand.json")
   ]);
   if (!teamsRes.ok || !brandRes.ok) {
     throw new Error("Team hub data request failed");
   }
   teamsData = await teamsRes.json();
   brandMap = await brandRes.json();
-  if (indexRes && indexRes.ok) {
-    allPlayerIndex = await indexRes.json();
-  }
 }
 
 async function loadTeamPool(teamAbbr) {
-  try {
-    const res = await fetch(`/data/whoami/${teamAbbr}.json`);
-    if (!res.ok) throw new Error(`Chunk for ${teamAbbr} not found`);
-    whoamiPlayers = await res.json();
-  } catch (err) {
-    console.warn(`Fallback to legacy whoami dataset for ${teamAbbr}:`, err.message);
-    const fallbackRes = await fetch("/data/whoami-players.json");
-    if (!fallbackRes.ok) throw new Error("Failed to load player dataset");
-    const all = await fallbackRes.json();
-    whoamiPlayers = all.filter((p) => Array.isArray(p.career_stints) && p.career_stints.some((s) => s.team === teamAbbr));
+  // Fetch team-specific players from the server-side API (lightweight, ~26 KB gzipped)
+  const SERVER_URL = "https://nba-game-backend-u3a6.onrender.com";
+  const res = await fetch(`${SERVER_URL}/api/players/team/${teamAbbr}`);
+  if (!res.ok) {
+    throw new Error(`Failed to load team pool for ${teamAbbr}`);
   }
+  whoamiPlayers = await res.json();
+  console.log(`✅ Loaded ${whoamiPlayers.length} players for ${teamAbbr} from API`);
 }
 
 function resolveTeamFromUrl() {
@@ -217,14 +212,7 @@ function renderTeamHeader(team) {
   }
 }
 
-// ---------- Pool building (team + difficulty filtering) ----------
-
-function buildTeamPool(team) {
-  return whoamiPlayers.filter(
-    (p) => Array.isArray(p.career_stints) && p.career_stints.some((s) => s.team === team.abbr)
-  );
-}
-
+// ---------- Difficulty filtering (runs on already-loaded team pool) ----------
 function isSuperstarOrHouseholdName(p) {
   const awards = p.awards || {};
   const stats = p.profile?.stats || {};
@@ -293,7 +281,7 @@ function renderDifficultyScreen() {
 
 function selectDifficulty(difficulty) {
   currentDifficulty = difficulty;
-  currentPool = applyDifficulty(buildTeamPool(currentTeam), difficulty);
+  currentPool = applyDifficulty(whoamiPlayers, difficulty);
 
   if (currentPool.length === 0) {
     showEmptyState();
@@ -665,9 +653,8 @@ function renderJourney(player) {
 
 function setupFuse(pool) {
   if (typeof Fuse === "undefined") return;
-  // Search across ALL NBA players so guesses can eliminate anyone in the master dataset.
-  const searchDataset = (Array.isArray(allPlayerIndex) && allPlayerIndex.length > 0) ? allPlayerIndex : whoamiPlayers;
-  fuseInstance = new Fuse(searchDataset, {
+  if (!Array.isArray(pool) || pool.length === 0) pool = whoamiPlayers;
+  fuseInstance = new Fuse(pool, {
     keys: ["display_name", "aliases"],
     threshold: 0.4,
     distance: 100,
@@ -913,7 +900,7 @@ function compareAttributes(guessPlayer, targetPlayer) {
 function findPlayerByGuess(rawGuess) {
   const guess = normalizeText(rawGuess);
   if (!guess) return null;
-  const searchDataset = (Array.isArray(allPlayerIndex) && allPlayerIndex.length > 0) ? allPlayerIndex : whoamiPlayers;
+  const searchDataset = whoamiPlayers;
   return searchDataset.find((player) => {
     if (normalizeText(player.display_name) === guess) return true;
     return Array.isArray(player.aliases) && player.aliases.some((alias) => normalizeText(alias) === guess);
@@ -1109,7 +1096,7 @@ async function init() {
     console.error("hoopknowledge: failed to load team pool:", err);
   }
 
-  const teamPool = buildTeamPool(currentTeam);
+  const teamPool = whoamiPlayers;
   loadingEl.hidden = true;
 
   if (teamPool.length === 0) {

@@ -1,4 +1,5 @@
 const express = require("express");
+const compression = require("compression");
 const http = require("http");
 const { Server } = require("socket.io");
 const fs = require("fs");
@@ -69,6 +70,7 @@ const io = new Server(server, {
   pingTimeout: 8000
 });
 
+app.use(compression());
 app.use(express.json());
 app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", "*");
@@ -110,13 +112,11 @@ setInterval(() => {
 // ==========================================
 // VERİ YÜKLEME
 // ==========================================
-const masterPlayersPath = path.join(__dirname, "data/master-players.json");
-const legacyPlayersPath = path.join(__dirname, "data/players.json");
-const masterPlayersData = fs.existsSync(masterPlayersPath)
-  ? JSON.parse(fs.readFileSync(masterPlayersPath))
-  : JSON.parse(fs.readFileSync(legacyPlayersPath));
-const playersData = masterPlayersData;
-const teamsData = JSON.parse(fs.readFileSync(path.join(__dirname, "data/teams.json")));
+// Single source of truth: master-players.json is now server-side only (not public-facing)
+const playersDataPath = path.join(__dirname, "data", "master-players.json");
+const teamsPath = path.join(__dirname, "data", "teams.json");
+const playersData = JSON.parse(fs.readFileSync(playersDataPath, "utf8"));
+const teamsData = JSON.parse(fs.readFileSync(teamsPath, "utf8"));
 
 // ==========================================
 // REST API: PLAYER & WHO AM I ENDPOINTS
@@ -133,17 +133,22 @@ setInterval(() => {
 app.get("/api/players/search", (req, res) => {
   const q = normalizeText(req.query.q || "");
   if (!q || q.length < 1) return res.json([]);
-  const limit = Math.min(parseInt(req.query.limit || "8", 10), 20);
+  const limit = Math.min(parseInt(req.query.limit || "10", 10), 20);
   const matches = [];
 
-  for (const player of masterPlayersData) {
+  for (const player of playersData) {
     const nameNorm = normalizeText(player.display_name || player.name || "");
+    const plainNameNorm = normalizeText(player.name || "");
     const aliasMatches = Array.isArray(player.aliases) && player.aliases.some((a) => normalizeText(a).includes(q));
-    if (nameNorm.includes(q) || aliasMatches) {
+    if (nameNorm.includes(q) || plainNameNorm.includes(q) || aliasMatches) {
       matches.push({
         id: player.id,
-        display_name: player.display_name || player.name,
-        headshot_url: player.media?.headshot_url || ""
+        name: player.name || "",
+        display_name: player.display_name || player.name || "",
+        headshot_url: player.media?.headshot_url || "",
+        team: Array.isArray(player.teams) ? player.teams[0] : "",
+        teams: Array.isArray(player.teams) ? player.teams : [],
+        career_stints: player.career_stints || []
       });
       if (matches.length >= limit) break;
     }
@@ -151,11 +156,43 @@ app.get("/api/players/search", (req, res) => {
   res.json(matches);
 });
 
+// ==========================================
+// API: Players by Team
+// Filters players who have played for a team (career_stints + teams fallback)
+// ==========================================
+app.get("/api/players/team/:teamAbbr", (req, res) => {
+  const { teamAbbr } = req.params;
+  const abbr = String(teamAbbr || "").toUpperCase().trim();
+  if (!abbr || abbr.length !== 3) return res.status(400).json({ error: "invalid_team_abbr" });
+
+  const pool = playersData.filter((p) => {
+    const inCareerStints = Array.isArray(p.career_stints) && p.career_stints.some((s) => s.team === abbr);
+    const inLegacyTeams = Array.isArray(p.teams) && p.teams.includes(abbr);
+    return inCareerStints || inLegacyTeams;
+  });
+
+  res.json(pool);
+});
+
+// Count how many players have played for BOTH teams (used by crossover challenges)
+app.get("/api/players/count", (req, res) => {
+  const teamA = String(req.query.teamA || "").toUpperCase().trim();
+  const teamB = String(req.query.teamB || "").toUpperCase().trim();
+  let count = 0;
+  if (teamA && teamB) {
+    count = playersData.filter((p) => {
+      const list = Array.isArray(p.teams) ? p.teams : (p.career_stints || []).map((s) => s.team);
+      return list.includes(teamA) && list.includes(teamB);
+    }).length;
+  }
+  res.json({ count });
+});
+
 app.post("/api/whoami/start", (req, res) => {
   const { team, difficulty } = req.body || {};
   if (!team) return res.status(400).json({ error: "team_required" });
 
-  let pool = masterPlayersData.filter((p) =>
+  let pool = playersData.filter((p) =>
     Array.isArray(p.career_stints) && p.career_stints.some((s) => s.team === team)
   );
   if (difficulty === "easy") pool = pool.filter((p) => p.difficulty === "easy");
@@ -186,7 +223,7 @@ app.post("/api/whoami/guess", (req, res) => {
   const rawGuess = String(guess || "").trim();
   const normGuess = normalizeText(rawGuess);
 
-  const guessedPlayer = masterPlayersData.find((p) => {
+  const guessedPlayer = playersData.find((p) => {
     if (normalizeText(p.display_name || p.name) === normGuess) return true;
     return Array.isArray(p.aliases) && p.aliases.some((a) => normalizeText(a) === normGuess);
   });
@@ -1492,8 +1529,8 @@ app.get("/api/challenges/:type/leaderboard", async (req, res) => {
 
 // Data version endpoint for client freshness check
 app.get("/api/data-version", (req, res) => {
-  const playersPath = path.join(__dirname, "data/players.json");
-  const teamsPath = path.join(__dirname, "data/teams.json");
+  const playersPath = path.join(__dirname, "..", "public", "data", "master-players.json");
+  const teamsPath = path.join(__dirname, "data", "teams.json");
   try {
     const playersStat = fs.statSync(playersPath);
     const teamsStat = fs.statSync(teamsPath);
