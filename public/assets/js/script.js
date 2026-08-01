@@ -1877,8 +1877,8 @@ socket.on("roomCreated", ({ roomId, name, ownerUsername, ownerPhotoURL }) => {
   lobbyWaitingName.textContent = getDisplayRoomName(name, ownerUsername);
   renderLobbyOwnerAvatar(ownerUsername, ownerPhotoURL);
   lobbyWaitingCode.textContent = roomId;
-  startLobbyMatchBtn.style.display = "none";
-  cancelLobbyBtn.textContent = t("lobby.cancelRoomBtn");
+  if (startLobbyMatchBtn) startLobbyMatchBtn.style.display = "none";
+  if (cancelLobbyBtn) cancelLobbyBtn.textContent = t("lobby.cancelRoomBtn");
   changeScreen("lobby-waiting-screen");
 });
 
@@ -1887,23 +1887,23 @@ socket.on("joinedRoom", ({ roomId, name, ownerUsername, ownerPhotoURL }) => {
   lobbyWaitingName.textContent = getDisplayRoomName(name, ownerUsername);
   renderLobbyOwnerAvatar(ownerUsername, ownerPhotoURL);
   lobbyWaitingCode.textContent = roomId;
-  startLobbyMatchBtn.style.display = "none";
-  cancelLobbyBtn.textContent = t("lobby.quitRoomBtn");
+  if (startLobbyMatchBtn) startLobbyMatchBtn.style.display = "none";
+  if (cancelLobbyBtn) cancelLobbyBtn.textContent = t("lobby.quitRoomBtn");
   changeScreen("lobby-waiting-screen");
 });
 
 socket.on("lobbyPlayersUpdate", ({ count, maxPlayers }) => {
   lobbyPlayerCount.textContent = t("lobby.playersCount", { count, max: maxPlayers });
   if (isCurrentHost) {
-    startLobbyMatchBtn.style.display = count >= 2 ? "block" : "none";
+    if (startLobbyMatchBtn) startLobbyMatchBtn.style.display = count >= 2 ? "block" : "none";
   }
 });
 
-startLobbyMatchBtn.addEventListener("click", () => {
+startLobbyMatchBtn?.addEventListener("click", () => {
   socket.emit("startLobbyMatch");
 });
 
-cancelLobbyBtn.addEventListener("click", () => {
+cancelLobbyBtn?.addEventListener("click", () => {
   socket.emit("cancelRoom");
   isCurrentHost = false;
   changeScreen("start-screen");
@@ -1915,7 +1915,7 @@ socket.on("lobbyClosedByHost", () => {
 });
 
 // Oda Katılma İsteği
-confirmJoinRoomBtn.addEventListener("click", () => {
+confirmJoinRoomBtn?.addEventListener("click", () => {
   const roomId = document.getElementById("join-room-code-input").value.trim();
   const password = document.getElementById("join-room-password-input").value;
   if (!roomId) return;
@@ -1995,7 +1995,7 @@ socket.on("skipVoteRegistered", () => {
 // ==========================================
 // LOGO (HOME / MAÇI TERK ET) TIKLAMA MANTIĞI
 // ==========================================
-homeLogo.addEventListener("click", async () => {
+homeLogo?.addEventListener("click", async () => {
   const activeScreen = document.querySelector(".screen.active")?.id;
 
   if (gameMode === "timeAttack") {
@@ -2095,12 +2095,12 @@ function showOnlineGameoverScreen(iWon, scores) {
   changeScreen("online-gameover-screen");
 }
 
-onlineRestartBtn.addEventListener("click", () => {
-  shareOverlay.classList.remove("active");
+onlineRestartBtn?.addEventListener("click", () => {
+  shareOverlay?.classList.remove("active");
   changeScreen("start-screen");
 });
 
-onlineShareRunBtn.addEventListener("click", () => {
+onlineShareRunBtn?.addEventListener("click", () => {
   openShareOverlay();
 });
 
@@ -2221,12 +2221,12 @@ async function showSuggestions(inputValue) {
 
 // Input debounce: 250ms gecikmeli server-side arama
 let inputDebounceTimer = null;
-playerInput.addEventListener("input", (e) => {
+playerInput?.addEventListener("input", (e) => {
   clearTimeout(inputDebounceTimer);
   inputDebounceTimer = setTimeout(() => showSuggestions(e.target.value), 250);
 });
 
-playerInput.addEventListener("keydown", (event) => {
+playerInput?.addEventListener("keydown", (event) => {
   if (event.key === "Tab" || event.key === "ArrowDown") {
     const items = suggestionsList.querySelectorAll("li");
     if (items.length > 0) {
@@ -2273,7 +2273,7 @@ playerInput.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("click", (e) => {
-  if (e.target !== playerInput) {
+  if (suggestionsList && e.target !== playerInput) {
     suggestionsList.classList.remove("active");
   }
 });
@@ -2281,7 +2281,7 @@ document.addEventListener("click", (e) => {
 // ==========================================
 // ZAMANA KARŞI MODU (TEK KİŞİLİK)
 // ==========================================
-offlinePlayBtn.addEventListener("click", () => {
+offlinePlayBtn?.addEventListener("click", () => {
   if (!teamsData || teamsData.length < 2) {
     showToast(t("game.dataError"), "error");
     return;
@@ -2565,7 +2565,7 @@ function getShareText() {
   return currentShareUrl ? `${base}\n${currentShareUrl}` : base;
 }
 
-shareRunBtn.addEventListener("click", () => {
+shareRunBtn?.addEventListener("click", () => {
   openShareOverlay();
 });
 
@@ -2669,11 +2669,11 @@ function openShareOverlay() {
   shareOverlay.classList.add("active");
 }
 
-closeShareBtn.addEventListener("click", () => {
+closeShareBtn?.addEventListener("click", () => {
   shareOverlay.classList.remove("active");
 });
 
-copyShareLinkBtn.addEventListener("click", async () => {
+copyShareLinkBtn?.addEventListener("click", async () => {
   if (!currentShareUrl) {
     copyConfirmMsg.textContent = t("share.linkError");
     return;
@@ -2686,7 +2686,7 @@ copyShareLinkBtn.addEventListener("click", async () => {
   }
 });
 
-shareOverlay.addEventListener("click", (e) => {
+shareOverlay?.addEventListener("click", (e) => {
   if (e.target === shareOverlay) {
     shareOverlay.classList.remove("active");
   }
@@ -2701,7 +2701,7 @@ async function generateShareImage() {
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }
 
-downloadShareImageBtn.addEventListener("click", async () => {
+downloadShareImageBtn?.addEventListener("click", async () => {
   downloadShareImageBtn.textContent = t("share.preparing");
   const blob = preRenderedShareImageBlob || await generateShareImage();
   const file = new File([blob], "nba-connect-run.png", { type: "image/png" });
@@ -2727,23 +2727,23 @@ downloadShareImageBtn.addEventListener("click", async () => {
 });
 
 // Platforma özel hızlı paylaşım (link + kısa metin)
-shareXBtn.addEventListener("click", () => {
+shareXBtn?.addEventListener("click", () => {
   const text = encodeURIComponent(t(currentShareTextKey, currentShareTextVars));
   const url = encodeURIComponent(currentShareUrl || "");
   window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, "_blank");
 });
 
-shareFacebookBtn.addEventListener("click", () => {
+shareFacebookBtn?.addEventListener("click", () => {
   const url = encodeURIComponent(currentShareUrl || "");
   window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, "_blank");
 });
 
-shareWhatsappBtn.addEventListener("click", () => {
+shareWhatsappBtn?.addEventListener("click", () => {
   const text = encodeURIComponent(getShareText());
   window.open(`https://wa.me/?text=${text}`, "_blank");
 });
 
-shareRedditBtn.addEventListener("click", () => {
+shareRedditBtn?.addEventListener("click", () => {
   const title = encodeURIComponent(t(currentShareTextKey, currentShareTextVars));
   const url = encodeURIComponent(currentShareUrl || "");
   window.open(`https://reddit.com/submit?title=${title}&url=${url}`, "_blank");
@@ -2754,12 +2754,12 @@ shareRedditBtn.addEventListener("click", () => {
 // ==========================================
 document.addEventListener("langchange", () => {
   refreshAccountUi(auth.currentUser);
-  if (document.getElementById("game-screen").classList.contains("active")) {
+  if (document.getElementById("game-screen")?.classList.contains("active")) {
     scoreLabel && (scoreLabel.textContent = gameMode === "timeAttack" ? t("game.foundLabel") : t("game.streakLabel"));
     if (gameMode === "timeAttack") updateTimeAttackSkipButton();
   }
 
-  if (document.getElementById("online-gameover-screen").classList.contains("active") && onlineMatchResult) {
+  if (document.getElementById("online-gameover-screen")?.classList.contains("active") && onlineMatchResult) {
     const { iWon, myScore, oppScore } = onlineMatchResult;
     refreshOnlineGameoverLocalizedTexts();
     onlineGameoverTitle.textContent = iWon ? t("onlineGameover.titleWon") : t("onlineGameover.titleLost");
