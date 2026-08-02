@@ -9,6 +9,7 @@ const sharp = require("sharp"); // npm install sharp
 const { initializeApp, cert } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, Timestamp, FieldValue } = require("firebase-admin/firestore");
+const { debug, info, warn, error } = require("./logger");
 const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
 const firebaseApp = initializeApp({ credential: cert(serviceAccount) });
 const admin = {
@@ -43,14 +44,14 @@ async function requireAdmin(req, res, next) {
     const isAdmin = userDoc.exists && userDoc.data().isAdmin === true;
 
     if (!isAdmin) {
-      console.warn(`Admin guard: denied uid=${decoded.uid} on ${req.method} ${req.path}`);
+      warn(`Admin guard: denied uid=${decoded.uid} on ${req.method} ${req.path}`);
       return res.status(403).json({ error: "forbidden" });
     }
 
     req.adminUid = decoded.uid;
     next();
   } catch (err) {
-    console.error("Admin guard error:", err.message);
+    error("Admin guard error:", err.message);
     res.status(401).json({ error: "auth_failed" });
   }
 }
@@ -441,9 +442,9 @@ async function saveOnlineMatchResult(winner, loser, winnerScore, loserScore, win
       syncUserProfile(loser.uid, loser.username, loser.photoURL)
     ]);
 
-    console.log(`Firestore: Online match saved - ${winner.username} vs ${loser.username}`);
+    info(`Online match saved — winner: ${winner.username} vs loser: ${loser.username}`);
   } catch (err) {
-    console.error("Firestore online match save error:", err.message);
+    error("Online match save failed:", err.message);
   }
 }
 
@@ -482,9 +483,9 @@ async function saveTimeAttackScore(uid, username, photoURL, score) {
 
     await syncUserProfile(uid, username, photoURL);
 
-    console.log(`Firestore: TimeAttack score saved - ${username}: ${score}`);
+    info(`TimeAttack score saved — ${username}: ${score}`);
   } catch (err) {
-    console.error("Firestore TimeAttack score save error:", err.message);
+    error("TimeAttack score save failed:", err.message);
   }
 }
 
@@ -627,13 +628,13 @@ io.use(async (socket, next) => {
     };
     next();
   } catch (err) {
-    console.error("Token doğrulama hatası:", err.message);
+    error("Token verification failed:", err.message);
     next(new Error("auth_failed"));
   }
 });
 
 io.on("connection", (socket) => {
-  console.log("Bağlandı:", socket.id);
+  debug("Socket connected:", socket.id);
 
   // ---- 1. Hızlı Eşleş ----
   socket.on("findMatch", () => {
@@ -995,7 +996,7 @@ app.post("/api/score/timeattack", express.json(), async (req, res) => {
     await saveTimeAttackScore(decoded.uid, username, photoURL, score);
     res.json({ success: true });
   } catch (err) {
-    console.error("Firestore TimeAttack save error:", err);
+    error("TimeAttack score save failed:", err);
     res.status(401).json({ error: "auth_failed" });
   }
 });
@@ -1106,7 +1107,7 @@ app.post("/api/user/update", express.json(), async (req, res) => {
       photoURL: updatedRecord.photoURL || ""
     });
   } catch (err) {
-    console.error("User update error:", err);
+    error("User update error:", err);
     if (err?.code === "auth/id-token-expired" || err?.code === "auth/argument-error") {
       return res.status(401).json({ error: "auth_failed" });
     }
@@ -1136,21 +1137,21 @@ async function deleteUserData(uid) {
     await db.collection("gameHistory").doc(uid).delete();
   } catch (err) {
     stepErrors.push("gameHistory");
-    console.error(`deleteUserData[${uid}] gameHistory step failed:`, err.message);
+    error(`deleteUserData[${uid}] gameHistory step failed:`, err.message);
   }
 
   try {
     await db.collection("userStats").doc(uid).delete();
   } catch (err) {
     stepErrors.push("userStats");
-    console.error(`deleteUserData[${uid}] userStats step failed:`, err.message);
+    error(`deleteUserData[${uid}] userStats step failed:`, err.message);
   }
 
   try {
     await db.collection("users").doc(uid).delete();
   } catch (err) {
     stepErrors.push("users");
-    console.error(`deleteUserData[${uid}] users step failed:`, err.message);
+    error(`deleteUserData[${uid}] users step failed:`, err.message);
   }
 
   try {
@@ -1159,16 +1160,16 @@ async function deleteUserData(uid) {
     );
   } catch (err) {
     stepErrors.push("leaderboards");
-    console.error(`deleteUserData[${uid}] leaderboards step failed:`, err.message);
+    error(`deleteUserData[${uid}] leaderboards step failed:`, err.message);
   }
 
   try {
     await deleteCollectionDocs(db.collectionGroup("submissions").where("userId", "==", uid));
   } catch (err) {
     stepErrors.push("challengeSubmissions");
-    console.error(
-      `deleteUserData[${uid}] challenge submissions step failed (muhtemelen eksik Firestore ` +
-      `collection-group index - Firebase Console > Firestore > Indexes altinda olustur):`,
+    error(
+      `deleteUserData[${uid}] challenge submissions step failed ` +
+      `(missing Firestore collection-group index — create in Firebase Console > Firestore > Indexes):`,
       err.message
     );
   }
@@ -1178,7 +1179,7 @@ async function deleteUserData(uid) {
   await admin.auth().deleteUser(uid);
 
   if (stepErrors.length > 0) {
-    console.warn(`deleteUserData[${uid}] tamamlandi ama su adimlar basarisiz oldu: ${stepErrors.join(", ")}`);
+    warn(`deleteUserData[${uid}] completed but these steps failed: ${stepErrors.join(", ")}`);
   }
 }
 
@@ -1189,10 +1190,10 @@ app.post("/api/account/delete", express.json(), async (req, res) => {
   try {
     const decoded = await admin.auth().verifyIdToken(token);
     await deleteUserData(decoded.uid);
-    console.log(`Account deleted - uid=${decoded.uid}`);
+    info(`Account deleted — uid=${decoded.uid}`);
     res.json({ success: true });
   } catch (err) {
-    console.error("Account delete error:", err);
+    error("Account delete error:", err);
     if (err?.code === "auth/id-token-expired" || err?.code === "auth/argument-error") {
       return res.status(401).json({ error: "auth_failed" });
     }
@@ -1229,7 +1230,7 @@ app.post("/api/user/sync-profile", express.json(), async (req, res) => {
     await syncUserProfile(decoded.uid, username, photoURL);
     res.json({ success: true });
   } catch (err) {
-    console.error("Login sync error:", err.message);
+    error("Login sync error:", err.message);
     if (err?.code === "username_taken") {
       return res.status(409).json({ error: "username_taken" });
     }
@@ -1350,7 +1351,7 @@ app.get("/api/leaderboard/:mode/:limit?", async (req, res) => {
     });
     res.json(await attachCurrentProfiles(scores));
   } catch (err) {
-    console.error("Leaderboard fetch error:", err);
+    error("Leaderboard fetch error:", err);
     res.status(500).json({ error: "fetch_failed" });
   }
 });
@@ -1367,7 +1368,7 @@ app.get("/api/stats/:uid", async (req, res) => {
     if (!doc.exists) return res.json({});
     res.json({ id: doc.id, ...doc.data() });
   } catch (err) {
-    console.error("Stats fetch error:", err);
+    error("Stats fetch error:", err);
     res.status(500).json({ error: "fetch_failed" });
   }
 });
@@ -1390,7 +1391,7 @@ app.post("/api/game-history", express.json(), async (req, res) => {
     await db.collection("gameHistory").doc(decoded.uid).collection("games").add(historyEntry);
     res.json({ success: true });
   } catch (err) {
-    console.error("Game history save error:", err);
+    error("Game history save error:", err);
     res.status(401).json({ error: "auth_failed" });
   }
 });
@@ -1419,7 +1420,7 @@ app.get("/api/game-history/:uid", async (req, res) => {
     });
     res.json(games);
   } catch (err) {
-    console.error("Game history fetch error:", err);
+    error("Game history fetch error:", err);
     res.status(500).json({ error: "fetch_failed" });
   }
 });
@@ -1478,10 +1479,10 @@ app.post("/api/challenges/:type/submit", express.json(), async (req, res) => {
 
     await syncUserProfile(decoded.uid, username, photoURL);
 
-    console.log(`Firestore: Challenge ${type} score saved - ${username}: ${score}`);
+    info(`Challenge ${type} score saved — ${username}: ${score}`);
     res.json({ success: true });
   } catch (err) {
-    console.error("Challenge submit error:", err);
+    error("Challenge submit error:", err);
     res.status(401).json({ error: "auth_failed" });
   }
 });
@@ -1513,7 +1514,7 @@ app.get("/api/challenges/:type/leaderboard", async (req, res) => {
     });
     res.json(await attachCurrentProfiles(scores));
   } catch (err) {
-    console.error("Challenge leaderboard fetch error:", err);
+    error("Challenge leaderboard fetch error:", err);
     res.status(500).json({ error: "fetch_failed" });
   }
 });
@@ -1576,7 +1577,7 @@ app.post("/api/track-visit", express.json(), async (req, res) => {
     }, { merge: true });
     res.json({ success: true });
   } catch (err) {
-    console.error("Visit tracking error:", err.message);
+    error("Visit tracking error:", err.message);
     res.status(500).json({ error: "tracking_failed" });
   }
 });
@@ -1598,7 +1599,7 @@ app.post("/api/track-event", express.json(), async (req, res) => {
     }, { merge: true });
     res.json({ success: true });
   } catch (err) {
-    console.error("Event tracking error:", err.message);
+    error("Event tracking error:", err.message);
     res.status(500).json({ error: "tracking_failed" });
   }
 });
@@ -1675,7 +1676,7 @@ app.get("/api/admin/analytics", async (req, res) => {
       totalRegisteredUsers
     });
   } catch (err) {
-    console.error("Admin analytics fetch error:", err.message);
+    error("Admin analytics fetch error:", err.message);
     res.status(500).json({ error: "fetch_failed" });
   }
 });
@@ -1727,7 +1728,7 @@ app.get("/share/:id/image.png", async (req, res) => {
     res.set("Cache-Control", "public, max-age=86400");
     res.send(buffer);
   } catch (err) {
-    console.error("OG görsel oluşturma hatası:", err);
+    error("OG image generation failed:", err);
     res.status(500).end();
   }
 });
@@ -1774,4 +1775,4 @@ app.get("/share/:id", (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Sunucu ${PORT} portunda çalışıyor`));
+server.listen(PORT, () => info(`Server listening on port ${PORT}`));

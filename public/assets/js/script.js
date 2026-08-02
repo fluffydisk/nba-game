@@ -1459,7 +1459,7 @@ async function syncProfileWithServer(user, attempt = 1) {
 auth.onAuthStateChanged(async (user) => {
   // GÜNCELLEME: Eğer geçiş/yenileme aşamasındaysak arka plan işlemlerini çalıştırma
   if (window.isTransitioning) {
-    console.log("[auth] Sayfa yenilenme sürecinde, auth hazırlığı pas geçildi.");
+    console.log("[auth] Skipping auth readiness during page transition/reload.");
     return;
   }
 
@@ -1506,7 +1506,7 @@ auth.onAuthStateChanged(async (user) => {
       socket.connect();
     }
   } catch (err) {
-    console.error("Auth state hazırlık hatası:", err);
+    console.error("Auth state preparation error:", err);
   }
 });
 
@@ -2117,14 +2117,14 @@ async function loadData() {
 
     try {
       teamsData = JSON.parse(teamsText);
-      console.log("✅ teams.json başarıyla yüklendi! Takım sayısı:", teamsData.length);
+      console.log("\u2705 teams.json loaded successfully! Team count:", teamsData.length);
     } catch (err) {
-      console.error("❌ HATA: teams.json çözümlenemedi! Gelen verinin ilk 100 karakteri şu:");
+      console.error("\u274C ERROR: teams.json couldn't be parsed! First 100 chars:");
       console.error(teamsText.substring(0, 100));
     }
 
   } catch (error) {
-    console.error("Veri yüklenirken genel bir hata oluştu:", error);
+    console.error("General data load error:", error);
   }
 }
 
@@ -2555,7 +2555,7 @@ async function createShareLink(scoreValue, champion, scoreLabel, taunt) {
     const data = await res.json();
     return data.url;
   } catch (err) {
-    console.error("Paylaşım linki oluşturulamadı:", err);
+    console.error("Share link could not be created:", err);
     return null;
   }
 }
@@ -2634,7 +2634,7 @@ async function prepareAndPreRenderShareImage(type = "timeAttack") {
     if (preRenderedShareImageUrl) URL.revokeObjectURL(preRenderedShareImageUrl);
     preRenderedShareImageUrl = URL.createObjectURL(preRenderedShareImageBlob);
   } catch (err) {
-    console.error("Paylaşım görseli oluşturulamadı:", err);
+    console.error("Share image could not be created:", err);
     preRenderedShareImageBlob = null;
     preRenderedShareImageUrl = null;
   }
@@ -2964,7 +2964,7 @@ async function loadLeaderboard(mode, timeframe = currentLeaderboardTimeframe) {
     html += '</ul>';
     container.innerHTML = html;
   } catch (err) {
-    console.error("Leaderboard yukleme hatasi:", err);
+    console.error("Leaderboard load error:", err);
     container.innerHTML = `<p class="leaderboard-empty">${t("leaderboard.noData")}</p>`;
   }
 }
