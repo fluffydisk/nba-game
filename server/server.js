@@ -600,7 +600,6 @@ io.use(async (socket, next) => {
   const token = socket.handshake.auth?.token;
   if (!token) {
     socket.data.user = { uid: null, userId: "00000000", username: `Guest${Math.floor(1000 + Math.random() * 9000)}`, photoURL: "", isGuest: true };
-    console.log("AUTH RESOLVED (no-token branch):", socket.data.user);
     return next();
   }
   try {
@@ -626,14 +625,6 @@ io.use(async (socket, next) => {
       photoURL,
       isGuest: signInProvider === "anonymous"
     };
-    console.log("AUTH RESOLVED (token branch):", {
-      recordName,
-      providerName,
-      claimName,
-      claimEmailName,
-      signInProvider,
-      finalUser: socket.data.user
-    });
     next();
   } catch (err) {
     console.error("Token doğrulama hatası:", err.message);
