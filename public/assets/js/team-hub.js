@@ -215,25 +215,37 @@ function renderTeamHeader(team) {
 }
 
 // ---------- Difficulty filtering (runs on already-loaded team pool) ----------
-// TODO: Replace this heuristic with an editorially curated easy-player list.
-// Easy should contain only household names, currently popular active players,
-// and legends; all other players belong outside the easy pool.
-function isSuperstarOrHouseholdName(p) {
-  const awards = p.awards || {};
-  const stats = p.profile?.stats || {};
-  if (awards.is_nba_75_legend || (awards.mvp_count && awards.mvp_count > 0)) return true;
-  if (awards.all_star_selected || (awards.all_star_count && awards.all_star_count > 0)) return true;
-  if (awards.championships && awards.championships >= 2) return true;
-  if (typeof stats.ppg === "number" && stats.ppg >= 14.5) return true;
-  return false;
+// Easy is deliberately editorial rather than stat-based. Awards, rings, or a
+// high PPG do not automatically make a player a broadly recognisable answer.
+// Keep this list to household-name legends and currently popular NBA players.
+const EASY_PLAYER_NAMES = new Set([
+  "George Mikan", "Bob Cousy", "Bill Russell", "Wilt Chamberlain", "Jerry West",
+  "Oscar Robertson", "Elgin Baylor", "John Havlicek", "Walt Frazier", "Pete Maravich",
+  "Kareem Abdul-Jabbar", "Julius Erving", "Moses Malone", "Larry Bird", "Magic Johnson",
+  "Isiah Thomas", "Hakeem Olajuwon", "Charles Barkley", "Karl Malone", "John Stockton",
+  "David Robinson", "Patrick Ewing", "Dominique Wilkins", "Clyde Drexler", "Reggie Miller",
+  "Michael Jordan", "Scottie Pippen", "Dennis Rodman", "Shaquille O'Neal", "Kobe Bryant",
+  "Allen Iverson", "Vince Carter", "Tracy McGrady", "Jason Kidd", "Ray Allen",
+  "Paul Pierce", "Kevin Garnett", "Tim Duncan", "Dirk Nowitzki", "Steve Nash",
+  "Dwyane Wade", "Chris Bosh", "Carmelo Anthony", "Dwight Howard", "Blake Griffin",
+  "Derrick Rose", "LeBron James", "Stephen Curry", "Kevin Durant", "Russell Westbrook",
+  "James Harden", "Chris Paul", "Klay Thompson", "Draymond Green", "Kyrie Irving",
+  "Kawhi Leonard", "Paul George", "Damian Lillard", "Jimmy Butler", "Giannis Antetokounmpo",
+  "Nikola Jokic", "Joel Embiid", "Luka Doncic", "Jayson Tatum", "Jaylen Brown",
+  "Donovan Mitchell", "Devin Booker", "Trae Young", "Ja Morant", "Zion Williamson",
+  "LaMelo Ball", "Anthony Edwards", "Shai Gilgeous-Alexander", "Tyrese Haliburton",
+  "Jalen Brunson", "De'Aaron Fox", "Victor Wembanyama", "Paolo Banchero",
+  "Chet Holmgren", "Anthony Davis", "Rudy Gobert", "Karl-Anthony Towns",
+  "Victor Oladipo"
+]);
+
+function isEasyPlayer(player) {
+  return EASY_PLAYER_NAMES.has(player?.display_name || player?.name);
 }
 
 function applyDifficulty(pool, difficulty) {
   if (difficulty === "easy") {
-    const householdPool = pool.filter(isSuperstarOrHouseholdName);
-    if (householdPool.length >= 2) return householdPool;
-    const fallbackEasy = pool.filter((p) => p.difficulty === "easy");
-    return fallbackEasy.length ? fallbackEasy : pool;
+    return pool.filter(isEasyPlayer);
   }
   return pool; // "all" -> Hard mode: easy + medium + hard pool, all players randomly
 }
