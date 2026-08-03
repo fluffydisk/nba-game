@@ -1,4 +1,11 @@
 {
+  "scripts": {
+    "patch-players": "npm --prefix server run patch-players",
+    "patch-players:apply": "npm --prefix server run patch-players:apply",
+    "patch-players:dry": "npm --prefix server run patch-players:dry",
+    "patch-players:limit": "npm --prefix server run patch-players:limit",
+    "patch-players:fuzzy": "npm --prefix server run patch-players:fuzzy"
+  },
   "dependencies": {
     "sharp": "^0.35.3"
   }

@@ -1521,10 +1521,8 @@ app.get("/api/challenges/:type/leaderboard", async (req, res) => {
 
 // Data version endpoint for client freshness check
 app.get("/api/data-version", (req, res) => {
-  const playersPath = path.join(__dirname, "..", "public", "data", "master-players.json");
-  const teamsPath = path.join(__dirname, "data", "teams.json");
   try {
-    const playersStat = fs.statSync(playersPath);
+    const playersStat = fs.statSync(playersDataPath);
     const teamsStat = fs.statSync(teamsPath);
     const lastModified = Math.max(playersStat.mtimeMs, teamsStat.mtimeMs);
     res.json({

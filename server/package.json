@@ -3,7 +3,12 @@
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "patch-players": "python scripts/fetch_players.py --full",
+    "patch-players:apply": "python scripts/fetch_players.py --apply-review",
+    "patch-players:dry": "python scripts/fetch_players.py --dry-run",
+    "patch-players:limit": "python scripts/fetch_players.py --limit 50",
+    "patch-players:fuzzy": "python scripts/fetch_players.py --fuzzy"
   },
   "dependencies": {
     "compression": "^1.8.1",
