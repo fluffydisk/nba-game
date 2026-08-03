@@ -7,12 +7,12 @@
 //   - data/team-brand.json   -> per-team colors + slug
 //   - backend API            -> player data queried server-side, on demand:
 //        GET .../api/players/team/:abbr   (team-specific "Who Am I?" pool)
-//        GET .../api/players/search?q=    (lightweight autocomplete)
+//        GET .../api/players/search?q=    (global autocomplete and guesses)
 //
 // NOTE: the ~5 MB master-players.json is now stored ONLY on the Node backend
 // (server/data/) and is never bulk-downloaded to the browser. The team hub
-// fetches a small (~26 KB gzipped) per-team subset via the API, then builds a
-// client-side Fuse index over just that pool for fast, team-specific guesses.
+// fetches a small per-team target pool, while guesses are searched globally on
+// demand so any NBA player can be used as a LoLdle-style comparison guess.
 // ==========================================
 
 (function() {
@@ -20,6 +20,7 @@
 
 const LOGO_BASE_URL = "https://cdn.nba.com/logos/nba";
 const MAX_SUGGESTIONS = 8;
+const PLAYERS_API_URL = "https://nba-game-backend-u3a6.onrender.com";
 
 // LoLdle-style attribute columns shown for each guess row.
 const GUESS_COLUMNS = ["player", "position", "height", "country", "college", "draft", "ppg", "rpg", "apg", "awards"];
@@ -33,10 +34,12 @@ let currentPool = [];
 let currentTarget = null;
 let lastTargetName = null;
 let wrongAttempts = 0;
-let fuseInstance = null;
 let activeSuggestionIndex = -1;
 let activeHintTab = "career";
 let unlockedHints = { career: true, accolades: false, photo: false };
+let suggestionTimer = null;
+let suggestionRequestId = 0;
+let globalGuessResults = [];
 
 // Aynı Turkish-aware normalize helper as script.js, so guesses match
 // the same way they do everywhere else in the app.
@@ -108,8 +111,7 @@ async function loadData() {
 
 async function loadTeamPool(teamAbbr) {
   // Fetch team-specific players from the server-side API (lightweight, ~26 KB gzipped)
-  const SERVER_URL = "https://nba-game-backend-u3a6.onrender.com";
-  const res = await fetch(`${SERVER_URL}/api/players/team/${teamAbbr}`);
+  const res = await fetch(`${PLAYERS_API_URL}/api/players/team/${teamAbbr}`);
   if (!res.ok) {
     throw new Error(`Failed to load team pool for ${teamAbbr}`);
   }
@@ -213,6 +215,9 @@ function renderTeamHeader(team) {
 }
 
 // ---------- Difficulty filtering (runs on already-loaded team pool) ----------
+// TODO: Replace this heuristic with an editorially curated easy-player list.
+// Easy should contain only household names, currently popular active players,
+// and legends; all other players belong outside the easy pool.
 function isSuperstarOrHouseholdName(p) {
   const awards = p.awards || {};
   const stats = p.profile?.stats || {};
@@ -289,7 +294,6 @@ function selectDifficulty(difficulty) {
   }
 
   renderGameScreen();
-  setupFuse(currentPool);
   startNewRound();
 }
 
@@ -603,7 +607,10 @@ function renderGameScreen() {
   `;
 
   const input = document.getElementById("mystery-guess-input");
-  input.addEventListener("input", () => renderSuggestions(input.value));
+  input.addEventListener("input", () => {
+    clearTimeout(suggestionTimer);
+    suggestionTimer = setTimeout(() => renderSuggestions(input.value), 180);
+  });
   input.addEventListener("keydown", (e) => {
     const list = document.getElementById("mystery-suggestions");
     const hasSuggestions = list.classList.contains("is-open") && list.querySelectorAll("li").length > 0;
@@ -651,17 +658,6 @@ function renderJourney(player) {
   });
 }
 
-function setupFuse(pool) {
-  if (typeof Fuse === "undefined") return;
-  if (!Array.isArray(pool) || pool.length === 0) pool = whoamiPlayers;
-  fuseInstance = new Fuse(pool, {
-    keys: ["display_name", "aliases"],
-    threshold: 0.4,
-    distance: 100,
-    minMatchCharLength: 1
-  });
-}
-
 function resetGuessState() {
   wrongAttempts = 0;
   resetHintState();
@@ -689,6 +685,8 @@ function resetGuessState() {
     headersEl.innerHTML = "";
     headersEl.hidden = true;
   }
+  globalGuessResults = [];
+  suggestionRequestId += 1;
   closeSuggestions();
 }
 
@@ -709,30 +707,48 @@ function closeSuggestions() {
   activeSuggestionIndex = -1;
 }
 
-function renderSuggestions(query) {
+async function renderSuggestions(query) {
   const list = document.getElementById("mystery-suggestions");
-  if (!query || !fuseInstance) {
+  const searchQuery = String(query || "").trim();
+  if (!searchQuery) {
     closeSuggestions();
     return;
   }
-  const matches = fuseInstance.search(query, { limit: MAX_SUGGESTIONS }).map((r) => r.item);
-  if (matches.length === 0) {
-    closeSuggestions();
-    return;
-  }
-  list.innerHTML = matches
-    .map((p) => `<li data-name="${escapeHtml(p.display_name)}">${escapeHtml(p.display_name)}</li>`)
-    .join("");
-  list.classList.add("is-open");
-  activeSuggestionIndex = -1;
 
-  list.querySelectorAll("li").forEach((li) => {
-    li.addEventListener("click", () => {
-      document.getElementById("mystery-guess-input").value = li.dataset.name;
+  const requestId = ++suggestionRequestId;
+  try {
+    const res = await fetch(
+      `${PLAYERS_API_URL}/api/players/search?q=${encodeURIComponent(searchQuery)}&limit=${MAX_SUGGESTIONS}`
+    );
+    if (!res.ok) throw new Error("player_search_failed");
+    const matches = await res.json();
+    if (requestId !== suggestionRequestId) return;
+
+    globalGuessResults = Array.isArray(matches) ? matches : [];
+    if (globalGuessResults.length === 0) {
       closeSuggestions();
-      checkGuess(li.dataset.name);
+      return;
+    }
+
+    list.innerHTML = globalGuessResults
+      .map((p) => `<li data-name="${escapeHtml(p.display_name)}">${escapeHtml(p.display_name)}</li>`)
+      .join("");
+    list.classList.add("is-open");
+    activeSuggestionIndex = -1;
+
+    list.querySelectorAll("li").forEach((li) => {
+      li.addEventListener("click", () => {
+        document.getElementById("mystery-guess-input").value = li.dataset.name;
+        closeSuggestions();
+        checkGuess(li.dataset.name);
+      });
     });
-  });
+  } catch (err) {
+    if (requestId === suggestionRequestId) {
+      console.warn("Global player search failed:", err);
+      closeSuggestions();
+    }
+  }
 }
 
 function setActiveSuggestion(index) {
@@ -900,10 +916,27 @@ function compareAttributes(guessPlayer, targetPlayer) {
 function findPlayerByGuess(rawGuess) {
   const guess = normalizeText(rawGuess);
   if (!guess) return null;
-  const searchDataset = whoamiPlayers;
+  const searchDataset = globalGuessResults;
   return searchDataset.find((player) => {
     if (normalizeText(player.display_name) === guess) return true;
     return Array.isArray(player.aliases) && player.aliases.some((alias) => normalizeText(alias) === guess);
+  }) || null;
+}
+
+async function fetchPlayerByGuess(rawGuess) {
+  const query = String(rawGuess || "").trim();
+  if (!query) return null;
+
+  const res = await fetch(
+    `${PLAYERS_API_URL}/api/players/search?q=${encodeURIComponent(query)}&limit=${MAX_SUGGESTIONS}`
+  );
+  if (!res.ok) throw new Error("player_lookup_failed");
+
+  const players = await res.json();
+  const normalizedGuess = normalizeText(query);
+  return (Array.isArray(players) ? players : []).find((player) => {
+    if (normalizeText(player.display_name) === normalizedGuess) return true;
+    return Array.isArray(player.aliases) && player.aliases.some((alias) => normalizeText(alias) === normalizedGuess);
   }) || null;
 }
 
@@ -1029,7 +1062,7 @@ function matchesTarget(rawGuess, target) {
   return false;
 }
 
-function checkGuess(rawGuess) {
+async function checkGuess(rawGuess) {
   if (!String(rawGuess || "").trim() || !currentTarget) return;
 
   if (matchesTarget(rawGuess, currentTarget)) {
@@ -1037,7 +1070,14 @@ function checkGuess(rawGuess) {
     return;
   }
 
-  const guessedPlayer = findPlayerByGuess(rawGuess);
+  let guessedPlayer = findPlayerByGuess(rawGuess);
+  if (!guessedPlayer) {
+    try {
+      guessedPlayer = await fetchPlayerByGuess(rawGuess);
+    } catch (err) {
+      console.warn("Global player lookup failed:", err);
+    }
+  }
   if (!guessedPlayer) {
     playShakeAnimation();
     return;

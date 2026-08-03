@@ -146,7 +146,12 @@ app.get("/api/players/search", (req, res) => {
         id: player.id,
         name: player.name || "",
         display_name: player.display_name || player.name || "",
+        aliases: Array.isArray(player.aliases) ? player.aliases : [],
         headshot_url: player.media?.headshot_url || "",
+        media: player.media || {},
+        profile: player.profile || {},
+        awards: player.awards || {},
+        difficulty: player.difficulty || "",
         team: Array.isArray(player.teams) ? player.teams[0] : "",
         teams: Array.isArray(player.teams) ? player.teams : [],
         career_stints: player.career_stints || []
