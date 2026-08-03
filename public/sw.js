@@ -1,4 +1,4 @@
-const CACHE_NAME = "hoopknowledge-v9";
+const CACHE_NAME = "hoopknowledge-v10";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -8,7 +8,7 @@ const STATIC_ASSETS = [
   "/assets/js/firebase-config.js",
   "/team-hub.html",
   "/assets/css/team-hub.css",
-  "/assets/js/team-hub.js",
+  "/assets/js/team-hub.js?v=d389592",
   "/teams.html",
   "/assets/css/teams.css",
   "/assets/js/teams.js",
