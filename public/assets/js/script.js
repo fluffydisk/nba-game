@@ -1190,6 +1190,14 @@ const TIME_ATTACK_TIME_DELTA = 5;
 const TIME_ATTACK_SKIP_COUNT = 2;
 const TIME_ATTACK_STREAK_TARGET = 3;
 
+// Tahmin edilen oyuncunun zorluk seviyesine göre ödül matrisi
+const TIME_RUSH_DIFFICULTY_REWARDS = {
+  easy:   { points: 1, timeBonus: 3, cssClass: "reward-easy",   labelKey: "game.correctEasy",   icon: "🟢" },
+  medium: { points: 2, timeBonus: 5, cssClass: "reward-medium", labelKey: "game.correctMedium", icon: "🟡" },
+  hard:   { points: 3, timeBonus: 8, cssClass: "reward-hard",   labelKey: "game.correctHard",   icon: "🔥" }
+};
+const DEFAULT_TIME_RUSH_DIFFICULTY = "medium";
+
 const scoreLabel = document.getElementById("score-label");
 const gameoverTitle = document.getElementById("gameover-title");
 const shareRunBtn = document.getElementById("share-run-btn");
@@ -2485,19 +2493,28 @@ function checkTimeAttackAnswer(name) {
   const found = playersData.find((p) => normalizeText(p.name) === normalizedGuess);
   const isCorrect = found && found.teams.includes(timeAttackTeamA.abbr) && found.teams.includes(timeAttackTeamB.abbr);
 
-  if (isCorrect) {
-    timeAttackScore++;
+if (isCorrect) {
+    const difficulty = found && TIME_RUSH_DIFFICULTY_REWARDS[found.difficulty] ? found.difficulty : DEFAULT_TIME_RUSH_DIFFICULTY;
+    const reward = TIME_RUSH_DIFFICULTY_REWARDS[difficulty];
+    timeAttackScore += reward.points;
     const scoreDisplayEl = document.getElementById("score-display");
     scoreDisplayEl && (scoreDisplayEl.textContent = timeAttackScore);
+    if (scoreDisplayEl) {
+      scoreDisplayEl.classList.remove("score-bump");
+      void scoreDisplayEl.offsetWidth; // restart animation
+      scoreDisplayEl.classList.add("score-bump");
+    }
     // Track guess for share card (keep last 3)
     if (found) {
       timeAttackGuessHistory.push(found.name);
       if (timeAttackGuessHistory.length > 3) timeAttackGuessHistory.shift();
     }
-    adjustTimeAttackTime(TIME_ATTACK_TIME_DELTA);
-    gameFeedbackMessage.textContent = t("game.correct");
-    gameFeedbackMessage.className = "feedback-message correct";
-    playCorrect();
+    adjustTimeAttackTime(+reward.timeBonus);
+    gameFeedbackMessage.textContent = t(reward.labelKey);
+    gameFeedbackMessage.className = `feedback-message correct reward-${difficulty}`;
+
+    showTimeRushRewardEffect(difficulty, reward);
+    playCorrect(difficulty);
 
     // Skip combo streak: fills 1/3 per correct answer, rewards +1 skip at 3-in-a-row
     timeAttackStreak++;
@@ -2527,6 +2544,34 @@ function checkTimeAttackAnswer(name) {
     updateSkipComboBar();
 
     setTimeout(startTimeAttackRound, 650);
+  }
+}
+
+// ==========================================
+// ZORLUK SEVİYESİNE GÖRE DOĞRU BİLME EFEKTİ
+// ==========================================
+function showTimeRushRewardEffect(difficulty, reward) {
+  if (!guessBubbleTrack) return;
+  const badge = document.createElement("div");
+  badge.className = `reward-float-badge ${reward.cssClass}`;
+  const icon = document.createElement("span");
+  icon.className = "reward-icon";
+  icon.textContent = reward.icon;
+  const text = document.createElement("span");
+  text.className = "reward-text";
+  text.textContent = t(reward.labelKey);
+  const detail = document.createElement("span");
+  detail.className = "reward-detail";
+  detail.textContent = `+${reward.points}P • +${reward.timeBonus}s`;
+  badge.appendChild(icon);
+  badge.appendChild(text);
+  badge.appendChild(detail);
+  guessBubbleTrack.appendChild(badge);
+  badge.addEventListener("animationend", () => badge.remove());
+
+  if (difficulty === "hard" && gameScreen) {
+    gameScreen.classList.add("screen-shake-hard");
+    setTimeout(() => gameScreen.classList.remove("screen-shake-hard"), 450);
   }
 }
 
@@ -3606,11 +3651,47 @@ if (getAppBtn) {
 }
 
 // ==========================================
-// SOUND MODULE (disabled — no-op stubs preserve API compatibility)
+// SOUND MODULE (Web Audio API — zorluğa özel chime tonları)
 // ==========================================
-function playCorrect() {}
-function playWrong() {}
-function playCountdownTick() {}
-function playCountdownFinal() {}
-function playSeriesWin() {}
-function playSeriesLose() {}
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch (e) { return null; }
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function playTones(notes, duration = 0.18, volume = 0.18, timing = 0.13) {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const t0 = ctx.currentTime;
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    const start = t0 + i * timing;
+    const d = duration;
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(volume, start + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + d);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + d);
+  });
+}
+
+// Zorluk seviyesine göre farklı zafer arpeji
+function playCorrect(difficulty) {
+  if (difficulty === "hard") playTones([523.25, 659.25, 783.99, 1046.5], 0.22, 0.22, 0.1);
+  else if (difficulty === "medium") playTones([523.25, 659.25], 0.18, 0.2, 0.13);
+  else playTones([523.25], 0.2, 0.18);
+}
+function playWrong() { playTones([196, 130.81], 0.16, 0.12, 0.14); }
+function playCountdownTick() { playTones([880], 0.06, 0.08); }
+function playCountdownFinal() { playTones([1046.5], 0.2, 0.14); }
+function playSeriesWin() { playTones([587.33, 739.99, 880, 1174.66], 0.2, 0.2, 0.11); }
+function playSeriesLose() { playTones([261.63, 196, 130.81], 0.22, 0.12, 0.15); }
