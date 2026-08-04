@@ -1743,9 +1743,12 @@ app.get("/share/:id", (req, res) => {
 
   if (!record) return res.redirect(frontendUrl);
 
-  const title = `${record.scoreValue} ${record.champion} — NBA Connect 🏀`;
-  const description = record.taunt || "Can you beat this?";
-  const imageUrl = `${baseUrl}/share/${req.params.id}/image.png`;
+// Guvenlik: bu degerler kullanicidan geliyor (/api/share, kimlik dogrulamasiz).
+  // HTML'e basilmadan once MUTLAKA escape edilmeli (stored XSS).
+  const title = escapeXml(`${record.scoreValue} ${record.champion} — NBA Connect 🏀`);
+  const description = escapeXml(record.taunt || "Can you beat this?");
+  const imageUrl = escapeXml(`${baseUrl}/share/${req.params.id}/image.png`);
+  const safeFrontendUrl = escapeXml(frontendUrl);
 
   res.send(`<!DOCTYPE html>
 <html lang="en">
@@ -1761,7 +1764,7 @@ app.get("/share/:id", (req, res) => {
   <meta name="twitter:title" content="${title}">
   <meta name="twitter:description" content="${description}">
   <meta name="twitter:image" content="${imageUrl}">
-  <meta http-equiv="refresh" content="0; url=${frontendUrl}">
+  <meta http-equiv="refresh" content="0; url=${safeFrontendUrl}">
   <style>
     body { background:#0f1115; color:#f2f3f5; font-family: system-ui, sans-serif; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; text-align:center; }
     a { color:#e8590c; }
@@ -1771,7 +1774,7 @@ app.get("/share/:id", (req, res) => {
   <div>
     <img src="${imageUrl}" alt="${title}" style="max-width:360px;width:100%;border-radius:14px;">
     <p>${description}</p>
-    <p><a href="${frontendUrl}">NBA Bağlantı'yı oyna →</a></p>
+    <p><a href="${safeFrontendUrl}">NBA Bağlantı'yı oyna →</a></p>
   </div>
 </body>
 </html>`);
