@@ -1027,6 +1027,20 @@ body.team-hub-page {
   color: #e74c3c;
 }
 
+.easy-deck-notice {
+  margin: -4px auto 14px;
+  padding: 7px 12px;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--team-primary, #e8590c);
+  border-radius: 999px;
+  color: var(--text-secondary, #b8bdc7);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
 /* Full-Width Next Player Button */
 #mystery-next-btn,
 .mystery-next-btn {

@@ -34,6 +34,9 @@ let currentPool = [];
 let currentTarget = null;
 let lastTargetName = null;
 let wrongAttempts = 0;
+let easyCoreDeck = [];
+let easyExtendedDeck = [];
+let easyDeckPhase = "core";
 let activeSuggestionIndex = -1;
 let activeHintTab = "career";
 let unlockedHints = { career: true, accolades: false, photo: false };
@@ -218,7 +221,7 @@ function renderTeamHeader(team) {
 // Easy is deliberately editorial rather than stat-based. Awards, rings, or a
 // high PPG do not automatically make a player a broadly recognisable answer.
 // Keep this list to household-name legends and currently popular NBA players.
-const EASY_PLAYER_NAMES = new Set([
+const EASY_CORE_PLAYER_NAMES = new Set([
   "George Mikan", "Bob Cousy", "Bill Russell", "Wilt Chamberlain", "Jerry West",
   "Oscar Robertson", "Elgin Baylor", "John Havlicek", "Walt Frazier", "Pete Maravich",
   "Kareem Abdul-Jabbar", "Julius Erving", "Moses Malone", "Larry Bird", "Magic Johnson",
@@ -239,13 +242,89 @@ const EASY_PLAYER_NAMES = new Set([
   "Victor Oladipo"
 ]);
 
-function isEasyPlayer(player) {
-  return EASY_PLAYER_NAMES.has(player?.display_name || player?.name);
+// Easy+ only begins after every Core player for the current team was shown.
+// These are still recognisable players, but not as universally known as Core.
+const EASY_EXTENDED_PLAYER_NAMES = new Set([
+  "Muggsy Bogues", "Alonzo Mourning", "Kemba Walker", "Jamal Murray", "Dikembe Mutombo",
+  "Alex English", "Pau Gasol", "Marc Gasol", "Zach Randolph", "Mike Conley",
+  "Chris Webber", "Peja Stojakovic", "Mike Bibby", "DeMarcus Cousins", "Kevin Love",
+  "Jamal Crawford", "Chauncey Billups", "Ben Wallace", "Richard Hamilton", "Rasheed Wallace",
+  "Grant Hill", "Anfernee Hardaway", "Amar'e Stoudemire", "Shawn Kemp",
+  "Gary Payton", "Kevin Johnson", "Mark Price", "Brad Daugherty", "Manu Ginobili",
+  "Tony Parker", "Yao Ming", "Brandon Roy", "CJ McCollum", "Rudy Gay",
+  "LaMarcus Aldridge", "DeMar DeRozan", "Pascal Siakam", "Kyle Lowry", "Paul Millsap",
+  "John Wall", "Gilbert Arenas", "Rajon Rondo",
+  "Khris Middleton", "Jrue Holiday", "Darius Garland", "Evan Mobley",
+  "Tyrese Maxey", "Mikal Bridges", "Jalen Williams", "Franz Wagner", "Jaren Jackson Jr.",
+  "Desmond Bane", "Scottie Barnes", "Cade Cunningham"
+]);
+
+function hasEasyName(player, names) {
+  return names.has(player?.display_name || player?.name);
+}
+
+function shufflePlayers(players) {
+  const shuffled = [...players];
+  for (let i = shuffled.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+function buildEasyDecks(pool) {
+  const validPool = pool.filter((player) => isValidPlayerName(player.display_name || player.name));
+  easyCoreDeck = shufflePlayers(validPool.filter((player) => hasEasyName(player, EASY_CORE_PLAYER_NAMES)));
+  easyExtendedDeck = shufflePlayers(validPool.filter((player) =>
+    !hasEasyName(player, EASY_CORE_PLAYER_NAMES) && hasEasyName(player, EASY_EXTENDED_PLAYER_NAMES)
+  ));
+  easyDeckPhase = "core";
+}
+
+function updateEasyDeckNotice(message = "") {
+  const notice = document.getElementById("easy-deck-notice");
+  if (!notice) return;
+  notice.textContent = message;
+  notice.hidden = !message;
+}
+
+function takeNextFromDeck(deck) {
+  if (deck.length <= 1 || deck[0].display_name !== lastTargetName) return deck.shift() || null;
+  const first = deck.shift();
+  deck.push(first);
+  return deck.shift() || null;
+}
+
+function pickEasyTarget() {
+  let target = takeNextFromDeck(easyCoreDeck);
+  if (target) {
+    updateEasyDeckNotice(`Easy Core · ${easyCoreDeck.length} player${easyCoreDeck.length === 1 ? "" : "s"} remaining`);
+    return target;
+  }
+
+  target = takeNextFromDeck(easyExtendedDeck);
+  if (target) {
+    if (easyDeckPhase !== "extended") {
+      easyDeckPhase = "extended";
+      updateEasyDeckNotice("Easy Core complete · Easy+ players unlocked");
+    } else {
+      updateEasyDeckNotice(`Easy+ · ${easyExtendedDeck.length} player${easyExtendedDeck.length === 1 ? "" : "s"} remaining`);
+    }
+    return target;
+  }
+
+  buildEasyDecks(currentPool);
+  easyDeckPhase = "restart";
+  target = takeNextFromDeck(easyCoreDeck) || takeNextFromDeck(easyExtendedDeck);
+  updateEasyDeckNotice("Easy pool complete · deck reshuffled");
+  return target;
 }
 
 function applyDifficulty(pool, difficulty) {
   if (difficulty === "easy") {
-    return pool.filter(isEasyPlayer);
+    return pool.filter((player) =>
+      hasEasyName(player, EASY_CORE_PLAYER_NAMES) || hasEasyName(player, EASY_EXTENDED_PLAYER_NAMES)
+    );
   }
   return pool; // "all" -> Hard mode: easy + medium + hard pool, all players randomly
 }
@@ -305,6 +384,7 @@ function selectDifficulty(difficulty) {
     return;
   }
 
+  if (difficulty === "easy") buildEasyDecks(currentPool);
   renderGameScreen();
   startNewRound();
 }
@@ -584,6 +664,7 @@ function renderGameScreen() {
   card.innerHTML = `
     <div id="mystery-hint-tabs" class="mystery-hint-tabs"></div>
     <div id="mystery-stint-years" class="mystery-stint-years"></div>
+    <div id="easy-deck-notice" class="easy-deck-notice" hidden></div>
 
     <div id="mystery-guess-row" class="mystery-guess-row">
       <input
@@ -703,7 +784,11 @@ function resetGuessState() {
 }
 
 function startNewRound() {
-  currentTarget = pickTarget(currentPool);
+  currentTarget = currentDifficulty === "easy" ? pickEasyTarget() : pickTarget(currentPool);
+  if (!currentTarget) {
+    showEmptyState();
+    return;
+  }
   lastTargetName = currentTarget.display_name;
   resetGuessState();
   renderTopStintHeader(currentTarget);
