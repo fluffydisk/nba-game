@@ -98,7 +98,7 @@ const translations = {
       hostClosedAlert: "The host closed the room."
     },
     game: {
-      scoreLabel: "Score", streakLabel: "Streak", foundLabel: "Found", timeLabel: "Time", scoreLabelOnline: "Score (You - Opp.)", youTag: "You", opponentTag: "Opponent",
+      scoreLabel: "Score", streakLabel: "Streak", foundLabel: "Found", timeLabel: "Time", scoreLabelOnline: "Score (You - Opp.)", youTag: "You", opponentTag: "Opponent", soundOn: "Unmute sound", soundOff: "Mute sound",
       teamALogoAlt: "Team A logo", teamBLogoAlt: "Team B logo",
       teamsLinkBadge: "LINK",
       opponentLabel: "Opponent: {{name}}",
@@ -339,7 +339,7 @@ const translations = {
       hostClosedAlert: "Host odayı kapattı."
     },
     game: {
-      scoreLabel: "Skor", streakLabel: "Seri", foundLabel: "Bulduğun", timeLabel: "Süre", scoreLabelOnline: "Skor (Sen - Rakip)", youTag: "Sen", opponentTag: "Rakip",
+      scoreLabel: "Skor", streakLabel: "Seri", foundLabel: "Bulduğun", timeLabel: "Süre", scoreLabelOnline: "Skor (Sen - Rakip)", youTag: "Sen", opponentTag: "Rakip", soundOn: "Sesi aç", soundOff: "Sesi kapat",
       teamALogoAlt: "Takım A logosu", teamBLogoAlt: "Takım B logosu",
       teamsLinkBadge: "BAĞLANTI",
       opponentLabel: "Rakip: {{name}}",
@@ -541,7 +541,7 @@ const translations = {
       hostClosedAlert: "Der Host hat den Raum geschlossen."
     },
     game: {
-      scoreLabel: "Punktzahl", streakLabel: "Serie", foundLabel: "Gefunden", timeLabel: "Zeit", scoreLabelOnline: "Punktzahl (Du - Gegner)", youTag: "Du", opponentTag: "Gegner",
+      scoreLabel: "Punktzahl", streakLabel: "Serie", foundLabel: "Gefunden", timeLabel: "Zeit", scoreLabelOnline: "Punktzahl (Du - Gegner)", youTag: "Du", opponentTag: "Gegner", soundOn: "Ton einschalten", soundOff: "Ton ausschalten",
       teamALogoAlt: "Team-A-Logo", teamBLogoAlt: "Team-B-Logo",
       teamsLinkBadge: "VERBINDUNG",
       opponentLabel: "Gegner: {{name}}",
@@ -743,7 +743,7 @@ const translations = {
       hostClosedAlert: "El anfitrión cerró la sala."
     },
     game: {
-      scoreLabel: "Puntuación", streakLabel: "Racha", foundLabel: "Encontrados", timeLabel: "Tiempo", scoreLabelOnline: "Puntuación (Tú - Rival)", youTag: "Tú", opponentTag: "Rival",
+      scoreLabel: "Puntuación", streakLabel: "Racha", foundLabel: "Encontrados", timeLabel: "Tiempo", scoreLabelOnline: "Puntuación (Tú - Rival)", youTag: "Tú", opponentTag: "Rival", soundOn: "Activar sonido", soundOff: "Silenciar sonido",
       teamALogoAlt: "Logo del Equipo A", teamBLogoAlt: "Logo del Equipo B",
       teamsLinkBadge: "CONEXIÓN",
       opponentLabel: "Rival: {{name}}",
@@ -945,7 +945,7 @@ const translations = {
       hostClosedAlert: "L'hôte a fermé la salle."
     },
     game: {
-      scoreLabel: "Score", streakLabel: "Série", foundLabel: "Trouvés", timeLabel: "Temps", scoreLabelOnline: "Score (Toi - Adv.)", youTag: "Toi", opponentTag: "Adversaire",
+      scoreLabel: "Score", streakLabel: "Série", foundLabel: "Trouvés", timeLabel: "Temps", scoreLabelOnline: "Score (Toi - Adv.)", youTag: "Toi", opponentTag: "Adversaire", soundOn: "Activer le son", soundOff: "Couper le son",
       teamALogoAlt: "Logo de l'équipe A", teamBLogoAlt: "Logo de l'équipe B",
       teamsLinkBadge: "CONNEXION",
       opponentLabel: "Adversaire : {{name}}",
