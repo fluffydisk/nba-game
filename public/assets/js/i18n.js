@@ -237,7 +237,22 @@ const translations = {
         weakPassword: "New password must be at least 6 characters.",
         wrongCurrentPassword: "Current password is incorrect.",
         noEmailOnAccount: "No email on this account to reset."
-      }
+      },
+      tabOverview: "Overview",
+      tabHistory: "Game History",
+      tabCoins: "Coins",
+      tabSettings: "Settings",
+      coins: "coins",
+      gamesPlayed: "Games Played",
+      bestScore: "Best Score",
+      coinsEarned: "Coins Earned",
+      noGames: "No games played yet. Start a game!",
+      coinsTotal: "total coins",
+      coinsHint: "Coins are earned by making correct guesses — harder players reward more coins!",
+      diffEasy: "Easy",
+      diffMedium: "Medium",
+      diffHard: "Hard",
+      coinsComingSoon: "Coming soon: coins from all game modes!"
     },
     errors: {
       ROOM_NOT_FOUND: "Room not found. Check the code.",

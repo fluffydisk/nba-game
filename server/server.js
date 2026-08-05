@@ -400,6 +400,7 @@ async function saveOnlineMatchResult(winner, loser, winnerScore, loserScore, win
     };
 
     const matchRef = db.collection("leaderboards").doc("online").collection("scores").doc(`${winner.uid}_${Date.now()}`);
+    // TODO: 1v1 online modda da coin kazanma implementasyonu — suanda sadece Time Rush POST /api/score/timeattack uzerinden coin kazandiriyor
     const winnerStatsRef = db.collection("userStats").doc(winner.uid);
     const loserStatsRef = db.collection("userStats").doc(loser.uid);
 
@@ -453,7 +454,7 @@ async function saveOnlineMatchResult(winner, loser, winnerScore, loserScore, win
   }
 }
 
-async function saveTimeAttackScore(uid, username, photoURL, score) {
+async function saveTimeAttackScore(uid, username, photoURL, score, coins = 0) {
   try {
     const now = Timestamp.now();
     await db.collection("leaderboards").doc("timeAttack").collection("scores").doc(`${uid}_${Date.now()}`).set({
@@ -461,10 +462,11 @@ async function saveTimeAttackScore(uid, username, photoURL, score) {
       username,
       photoURL: photoURL || "",
       score,
+      coins: coins > 0 ? coins : null,
       createdAt: now
     });
 
-    // Kullanici istatistiklerini guncelle (username/photoURL BURADA TUTULMAZ)
+    // Kullanici istatistiklerini guncelle (username/photoURL burada TUTULMAZ)
     const statsRef = db.collection("userStats").doc(uid);
     const statsDoc = await statsRef.get();
 
@@ -992,17 +994,81 @@ function startCountdown(roomId) {
 
 // Time Attack skoru kaydet (client tarafindan cagrilir)
 app.post("/api/score/timeattack", express.json(), async (req, res) => {
-  const { token, score } = req.body || {};
+  const { token, score, coins } = req.body || {};
   if (!token || score === undefined || score === null) {
     return res.status(400).json({ error: "missing_token_or_score" });
   }
   try {
     const { decoded, username, photoURL } = await getVerifiedUser(token);
-    await saveTimeAttackScore(decoded.uid, username, photoURL, score);
+    await saveTimeAttackScore(decoded.uid, username, photoURL, score, coins || 0);
+    if (typeof coins === "number" && coins > 0) {
+      await db.collection("users").doc(decoded.uid).set(
+        { coins: FieldValue.increment(coins), updatedAt: Timestamp.now() },
+        { merge: true }
+      );
+    }
     res.json({ success: true });
   } catch (err) {
     error("TimeAttack score save failed:", err);
     res.status(401).json({ error: "auth_failed" });
+  }
+});
+
+// ==========================================
+// PROFIL BILGISI (GET /api/profile/me)
+// Kullanici avatar'i, coin'leri, oyun gecmisi ve istatistiklerini dondurur.
+// ==========================================
+app.get("/api/profile/me", async (req, res) => {
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
+  if (!token) return res.status(401).json({ error: "no_token" });
+
+  try {
+    const decoded = await admin.auth().verifyIdToken(token);
+    const uid = decoded.uid;
+
+    const [userDoc, statsDoc] = await Promise.all([
+      db.collection("users").doc(uid).get(),
+      db.collection("userStats").doc(uid).get()
+    ]);
+
+    const userData = userDoc.exists ? userDoc.data() : {};
+    const statsData = statsDoc.exists ? statsDoc.data() : {};
+
+    // Son 20 oyun gecmisi
+    const recentGamesSnapshot = await db.collection("gameHistory")
+      .doc(uid).collection("games")
+      .orderBy("createdAt", "desc")
+      .limit(20)
+      .get();
+
+    const recentGames = [];
+    recentGamesSnapshot.forEach((doc) => {
+      const d = doc.data();
+      recentGames.push({
+        id: doc.id,
+        mode: d.mode || "unknown",
+        score: d.score ?? null,
+        result: d.result || null,
+        opponent: d.opponent || null,
+        date: d.createdAt ? d.createdAt.toDate().toISOString() : null
+      });
+    });
+
+    res.json({
+      username: userData.username || decoded.name || (decoded.email || "").split("@")[0] || "Player",
+      photoURL: userData.photoURL || "",
+      coins: typeof userData.coins === "number" ? userData.coins : 0,
+      stats: {
+        totalTimeAttackGames: statsData.totalTimeAttackGames || 0,
+        bestTimeAttackScore: statsData.bestTimeAttackScore || 0
+      },
+      recentGames
+    });
+  } catch (err) {
+    error("Profile fetch error:", err.message);
+    if (err?.code === "auth/id-token-expired") return res.status(401).json({ error: "auth_failed" });
+    res.status(500).json({ error: "profile_fetch_failed" });
   }
 });
 

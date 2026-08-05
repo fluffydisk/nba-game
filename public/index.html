@@ -489,47 +489,127 @@
         <button id="close-profile-modal-btn" class="auth-close-btn" type="button" aria-label="Close"><i data-lucide="x"></i></button>
       </div>
 
-      <div class="profile-section">
-        <span class="profile-section-title" data-i18n="profile.identityTitle">Identity</span>
-        <div class="profile-avatar-row">
-          <div id="profile-avatar-preview" class="account-avatar profile-avatar-preview">G</div>
-          <div class="profile-avatar-presets" id="profile-avatar-presets">
-            <button type="button" class="profile-avatar-option" data-avatar-url="https://api.dicebear.com/7.x/bottts/svg?seed=Ball1" aria-label="Preset avatar 1">🏀</button>
-            <button type="button" class="profile-avatar-option" data-avatar-url="https://api.dicebear.com/7.x/bottts/svg?seed=Ball2" aria-label="Preset avatar 2">🏀</button>
-            <button type="button" class="profile-avatar-option" data-avatar-url="https://api.dicebear.com/7.x/bottts/svg?seed=Ball3" aria-label="Preset avatar 3">🏀</button>
-            <button type="button" class="profile-avatar-option" data-avatar-url="https://api.dicebear.com/7.x/bottts/svg?seed=Ball4" aria-label="Preset avatar 4">🏀</button>
+      <!-- PROFILE BANNER -->
+      <div class="profile-banner">
+        <div class="profile-banner-avatar-wrap">
+          <div id="profile-banner-avatar" class="profile-banner-avatar">G</div>
+        </div>
+        <div class="profile-banner-info">
+          <h2 id="profile-banner-name" class="profile-banner-name">Player</h2>
+          <p id="profile-banner-id" class="profile-banner-id"></p>
+          <div class="profile-banner-coins">
+            <span class="profile-coin-icon">🪙</span>
+            <span id="profile-coin-count" class="profile-coin-count">0</span>
+            <span class="profile-coin-label" data-i18n="profile.coins">coins</span>
           </div>
         </div>
-        <input id="profile-username-input" type="text" class="player-input" maxlength="24" data-i18n-placeholder="profile.usernamePlaceholder" placeholder="Username">
-        <input id="profile-avatar-url-input" type="url" class="player-input" data-i18n-placeholder="profile.avatarUrlPlaceholder" placeholder="Avatar image URL (optional)">
-        <button id="profile-save-btn" class="btn btn-primary" type="button" data-i18n="profile.saveBtn">Save Changes</button>
-        <p id="profile-feedback-message" class="feedback-message"></p>
       </div>
 
-      <div class="profile-section">
-        <span class="profile-section-title" data-i18n="profile.connectedTitle">Connected Platforms</span>
-        <div id="profile-google-badge" class="profile-connection-badge" style="display:none;">
-          <i data-lucide="check-circle"></i> <span data-i18n="profile.connectedGoogle">Connected with Google</span>
+      <!-- PROFILE TABS -->
+      <nav class="profile-tabs" role="tablist">
+        <button class="profile-tab active" role="tab" aria-selected="true" data-profile-tab="overview" data-i18n="profile.tabOverview">Overview</button>
+        <button class="profile-tab" role="tab" aria-selected="false" data-profile-tab="history" data-i18n="profile.tabHistory">Game History</button>
+        <button class="profile-tab" role="tab" aria-selected="false" data-profile-tab="coins" data-i18n="profile.tabCoins">Coins</button>
+        <button class="profile-tab" role="tab" aria-selected="false" data-profile-tab="settings" data-i18n="profile.tabSettings">Settings</button>
+      </nav>
+
+      <!-- TAB: OVERVIEW -->
+      <div class="profile-tab-panel active" id="profile-panel-overview" role="tabpanel">
+        <div class="profile-stats-grid">
+          <div class="profile-stat-card">
+            <span class="profile-stat-val" id="profile-stat-games">0</span>
+            <span class="profile-stat-lbl" data-i18n="profile.gamesPlayed">Games Played</span>
+          </div>
+          <div class="profile-stat-card">
+            <span class="profile-stat-val" id="profile-stat-bscore">0</span>
+            <span class="profile-stat-lbl" data-i18n="profile.bestScore">Best Score</span>
+          </div>
+          <div class="profile-stat-card profile-stat-card--coins">
+            <span class="profile-stat-val" id="profile-stat-coins">0</span>
+            <span class="profile-stat-lbl" data-i18n="profile.coinsEarned">Coins Earned</span>
+          </div>
         </div>
-        <div id="profile-email-row" class="profile-connection-badge profile-connection-badge--muted" style="display:none;">
-          <i data-lucide="mail"></i> <span id="profile-email-value"></span>
+      </div>
+
+      <!-- TAB: GAME HISTORY -->
+      <div class="profile-tab-panel" id="profile-panel-history" role="tabpanel" hidden>
+        <div id="profile-history-list" class="profile-history-list">
+          <p class="profile-empty-msg" data-i18n="profile.noGames">No games played yet. Start a game!</p>
         </div>
       </div>
 
-      <div class="profile-section" id="profile-password-section" style="display:none;">
-        <span class="profile-section-title" data-i18n="profile.securityTitle">Change Password</span>
-        <input id="profile-current-password-input" type="password" class="player-input" data-i18n-placeholder="profile.currentPasswordPlaceholder" placeholder="Current Password">
-        <input id="profile-new-password-input" type="password" class="player-input" data-i18n-placeholder="profile.newPasswordPlaceholder" placeholder="New Password">
-        <input id="profile-confirm-password-input" type="password" class="player-input" data-i18n-placeholder="profile.confirmPasswordPlaceholder" placeholder="Confirm New Password">
-        <button id="profile-change-password-btn" class="btn btn-secondary" type="button" data-i18n="profile.changePasswordBtn">Update Password</button>
-        <button id="profile-forgot-password-btn" class="profile-forgot-link" type="button" data-i18n="profile.forgotPassword">Forgot Password?</button>
-        <p id="profile-password-feedback-message" class="feedback-message"></p>
+      <!-- TAB: COINS -->
+      <div class="profile-tab-panel" id="profile-panel-coins" role="tabpanel" hidden>
+        <div class="profile-coins-hero">
+          <span class="profile-coins-hero-icon">🪙</span>
+          <span id="profile-coins-hero-val" class="profile-coins-hero-val">0</span>
+          <span class="profile-coins-hero-label" data-i18n="profile.coinsTotal">total coins</span>
+        </div>
+        <p class="profile-coins-desc" data-i18n="profile.coinsHint">Coins are earned by making correct guesses — harder players reward more coins!</p>
+        <div class="profile-coins-stats">
+          <div class="profile-coin-row">
+            <span class="profile-coin-dot profile-coin-dot--easy"></span>
+            <span data-i18n="profile.diffEasy">Easy</span>
+            <span class="profile-coin-mult">×1</span>
+          </div>
+          <div class="profile-coin-row">
+            <span class="profile-coin-dot profile-coin-dot--medium"></span>
+            <span data-i18n="profile.diffMedium">Medium</span>
+            <span class="profile-coin-mult">×2</span>
+          </div>
+          <div class="profile-coin-row">
+            <span class="profile-coin-dot profile-coin-dot--hard"></span>
+            <span data-i18n="profile.diffHard">Hard</span>
+            <span class="profile-coin-mult">×3</span>
+          </div>
+        </div>
+        <p class="profile-coins-note" data-i18n="profile.coinsComingSoon">Coming soon: coins from all game modes!</p>
       </div>
 
-      <div class="profile-section profile-section-danger">
-        <span class="profile-section-title" data-i18n="profile.dangerTitle">Danger Zone</span>
-        <p class="profile-danger-desc" data-i18n="profile.deleteAccountDesc">This permanently deletes your account and all your data (stats, game history, leaderboard entries). This cannot be undone.</p>
-        <button id="profile-delete-account-btn" class="btn btn-danger" type="button" data-i18n="profile.deleteAccountBtn">Delete Account</button>
+      <!-- TAB: SETTINGS -->
+      <div class="profile-tab-panel" id="profile-panel-settings" role="tabpanel" hidden>
+        <div class="profile-section">
+          <span class="profile-section-title" data-i18n="profile.identityTitle">Identity</span>
+          <div class="profile-avatar-row">
+            <div id="profile-avatar-preview" class="account-avatar profile-avatar-preview">G</div>
+            <div class="profile-avatar-presets" id="profile-avatar-presets">
+              <button type="button" class="profile-avatar-option" data-avatar-url="https://api.dicebear.com/7.x/bottts/svg?seed=Ball1" aria-label="Preset avatar 1">🏀</button>
+              <button type="button" class="profile-avatar-option" data-avatar-url="https://api.dicebear.com/7.x/bottts/svg?seed=Ball2" aria-label="Preset avatar 2">🏀</button>
+              <button type="button" class="profile-avatar-option" data-avatar-url="https://api.dicebear.com/7.x/bottts/svg?seed=Ball3" aria-label="Preset avatar 3">🏀</button>
+              <button type="button" class="profile-avatar-option" data-avatar-url="https://api.dicebear.com/7.x/bottts/svg?seed=Ball4" aria-label="Preset avatar 4">🏀</button>
+            </div>
+          </div>
+          <input id="profile-username-input" type="text" class="player-input" maxlength="24" data-i18n-placeholder="profile.usernamePlaceholder" placeholder="Username">
+          <input id="profile-avatar-url-input" type="url" class="player-input" data-i18n-placeholder="profile.avatarUrlPlaceholder" placeholder="Avatar image URL (optional)">
+          <button id="profile-save-btn" class="btn btn-primary" type="button" data-i18n="profile.saveBtn">Save Changes</button>
+          <p id="profile-feedback-message" class="feedback-message"></p>
+        </div>
+
+        <div class="profile-section">
+          <span class="profile-section-title" data-i18n="profile.connectedTitle">Connected Platforms</span>
+          <div id="profile-google-badge" class="profile-connection-badge" style="display:none;">
+            <i data-lucide="check-circle"></i> <span data-i18n="profile.connectedGoogle">Connected with Google</span>
+          </div>
+          <div id="profile-email-row" class="profile-connection-badge profile-connection-badge--muted" style="display:none;">
+            <i data-lucide="mail"></i> <span id="profile-email-value"></span>
+          </div>
+        </div>
+
+        <div class="profile-section" id="profile-password-section" style="display:none;">
+          <span class="profile-section-title" data-i18n="profile.securityTitle">Change Password</span>
+          <input id="profile-current-password-input" type="password" class="player-input" data-i18n-placeholder="profile.currentPasswordPlaceholder" placeholder="Current Password">
+          <input id="profile-new-password-input" type="password" class="player-input" data-i18n-placeholder="profile.newPasswordPlaceholder" placeholder="New Password">
+          <input id="profile-confirm-password-input" type="password" class="player-input" data-i18n-placeholder="profile.confirmPasswordPlaceholder" placeholder="Confirm New Password">
+          <button id="profile-change-password-btn" class="btn btn-secondary" type="button" data-i18n="profile.changePasswordBtn">Update Password</button>
+          <button id="profile-forgot-password-btn" class="profile-forgot-link" type="button" data-i18n="profile.forgotPassword">Forgot Password?</button>
+          <p id="profile-password-feedback-message" class="feedback-message"></p>
+        </div>
+
+        <div class="profile-section profile-section-danger">
+          <span class="profile-section-title" data-i18n="profile.dangerTitle">Danger Zone</span>
+          <p class="profile-danger-desc" data-i18n="profile.deleteAccountDesc">This permanently deletes your account and all your data (stats, game history, leaderboard entries). This cannot be undone.</p>
+          <button id="profile-delete-account-btn" class="btn btn-danger" type="button" data-i18n="profile.deleteAccountBtn">Delete Account</button>
+        </div>
       </div>
     </div>
   </div>

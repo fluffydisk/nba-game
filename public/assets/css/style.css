@@ -1566,7 +1566,290 @@ body {
   color: var(--accent-hover);
 }
 
-.time-attack-gameover-overlay {
+/* ---------- PROFILE BANNER ---------- */
+.profile-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0 10px;
+}
+.profile-banner-avatar-wrap {
+  flex-shrink: 0;
+}
+.profile-banner-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--accent);
+  background-image: linear-gradient(135deg, var(--accent), #ff7a45);
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--card-border);
+  background-size: cover;
+  background-position: center;
+  transition: background-image 0.2s ease;
+}
+.profile-banner-avatar.has-photo {
+  color: transparent;
+}
+.profile-banner-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.profile-banner-name {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.profile-banner-id {
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  font-family: monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.profile-banner-coins {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+.profile-coin-icon {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.profile-coin-count {
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--accent-hover);
+}
+.profile-coin-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* ---------- PROFILE TABS ---------- */
+.profile-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--card-border);
+  margin: 0 -24px;
+  padding: 0 24px;
+  overflow-x: auto;
+}
+.profile-tab {
+  flex: 0 0 auto;
+  padding: 10px 16px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+.profile-tab:hover {
+  color: var(--text-primary);
+}
+.profile-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* ---------- PROFILE TAB PANELS ---------- */
+.profile-tab-panel {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 10px;
+}
+.profile-tab-panel.active {
+  display: flex;
+}
+
+/* ---------- OVERVIEW STAT CARDS ---------- */
+.profile-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+.profile-stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 12px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  text-align: center;
+}
+.profile-stat-val {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+}
+.profile-stat-lbl {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+.profile-stat-card--coins .profile-stat-val {
+  color: var(--accent-hover);
+}
+
+/* ---------- GAME HISTORY LIST ---------- */
+.profile-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.profile-empty-msg {
+  padding: 20px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+.profile-history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+}
+.profile-history-item-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.profile-history-mode {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+.profile-history-date {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+}
+.profile-history-item-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.profile-history-score {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--accent-hover);
+  font-family: var(--font-display);
+}
+.profile-history-result {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.profile-history-result--win { color: var(--success); }
+.profile-history-result--loss { color: var(--error); }
+
+/* ---------- COINS TAB ---------- */
+.profile-coins-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px 0;
+}
+.profile-coins-hero-icon {
+  font-size: 2.8rem;
+  line-height: 1;
+}
+.profile-coins-hero-val {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--accent-hover);
+  font-family: var(--font-display);
+}
+.profile-coins-hero-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.profile-coins-desc {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 0 10px;
+  line-height: 1.5;
+}
+.profile-coins-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+}
+.profile-coin-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.profile-coin-mult {
+  margin-left: auto;
+  font-weight: 800;
+  color: var(--accent-hover);
+  font-size: 1rem;
+}
+.profile-coin-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.profile-coin-dot--easy { background: #4ade80; }
+.profile-coin-dot--medium { background: #facc15; }
+.profile-coin-dot--hard { background: #f472b6; }
+.profile-coins-note {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-align: center;
+  font-style: italic;
+  padding: 8px;
+}
+
+/* widen modal for tabs layout */
+.profile-modal-card {
+  width: min(520px, calc(100vw - 28px));
+}
   background: rgba(4, 5, 8, 0.72);
   backdrop-filter: blur(10px);
 }

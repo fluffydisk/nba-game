@@ -756,6 +756,17 @@ if (accountAdminBtn) {
 // ==========================================
 // PROFILE MODAL
 // ==========================================
+const profileBannerAvatar = document.getElementById("profile-banner-avatar");
+const profileBannerName = document.getElementById("profile-banner-name");
+const profileBannerId = document.getElementById("profile-banner-id");
+const profileCoinCount = document.getElementById("profile-coin-count");
+const profileStatGames = document.getElementById("profile-stat-games");
+const profileStatBScore = document.getElementById("profile-stat-bscore");
+const profileStatCoins = document.getElementById("profile-stat-coins");
+const profileHistoryList = document.getElementById("profile-history-list");
+const profileCoinsHeroVal = document.getElementById("profile-coins-hero-val");
+let profileDataCache = null;
+
 function setProfileFeedback(key, type = "") {
   if (!profileFeedbackMessage) return;
   profileFeedbackMessage.textContent = key ? t(key) : "";
@@ -782,12 +793,102 @@ function updateProfileAvatarPreview(url, fallbackName) {
   }
 }
 
+function updateProfileBannerAvatar(url, fallbackName) {
+  if (!profileBannerAvatar) return;
+  const clean = String(url || "").trim();
+  if (clean) {
+    profileBannerAvatar.textContent = "";
+    profileBannerAvatar.style.backgroundImage = `url("${clean}")`;
+    profileBannerAvatar.classList.add("has-photo");
+  } else {
+    profileBannerAvatar.style.backgroundImage = "";
+    profileBannerAvatar.classList.remove("has-photo");
+    profileBannerAvatar.textContent = getUserInitials(fallbackName);
+  }
+}
+
+function updateProfileCoinDisplay(coins) {
+  const c = typeof coins === "number" ? coins : 0;
+  if (profileCoinCount) profileCoinCount.textContent = c;
+  if (profileStatCoins) profileStatCoins.textContent = c;
+  if (profileCoinsHeroVal) profileCoinsHeroVal.textContent = c;
+}
+
+function updateProfilePanel(stats) {
+  if (profileStatGames) profileStatGames.textContent = stats.totalTimeAttackGames || 0;
+  if (profileStatBScore) profileStatBScore.textContent = stats.bestTimeAttackScore || 0;
+}
+
+function renderProfileGameHistory(games) {
+  if (!profileHistoryList) return;
+  if (!games || games.length === 0) {
+    profileHistoryList.innerHTML = `<p class="profile-empty-msg">${t("profile.noGames")}</p>`;
+    return;
+  }
+  let html = '';
+  games.forEach((g) => {
+    let modeLabel = g.mode;
+    if (g.mode === "timeAttack") { modeLabel = "⏱ Time Rush"; }
+    else if (g.mode === "online") { modeLabel = "⚔ 1v1 Match"; }
+    else { modeLabel = g.mode; }
+
+    let resultHtml = "";
+    if (g.result === "win") { resultHtml = '<span class="profile-history-result profile-history-result--win">Win</span>'; }
+    else if (g.result === "loss") { resultHtml = '<span class="profile-history-result profile-history-result--loss">Loss</span>'; }
+
+    const dateStr = g.date ? new Date(g.date).toLocaleDateString() : "—";
+    const scoreStr = g.score !== null && g.score !== undefined ? g.score : "—";
+
+    html += `
+      <div class="profile-history-item">
+        <div class="profile-history-item-left">
+          <span class="profile-history-mode">${escapeHtml(modeLabel)}</span>
+          <span class="profile-history-date">${escapeHtml(dateStr)}</span>
+        </div>
+        <div class="profile-history-item-right">
+          <span class="profile-history-score">${escapeHtml(String(scoreStr))}</span>
+          ${resultHtml}
+        </div>
+      </div>`;
+  });
+  profileHistoryList.innerHTML = html;
+}
+
+async function fetchProfileData() {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) return;
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch(`${SERVER_URL}/api/profile/me`, {
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    if (!res.ok) return;
+    profileDataCache = await res.json();
+  } catch (err) {
+    console.error("Profile fetch error:", err);
+    profileDataCache = null;
+    return;
+  }
+
+  const p = profileDataCache;
+  // Banner
+  if (profileBannerName) profileBannerName.textContent = p.username || "Player";
+  if (profileBannerId) profileBannerId.textContent = user.uid || "";
+  updateProfileBannerAvatar(p.photoURL, p.username);
+  updateProfileCoinDisplay(p.coins);
+  updateProfilePanel(p.stats || {});
+  renderProfileGameHistory(p.recentGames || []);
+}
+
 function populateProfileModal(user) {
   if (!user) return;
   const displayName = currentUsernameForFallback(user);
   if (profileUsernameInput) profileUsernameInput.value = user.displayName || "";
   if (profileAvatarUrlInput) profileAvatarUrlInput.value = user.photoURL || "";
   updateProfileAvatarPreview(user.photoURL || getProviderPhotoUrl(user), displayName);
+  updateProfileBannerAvatar(user.photoURL || getProviderPhotoUrl(user), displayName);
+  if (profileBannerName) profileBannerName.textContent = displayName || "Player";
+  if (profileBannerId) profileBannerId.textContent = user.uid || "";
 
   const providerIds = (user.providerData || []).map((p) => p.providerId);
   const hasGoogle = providerIds.includes("google.com");
@@ -803,6 +904,22 @@ function populateProfileModal(user) {
   }
 }
 
+function switchProfileTab(tabName) {
+  document.querySelectorAll(".profile-tab").forEach((t) => {
+    t.classList.toggle("active", t.dataset.profileTab === tabName);
+    t.setAttribute("aria-selected", t.dataset.profileTab === tabName ? "true" : "false");
+  });
+  document.querySelectorAll(".profile-tab-panel").forEach((p) => {
+    if (p.id === `profile-panel-${tabName}`) {
+      p.classList.add("active");
+      p.hidden = false;
+    } else {
+      p.classList.remove("active");
+      p.hidden = true;
+    }
+  });
+}
+
 function openProfileModal() {
   if (!profileModalOverlay) return;
   const user = auth.currentUser;
@@ -813,13 +930,25 @@ function openProfileModal() {
   if (profileCurrentPasswordInput) profileCurrentPasswordInput.value = "";
   if (profileNewPasswordInput) profileNewPasswordInput.value = "";
   if (profileConfirmPasswordInput) profileConfirmPasswordInput.value = "";
+  updateProfileCoinDisplay(0);
+  updateProfilePanel({ totalTimeAttackGames: 0, bestTimeAttackScore: 0 });
+  renderProfileGameHistory([]);
+  switchProfileTab("overview");
   profileModalOverlay.classList.add("active");
+  fetchProfileData();
 }
 
 function closeProfileModal() {
   if (!profileModalOverlay) return;
   profileModalOverlay.classList.remove("active");
 }
+
+// Tab clicking
+document.querySelectorAll(".profile-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    switchProfileTab(tab.dataset.profileTab);
+  });
+});
 
 if (accountProfileBtn) {
   accountProfileBtn.addEventListener("click", () => {
@@ -1171,6 +1300,7 @@ let timeAttackTimerId = null;
 let timeAttackSkipsLeft = 2;
 let timeAttackFinished = false;
 let timeAttackStreak = 0;
+let timeAttackCoins = 0;
 
 // Time Attack: doğru bilinen oyuncuların geçmişi (son 3 tanesini paylaşım kartına ekle)
 let timeAttackGuessHistory = [];
@@ -1654,7 +1784,9 @@ socket.on("seriesOver", ({ winnerId, scores, playerName, teamA, teamB }) => {
     mode: "online",
     score: scores[socket.id] || 0,
     result: iWon ? "win" : "loss",
-    opponent: currentOpponentName || null
+    opponent: currentOpponentName || null,
+    // TODO: online modda coin kazanma implementasyonu — suanda sadece Time Rush mode coin kazandiriyor
+    coins: 0
   });
 
   setTimeout(() => showOnlineGameoverScreen(iWon, scores), 1800);});
@@ -2339,6 +2471,7 @@ function startTimeAttackGame() {
   timeAttackSkipsLeft = TIME_ATTACK_SKIP_COUNT;
   timeAttackFinished = false;
   timeAttackStreak = 0;
+  timeAttackCoins = 0;
   timeAttackGuessHistory = []; // Reset guess history
   hideTimeAttackGameoverModal();
   hideTimeAttackFeedbackCard();
@@ -2408,8 +2541,8 @@ function finishTimeAttackGame() {
   skipTeamBtn.disabled = true;
 
   // Skoru Firestore'a kaydet
-  saveTimeAttackScoreToServer(timeAttackScore);
-  saveGameToHistory({ mode: "timeAttack", score: timeAttackScore });
+  saveTimeAttackScoreToServer(timeAttackScore, timeAttackCoins);
+  saveGameToHistory({ mode: "timeAttack", score: timeAttackScore, coins: timeAttackCoins });
 
   // Paylaşım kartını önceden hazırla ve görseli oluştur
   prepareAndPreRenderShareImage("timeAttack");
@@ -2419,7 +2552,7 @@ function finishTimeAttackGame() {
   }, 650);
 }
 
-async function saveTimeAttackScoreToServer(score) {
+async function saveTimeAttackScoreToServer(score, coins = 0) {
   const user = auth.currentUser;
   if (!user || user.isAnonymous || score <= 0) return;
   try {
@@ -2427,7 +2560,7 @@ async function saveTimeAttackScoreToServer(score) {
     await fetch(`${SERVER_URL}/api/score/timeattack`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, score })
+      body: JSON.stringify({ token, score, coins })
     });
   } catch (err) {
     console.error("TimeAttack score save error:", err);
@@ -2497,6 +2630,7 @@ if (isCorrect) {
     const difficulty = found && TIME_RUSH_DIFFICULTY_REWARDS[found.difficulty] ? found.difficulty : DEFAULT_TIME_RUSH_DIFFICULTY;
     const reward = TIME_RUSH_DIFFICULTY_REWARDS[difficulty];
     timeAttackScore += reward.points;
+    timeAttackCoins += reward.points;
     const scoreDisplayEl = document.getElementById("score-display");
     scoreDisplayEl && (scoreDisplayEl.textContent = timeAttackScore);
     if (scoreDisplayEl) {
