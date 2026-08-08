@@ -10,7 +10,6 @@ function escapeHtml(str) {
 
 let teamsData = [];
 let playersData = [];
-let fuseInstance = null; // Fuse.js fuzzy search instance
 const LOGO_BASE_URL = "https://cdn.nba.com/logos/nba";
 
 const screens = document.querySelectorAll(".screen");
@@ -55,7 +54,6 @@ const openAuthModalBtn = document.getElementById("open-auth-modal-btn");
 const signOutBtn = document.getElementById("sign-out-btn");
 const accountHowToPlayBtn = document.getElementById("account-how-to-play-btn");
 const accountMyStatsBtn = document.getElementById("account-my-stats-btn");
-const accountProfileBtn = document.getElementById("account-profile-btn");
 const accountAdminBtn = document.getElementById("account-admin-btn");
 const accountContactBtn = document.getElementById("account-contact-btn");
 
@@ -338,9 +336,6 @@ function refreshAccountUi(user) {
   }
   if (signOutBtn) {
     signOutBtn.style.display = isSignedIn ? "block" : "none";
-  }
-  if (accountProfileBtn) {
-    accountProfileBtn.style.display = isSignedIn ? "block" : "none";
   }
   if (accountAdminBtn) {
     accountAdminBtn.style.display = "none"; // fail closed until confirmed
@@ -950,8 +945,10 @@ document.querySelectorAll(".profile-tab").forEach((tab) => {
   });
 });
 
-if (accountProfileBtn) {
-  accountProfileBtn.addEventListener("click", () => {
+// Account row click opens profile modal (replaces separate profile button)
+const accountRow = document.querySelector(".account-row");
+if (accountRow) {
+  accountRow.addEventListener("click", () => {
     closeAccountPanel();
     openProfileModal();
   });
@@ -1329,11 +1326,9 @@ const TIME_RUSH_DIFFICULTY_REWARDS = {
 const DEFAULT_TIME_RUSH_DIFFICULTY = "medium";
 
 const scoreLabel = document.getElementById("score-label");
-const gameoverTitle = document.getElementById("gameover-title");
 const shareRunBtn = document.getElementById("share-run-btn");
 const shareOverlay = document.getElementById("share-overlay");
 const timeAttackFeedbackCard = document.getElementById("time-attack-feedback-card");
-const timeAttackFeedbackIcon = document.getElementById("time-attack-feedback-icon");
 const timeAttackFeedbackTitle = document.getElementById("time-attack-feedback-title");
 const timeAttackFeedbackBody = document.getElementById("time-attack-feedback-body");
 const timeAttackFeedbackDelta = document.getElementById("time-attack-feedback-delta");
@@ -1346,7 +1341,6 @@ const shareCardScore = document.getElementById("share-card-score");
 const shareCardTaunt = document.getElementById("share-card-taunt");
 const shareCardChampion = document.getElementById("share-card-champion");
 const shareCardLabel = document.getElementById("share-card-label");
-const copyShareTextBtn = document.getElementById("copy-share-text-btn");
 const copyConfirmMsg = document.getElementById("copy-confirm-msg");
 
 // Önceden oluşturulmuş paylaşım görseli
@@ -1494,7 +1488,11 @@ const PLAYERS_API_URL = "https://nba-game-backend-u3a6.onrender.com";
     const params = new URLSearchParams(window.location.search);
     const utmSource = (params.get("utm_source") || params.get("ref") || "").toLowerCase();
     let referrerHost = "";
-    try { referrerHost = new URL(document.referrer).hostname.toLowerCase(); } catch (e) {}
+    try {
+      referrerHost = new URL(document.referrer).hostname.toLowerCase();
+    } catch {
+      // An empty or malformed referrer simply counts as a direct visit.
+    }
 
     const haystack = `${utmSource} ${referrerHost}`;
     let source = "direct";
@@ -1523,7 +1521,9 @@ function trackEngagementEvent(eventName) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ event: eventName })
     }).catch(() => {});
-  } catch (err) {}
+  } catch {
+    // Tracking is best-effort; an unavailable browser API must not affect play.
+  }
 }
 
 const socket = io(SERVER_URL, {

@@ -1122,14 +1122,10 @@ try {
   window.t = i18nTranslate;
 }
 
-function i18nGetTaunts() {
+window.i18nGetTaunts = function i18nGetTaunts() {
   return (translations[currentLang].share && translations[currentLang].share.taunts)
     || translations[DEFAULT_LANG].share.taunts;
-}
-
-function i18nGetLang() {
-  return currentLang;
-}
+};
 
 function applyStaticTranslations() {
   document.documentElement.lang = currentLang;

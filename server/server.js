@@ -1091,9 +1091,9 @@ function isValidAvatarUrl(raw) {
   }
 }
 
-// usernames/{normalizedName} dokumani = tekillik kilidi. doc verisi { uid }.
-// Transaction icinde okunup yazilir, boylece iki es zamanli istek ayni ismi
-// asla ayni anda alamaz (basit "query then write" burada YETERSIZ kalirdi).
+// usernames/{normalizedName} document is a uniqueness lock. This legacy helper
+// remains available for external maintenance scripts.
+// eslint-disable-next-line no-unused-vars
 async function reserveUsername(uid, rawUsername) {
   const normalized = String(rawUsername || "").trim().toLowerCase();
   if (!normalized) throw Object.assign(new Error("invalid_username"), { code: "invalid_username" });
@@ -1290,10 +1290,6 @@ app.post("/api/user/sync-profile", express.json(), async (req, res) => {
 
   const token = authHeader.substring(7);
 
-  const decoded =
-      await admin.auth().verifyIdToken(token);
-
-  const uid = decoded.uid;
   if (!token) return res.status(400).json({ error: "missing_token" });
 
   try {

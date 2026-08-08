@@ -39,7 +39,6 @@ let easyExtendedDeck = [];
 let easyDeckPhase = "core";
 let activeSuggestionIndex = -1;
 let activeHintTab = "career";
-let unlockedHints = { career: true, accolades: false, photo: false };
 let suggestionTimer = null;
 let suggestionRequestId = 0;
 let globalGuessResults = [];
@@ -731,6 +730,8 @@ function renderGameScreen() {
   setupHintModalEvents();
 }
 
+// Kept for inline integrations that may still call the legacy renderer.
+// eslint-disable-next-line no-unused-vars
 function renderJourney(player) {
   // Retained for compatibility — career journey is now rendered inside the Career Path hint tab.
   const journeyEl = document.getElementById("mystery-journey");

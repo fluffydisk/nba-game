@@ -54,7 +54,6 @@ function build() {
     const pageUrl = `${BASE_URL}/${slug}`;
     const pageTitle = `${team.name} Fan Hub | hoopknowledge.com`;
     const pageDescription = `Guess the mystery ${team.name} player from their career journey on hoopknowledge.com.`;
-    const teamLogoUrl = `${LOGO_BASE_URL}/${team.id}/global/L/logo.svg`;
     const ogImageUrl = `${BASE_URL}/assets/og/${slug}.png`;
 
     const jsonLd = JSON.stringify({
