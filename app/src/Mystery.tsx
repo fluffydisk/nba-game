@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useRef, useState } from 'react';
 import { api, errorMessage, request, type Player, type Team } from './api';
 import { PlayerSearch } from './PlayerSearch';
@@ -43,7 +44,7 @@ export function Mystery({ team, teams }: { team: Team; teams: Team[] }) {
 
   const state = game?.state;
   return <section>
-    <a href="/teams">← All teams</a>
+    <Link to="/teams">← All teams</Link>
     <h1>{team.name}</h1>
     <h2>Who Am I?</h2>
     {!state || !game ? <>

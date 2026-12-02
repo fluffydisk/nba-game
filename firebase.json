@@ -2,12 +2,61 @@
   "hosting": {
     "public": "app/dist",
     "cleanUrls": true,
-    "ignore": ["**/.*", "**/node_modules/**"],
-    "headers": [
-      { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
-      { "source": "/assets/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+    "ignore": [
+      "**/.*",
+      "**/node_modules/**"
     ],
-    "rewrites": [{ "source": "**", "destination": "/index.html" }]
-  },
-  "firestore": { "rules": "firestore.rules" }
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/sw.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/assets/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ],
+    "redirects": [
+      {
+        "source": "/teams.html",
+        "destination": "/teams",
+        "type": 301
+      },
+      {
+        "source": "/team-hub",
+        "destination": "/teams",
+        "type": 301
+      },
+      {
+        "source": "/team-hub.html",
+        "destination": "/teams",
+        "type": 301
+      }
+    ]
+  }
 }

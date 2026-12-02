@@ -20,4 +20,4 @@
 
 React/TypeScript yalnızca arayüz ve ağ durumunu yönetir. Node oyun modülleri katalog, zamanlı oyun, gizli oyuncu ve eşleşmeyi ayrı tutar. İlk sürümde oturumlar bellekte ve tek Render instance'ında çalışır. Dağıtım veya yeniden başlatma sırasında aktif oyunlar kapanır. Oyuncu verisindeki tarihsel doğruluk ayrı bir veri çalışmasıdır.
 
-Eski uygulamadan taşınan girdiler takım/oyuncu verileri, slug'lar, yasal metinler ve yayın hedefleridir. Hesap, rütbe, geçmiş, görev, analitik ve paylaşım yeni uygulamanın kapsamı dışındadır. Mevcut Firestore kayıtları ve kuralları arşiv/geri dönüş için korunur.
+Eski uygulamadan taşınan girdiler takım/oyuncu verileri, slug'lar, yasal metinler ve yayın hedefleridir. Hesap, rütbe, geçmiş, görev, analitik ve paylaşım yeni uygulamanın kapsamı dışındadır. Canlı Firestore kayıtlarına ve kurallarına dokunulmaz. Eski kaynaklar Git geçmişinde kalır.
