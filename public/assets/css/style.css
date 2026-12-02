@@ -3600,97 +3600,208 @@ body {
     bottom: 24px;
   }
 }
-/* ---------- Coffee nudge (small, dismissible, bottom-corner) ---------- */
-.coffee-nudge {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 60;
-  max-width: 280px;
-  background: var(--card-bg, #14171d);
-  border: 1px solid var(--card-border, rgba(255, 255, 255, 0.1));
-  border-radius: var(--radius, 14px);
-  padding: 16px 18px 18px;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
-  opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 0.25s ease, transform 0.25s ease;
+
+/* HoopKnowledge court theme */
+.game-page {
+  flex-direction: column;
+  justify-content: flex-start;
 }
 
-.coffee-nudge.is-visible {
-  opacity: 1;
-  transform: translateY(0);
+.game-page .app {
+  margin-block: auto;
 }
 
-.coffee-nudge-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 26px;
-  height: 26px;
-  display: flex;
+.game-page .site-footer {
+  position: static;
+  margin-top: 20px;
+  background: none;
+  backdrop-filter: none;
+}
+
+:root {
+  --bg-color: #090f20;
+  --card-bg: #151f37;
+  --card-border: #343e56;
+  --text-primary: #fffaf1;
+  --text-secondary: #b7c1d6;
+  --accent: #ff934f;
+  --accent-hover: #ffb476;
+  --bg-glow: radial-gradient(ellipse at 70% 0%, #475ddf33, transparent 62%);
+  --card-bg-hover: #202c48;
+  --radius: 16px;
+}
+
+.top-nav,
+.bottom-nav {
+  background: #0c1425f2;
+  border-color: #34415a;
+}
+
+.game-page:has(#start-screen.active) .app {
+  max-width: 1176px;
+}
+
+#start-screen {
+  gap: 20px;
+}
+
+.court-hero {
+  isolation: isolate;
+  position: relative;
+  display: grid;
   align-items: center;
-  justify-content: center;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary, #9aa1ad);
+  width: 100%;
+  max-width: none;
+  min-height: 320px;
+  overflow: hidden;
+  padding: clamp(26px, 5vw, 72px);
+  text-align: left;
+  border: 1px solid #53688f;
+  border-radius: 24px;
+  background:
+    linear-gradient(98deg, #121b37 18%, #182243de 54%, #2c3566a6 100%),
+    url('/assets/arena-bg.webp') center 53% / cover;
+  box-shadow: 0 24px 70px #0005, inset 0 0 50px #5775c925;
+}
+
+.court-hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: min(680px, 78%);
+}
+
+.court-hero .hero-title {
+  font-size: clamp(3rem, 6.5vw, 5.5rem);
+  line-height: .96;
+  text-wrap: initial;
+  text-shadow: 0 5px 16px #091022a0;
+}
+
+.court-hero .hero-title span {
+  display: block;
+  color: #ffac65;
+  background: none;
+  padding: 0;
+}
+
+.court-hero .hero-subtitle {
+  margin-top: 16px;
+  color: #e2e8fa;
+  font-size: clamp(.85rem, 2vw, 1rem);
+  line-height: 1.65;
+  max-width: 50ch;
+}
+
+.court-mark {
+  pointer-events: none;
+  position: absolute;
+  right: -3%;
+  top: 50%;
+  width: clamp(240px, 34vw, 430px);
+  aspect-ratio: 1 / 1.35;
+  transform: translateY(-50%) rotate(18deg);
+  border: 2px solid #b2cffe65;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 13%, #b2cffe70 13.2% 13.7%, transparent 14%),
+    linear-gradient(transparent 49.8%, #b2cffe70 49.8% 50.2%, transparent 50.2%);
+  opacity: .8;
+}
+
+.court-mark::before,
+.court-mark::after {
+  content: "";
+  position: absolute;
+  left: 28%;
+  width: 44%;
+  height: 23%;
+  border: 2px solid #b2cffe80;
+}
+
+.court-mark::before { top: -1px; border-radius: 0 0 100% 100%; }
+.court-mark::after { bottom: -1px; border-radius: 100% 100% 0 0; }
+
+.court-mark span {
+  position: absolute;
+  width: 15%;
+  aspect-ratio: 1;
+  left: 43%;
+  top: 44%;
   border-radius: 50%;
-  cursor: pointer;
+  background:
+    linear-gradient(113deg, transparent 48%, #672b20 49% 51%, transparent 52%),
+    radial-gradient(ellipse at 38% -5%, transparent 54%, #672b20 55% 57%, transparent 58%),
+    radial-gradient(circle at 32% 26%, #ffcc9a, #ff914c 46%, #af4319 92%);
+  box-shadow: 0 0 32px #ff8c5090;
 }
 
-.coffee-nudge-close:hover {
-  color: var(--text-primary, #f5f6f8);
-  background: rgba(255, 255, 255, 0.06);
+#start-screen .mode-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 0;
 }
 
-.coffee-nudge-close i {
-  width: 15px;
-  height: 15px;
+#start-screen .mode-card {
+  --mode-color: #ffad68;
+  position: relative;
+  align-items: flex-start;
+  min-height: 0;
+  padding: clamp(14px, 2vw, 22px);
+  gap: 10px;
+  text-align: left;
+  border: 1px solid color-mix(in srgb, var(--mode-color), #202b44 70%);
+  border-top: 3px solid var(--mode-color);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--mode-color) 12%, var(--card-bg)), var(--card-bg) 64%);
 }
 
-.coffee-nudge-text {
-  font-family: var(--font-body, 'Manrope', sans-serif);
-  font-size: 0.85rem;
-  line-height: 1.4;
-  color: var(--text-primary, #f5f6f8);
-  margin: 0 14px 12px 0;
+#start-screen .mode-card--duel { --mode-color: #c5a3ff; }
+#start-screen .mode-card--lobby { --mode-color: #9bd5ff; }
+#start-screen .mode-card--teams { --mode-color: #83e6ba; }
+
+#start-screen .mode-card:hover,
+#start-screen .mode-card:focus-within {
+  border-color: var(--mode-color);
 }
 
-.coffee-nudge-btn {
-  display: inline-block;
-  font-family: var(--font-body, 'Manrope', sans-serif);
-  font-weight: 700;
-  font-size: 0.82rem;
-  color: #0a0c10;
-  background: var(--accent, #ff5a1f);
-  border-radius: 100px;
-  padding: 9px 16px;
+#start-screen .mode-icon {
+  width: 42px;
+  height: 42px;
+  font-size: 21px;
+  margin: 0;
+  color: var(--mode-color);
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--mode-color) 9%, #10182b);
+}
+
+#start-screen .mode-title { font-size: clamp(1.35rem, 2.4vw, 2rem); line-height: 1; }
+#start-screen .mode-desc { font-size: .82rem; line-height: 1.55; color: var(--text-secondary); }
+
+#start-screen .mode-card .btn {
+  min-height: 44px;
+  text-align: center;
   text-decoration: none;
-  transition: filter 0.15s ease;
+  border-radius: 10px;
+  background: var(--mode-color);
+  color: #11182a;
+  box-shadow: none;
 }
 
-.coffee-nudge-btn:hover {
-  filter: brightness(1.08);
+#start-screen .mode-card .btn:hover { filter: brightness(1.12); }
+#start-screen .mode-card .btn:focus-visible { outline-color: var(--mode-color); }
+
+@media (max-width: 800px) {
+  #start-screen .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .court-hero { min-height: 245px; border-radius: 18px; }
+  .court-hero-copy { max-width: 100%; }
+  .court-mark { right: -27%; opacity: .35; }
 }
 
-@media (max-width: 380px) {
-  .coffee-nudge {
-    right: 12px;
-    left: 12px;
-    bottom: 12px;
-    max-width: none;
-  }
+@media (max-width: 390px) {
+  .court-hero .hero-title { font-size: clamp(2.4rem, 11vw, 3rem); }
+  #start-screen .mode-card { padding: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .coffee-nudge {
-    transition: none;
-  }
-}
-
-.account-coffee-btn {
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  #start-screen .mode-card { transition: none; }
+  #start-screen .mode-card:hover { transform: none; }
 }

@@ -6,7 +6,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const BASE_URL = "https://www.hoopknowledge.com";
+const BASE_URL = "https://hoopknowledge.com";
 const TEAMS_PATH = path.join(__dirname, "public", "data", "teams.json");
 const BRAND_PATH = path.join(__dirname, "public", "data", "team-brand.json");
 const OUTPUT_PATH = path.join(__dirname, "public", "sitemap.xml");

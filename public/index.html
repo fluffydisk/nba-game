@@ -36,7 +36,7 @@
   }
   </script>
 </head>
-<body>
+<body class="game-page">
 
   <nav class="top-nav">
     <div class="nav-logo" id="home-logo" aria-label="hoopknowledge.com">
@@ -131,36 +131,39 @@
   <div class="app">
 
     <section id="start-screen" class="screen screen-wide active">
-      <div class="hero">
-        <h1 class="hero-title" data-i18n="hero.title">Can you name the <span>player</span> who played for both teams?</h1>
-        <p class="hero-subtitle" data-i18n="hero.subtitle">Choose a mode, find the player who played for both teams, and test your memory.</p>
+      <div class="hero court-hero">
+        <div class="court-hero-copy">
+          <h1 class="hero-title" data-i18n="hero.title">Two teams. <span>One player.</span></h1>
+          <p class="hero-subtitle" data-i18n="hero.subtitle">Name an NBA player who played for both teams.</p>
+        </div>
+        <div class="court-mark" aria-hidden="true"><span></span></div>
       </div>
 
       <div class="mode-grid">
-        <div class="mode-card" data-requires-auth="false">
-          <div class="mode-icon">⏱️</div>
-          <h3 class="mode-title" data-i18n="modes.offline.title">Time Attack</h3>
+        <div class="mode-card mode-card--rush" data-requires-auth="false">
+          <div class="mode-icon" aria-hidden="true"><i data-lucide="timer"></i></div>
+          <h2 class="mode-title" data-i18n="modes.offline.title">Time Attack</h2>
           <p class="mode-desc" data-i18n="modes.offline.desc">How many connections can you find in 60 seconds?</p>
           <button id="offline-play-btn" class="btn btn-primary btn-pill" data-i18n="common.play">PLAY</button>
         </div>
 
-        <div class="mode-card" data-requires-auth="false">
-          <div class="mode-icon">⚔️</div>
-          <h3 class="mode-title" data-i18n="modes.quick.title">1v1 Quick Play</h3>
+        <div class="mode-card mode-card--duel" data-requires-auth="false">
+          <div class="mode-icon" aria-hidden="true"><i data-lucide="swords"></i></div>
+          <h2 class="mode-title" data-i18n="modes.quick.title">1v1 Quick Play</h2>
           <p class="mode-desc" data-i18n="modes.quick.desc">Instant match with a random opponent.</p>
           <button id="quick-play-btn" class="btn btn-primary btn-pill" data-i18n="common.play">PLAY</button>
         </div>
 
-        <div class="mode-card" data-requires-auth="false">
-          <div class="mode-icon">🚪</div>
-          <h3 class="mode-title" data-i18n="modes.lobby.title">Join Lobby</h3>
+        <div class="mode-card mode-card--lobby" data-requires-auth="false">
+          <div class="mode-icon" aria-hidden="true"><i data-lucide="users-round"></i></div>
+          <h2 class="mode-title" data-i18n="modes.lobby.title">Join Lobby</h2>
           <p class="mode-desc" data-i18n="modes.lobby.desc">Create a room or join a friend's room.</p>
           <button id="open-lobby-hub-btn" class="btn btn-primary btn-pill" data-i18n="common.enter">ENTER</button>
         </div>
 
-        <div class="mode-card" data-requires-auth="false">
-          <div class="mode-icon">🏀</div>
-          <h3 class="mode-title" data-i18n="modes.teamHub.title">Team Fan Hub</h3>
+        <div class="mode-card mode-card--teams" data-requires-auth="false">
+          <div class="mode-icon" aria-hidden="true"><i data-lucide="circle-dot"></i></div>
+          <h2 class="mode-title" data-i18n="modes.teamHub.title">Team Fan Hub</h2>
           <p class="mode-desc" data-i18n="modes.teamHub.desc">Pick your team and guess the mystery player.</p>
           <a href="/teams" id="team-hub-play-btn" class="btn btn-primary btn-pill" data-i18n="common.enter">ENTER</a>
         </div>
@@ -703,14 +706,6 @@
    </div>
   </section>
 
-  <div id="coffee-nudge" class="coffee-nudge" hidden>
-    <button id="coffee-nudge-close" class="coffee-nudge-close" type="button" aria-label="Dismiss">
-      <i data-lucide="x" aria-hidden="true"></i>
-    </button>
-    <p class="coffee-nudge-text" data-i18n="coffee.text">Enjoying the game? A coffee keeps the servers running.</p>
-    <a href="https://buymeacoffee.com/fluffydisk" target="_blank" rel="noopener noreferrer" id="coffee-nudge-btn" class="coffee-nudge-btn" data-i18n="coffee.btn">☕ Buy me a coffee</a>
-  </div>
-
   <div id="cookie-consent-banner" class="cookie-consent-banner" hidden>
     <p class="cookie-consent-text" data-i18n="cookie.text">
       We only use technically necessary storage (login session, language preference). See our
@@ -752,60 +747,12 @@
 </nav>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/7.0.0/fuse.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="assets/js/firebase-config.js"></script>
   <script src="assets/js/i18n.js"></script>
-  <script src="assets/js/script.js"></script>
-  <script>
-    (function () {
-      var CONSENT_KEY = "nba-connect-cookie-notice-dismissed";
-      var banner = document.getElementById("cookie-consent-banner");
-      var okBtn = document.getElementById("cookie-consent-ok");
-      if (!banner || !okBtn) return;
-
-      if (!localStorage.getItem(CONSENT_KEY)) {
-        banner.hidden = false;
-      }
-      okBtn.addEventListener("click", function () {
-        localStorage.setItem(CONSENT_KEY, "1");
-        banner.hidden = true;
-      });
-    })();
-
-    (function () {
-      var COFFEE_KEY = "hoopknowledge-coffee-nudge-dismissed";
-      var nudge = document.getElementById("coffee-nudge");
-      var closeBtn = document.getElementById("coffee-nudge-close");
-      var coffeeBtn = document.getElementById("coffee-nudge-btn");
-      if (!nudge || !closeBtn) return;
-
-      if (localStorage.getItem(COFFEE_KEY)) return;
-
-      var dismiss = function () {
-        localStorage.setItem(COFFEE_KEY, "1");
-        nudge.classList.remove("is-visible");
-        setTimeout(function () { nudge.hidden = true; }, 300);
-      };
-
-      setTimeout(function () {
-        nudge.hidden = false;
-        requestAnimationFrame(function () { nudge.classList.add("is-visible"); });
-      }, 25000);
-
-      closeBtn.addEventListener("click", dismiss);
-      if (coffeeBtn) coffeeBtn.addEventListener("click", dismiss);
-    })();
-  </script>
-  <script>
-    window.addEventListener('DOMContentLoaded', () => {
-      if (window.lucide) lucide.createIcons();
-    });
-    // Call: document.dispatchEvent(new Event('lucide:refresh')) after any
-    // script.js render that injects new [data-lucide] elements dynamically.
-    document.addEventListener('lucide:refresh', () => window.lucide && lucide.createIcons());
-  </script>
+  <script type="module" src="/assets/js/script.js"></script>
+  <script type="module" src="/assets/js/site-shell.js"></script>
 </body>
 </html>

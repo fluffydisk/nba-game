@@ -1,3 +1,5 @@
+import { fetchJson, loadTeams, LOGO_BASE_URL, normalizeText, PLAYERS_API_URL } from "./game/catalog.js";
+
 // ==========================================
 // team-hub.js — Phase 2
 // Team-Specific Fan Hub: dynamic theming + LOLdle-style "Who Am I?" mode.
@@ -18,9 +20,7 @@
 (function() {
 "use strict";
 
-const LOGO_BASE_URL = "https://cdn.nba.com/logos/nba";
 const MAX_SUGGESTIONS = 8;
-const PLAYERS_API_URL = "https://nba-game-backend-u3a6.onrender.com";
 
 // LoLdle-style attribute columns shown for each guess row.
 const GUESS_COLUMNS = ["player", "position", "height", "country", "college", "draft", "ppg", "rpg", "apg", "awards"];
@@ -42,17 +42,6 @@ let activeHintTab = "career";
 let suggestionTimer = null;
 let suggestionRequestId = 0;
 let globalGuessResults = [];
-
-// Aynı Turkish-aware normalize helper as script.js, so guesses match
-// the same way they do everywhere else in the app.
-function normalizeText(text) {
-  return String(text || "")
-    .toLowerCase()
-    .replace(/ı/g, "i").replace(/i̇/g, "i")
-    .replace(/ş/g, "s").replace(/ğ/g, "g")
-    .replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c")
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-}
 
 function escapeHtml(str) {
   const div = document.createElement("div");
@@ -98,17 +87,7 @@ function teamNameByAbbr(abbr) {
 }
 
 async function loadData() {
-  // Only load small, static metadata from the public folder.
-  // Player data is now fetched on-demand from the backend API.
-  const [teamsRes, brandRes] = await Promise.all([
-    fetch("/data/teams.json"),
-    fetch("/data/team-brand.json")
-  ]);
-  if (!teamsRes.ok || !brandRes.ok) {
-    throw new Error("Team hub data request failed");
-  }
-  teamsData = await teamsRes.json();
-  brandMap = await brandRes.json();
+  [teamsData, brandMap] = await Promise.all([loadTeams(), fetchJson("/data/team-brand.json")]);
 }
 
 async function loadTeamPool(teamAbbr) {

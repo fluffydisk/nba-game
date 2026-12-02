@@ -3,4 +3,4 @@ Allow: /
 Disallow: /api/
 Disallow: /share/
 
-Sitemap: https://www.hoopknowledge.com/sitemap.xml
+Sitemap: https://hoopknowledge.com/sitemap.xml

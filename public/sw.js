@@ -1,14 +1,24 @@
-const CACHE_NAME = "hoopknowledge-v12";
+const CACHE_NAME = "hoopknowledge-v14";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
   "/assets/css/style.css",
   "/assets/js/script.js",
+  "/assets/js/site-shell.js",
+  "/assets/js/game/catalog.js",
+  "/assets/js/game/admin.js",
+  "/assets/js/game/challenges.js",
+  "/assets/js/game/history.js",
+  "/assets/js/game/share.js",
+  "/assets/js/game/presentation.js",
+  "/assets/js/game/rankings.js",
+  "/assets/js/game/sound.js",
+  "/assets/js/game/time-attack.js",
   "/assets/js/i18n.js",
   "/assets/js/firebase-config.js",
   "/team-hub.html",
   "/assets/css/team-hub.css?v=easy-deck-v1",
-  "/assets/js/team-hub.js?v=easy-deck-v1",
+  "/assets/js/team-hub.js",
   "/teams.html",
   "/assets/css/teams.css",
   "/assets/js/teams.js",
@@ -26,7 +36,6 @@ const CDN_ASSETS = [
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/fuse.js/7.0.0/fuse.min.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -58,7 +67,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key.startsWith("hoopknowledge-") && key !== CACHE_NAME).map((key) => caches.delete(key))
       );
     })
   );
