@@ -1,0 +1,182 @@
+[
+  {
+    "abbr": "ATL",
+    "id": "1610612737",
+    "name": "Atlanta Hawks",
+    "slug": "atlantahawks"
+  },
+  {
+    "abbr": "BOS",
+    "id": "1610612738",
+    "name": "Boston Celtics",
+    "slug": "bostonceltics"
+  },
+  {
+    "abbr": "BKN",
+    "id": "1610612751",
+    "name": "Brooklyn Nets",
+    "slug": "brooklynnets"
+  },
+  {
+    "abbr": "CHA",
+    "id": "1610612766",
+    "name": "Charlotte Hornets",
+    "slug": "charlottehornets"
+  },
+  {
+    "abbr": "CHI",
+    "id": "1610612741",
+    "name": "Chicago Bulls",
+    "slug": "chicagobulls"
+  },
+  {
+    "abbr": "CLE",
+    "id": "1610612739",
+    "name": "Cleveland Cavaliers",
+    "slug": "clevelandcavaliers"
+  },
+  {
+    "abbr": "DAL",
+    "id": "1610612742",
+    "name": "Dallas Mavericks",
+    "slug": "dallasmavericks"
+  },
+  {
+    "abbr": "DEN",
+    "id": "1610612743",
+    "name": "Denver Nuggets",
+    "slug": "denvernuggets"
+  },
+  {
+    "abbr": "DET",
+    "id": "1610612765",
+    "name": "Detroit Pistons",
+    "slug": "detroitpistons"
+  },
+  {
+    "abbr": "GSW",
+    "id": "1610612744",
+    "name": "Golden State Warriors",
+    "slug": "goldenstatewarriors"
+  },
+  {
+    "abbr": "HOU",
+    "id": "1610612745",
+    "name": "Houston Rockets",
+    "slug": "houstonrockets"
+  },
+  {
+    "abbr": "IND",
+    "id": "1610612754",
+    "name": "Indiana Pacers",
+    "slug": "indianapacers"
+  },
+  {
+    "abbr": "LAC",
+    "id": "1610612746",
+    "name": "LA Clippers",
+    "slug": "laclippers"
+  },
+  {
+    "abbr": "LAL",
+    "id": "1610612747",
+    "name": "Los Angeles Lakers",
+    "slug": "losangeleslakers"
+  },
+  {
+    "abbr": "MEM",
+    "id": "1610612763",
+    "name": "Memphis Grizzlies",
+    "slug": "memphisgrizzlies"
+  },
+  {
+    "abbr": "MIA",
+    "id": "1610612748",
+    "name": "Miami Heat",
+    "slug": "miamiheat"
+  },
+  {
+    "abbr": "MIL",
+    "id": "1610612749",
+    "name": "Milwaukee Bucks",
+    "slug": "milwaukeebucks"
+  },
+  {
+    "abbr": "MIN",
+    "id": "1610612750",
+    "name": "Minnesota Timberwolves",
+    "slug": "minnesotatimberwolves"
+  },
+  {
+    "abbr": "NOP",
+    "id": "1610612740",
+    "name": "New Orleans Pelicans",
+    "slug": "neworleanspelicans"
+  },
+  {
+    "abbr": "NYK",
+    "id": "1610612752",
+    "name": "New York Knicks",
+    "slug": "newyorkknicks"
+  },
+  {
+    "abbr": "OKC",
+    "id": "1610612760",
+    "name": "Oklahoma City Thunder",
+    "slug": "oklahomacitythunder"
+  },
+  {
+    "abbr": "ORL",
+    "id": "1610612753",
+    "name": "Orlando Magic",
+    "slug": "orlandomagic"
+  },
+  {
+    "abbr": "PHI",
+    "id": "1610612755",
+    "name": "Philadelphia 76ers",
+    "slug": "philadelphia76ers"
+  },
+  {
+    "abbr": "PHX",
+    "id": "1610612756",
+    "name": "Phoenix Suns",
+    "slug": "phoenixsuns"
+  },
+  {
+    "abbr": "POR",
+    "id": "1610612757",
+    "name": "Portland Trail Blazers",
+    "slug": "portlandtrailblazers"
+  },
+  {
+    "abbr": "SAC",
+    "id": "1610612758",
+    "name": "Sacramento Kings",
+    "slug": "sacramentokings"
+  },
+  {
+    "abbr": "SAS",
+    "id": "1610612759",
+    "name": "San Antonio Spurs",
+    "slug": "sanantoniospurs"
+  },
+  {
+    "abbr": "TOR",
+    "id": "1610612761",
+    "name": "Toronto Raptors",
+    "slug": "torontoraptors"
+  },
+  {
+    "abbr": "UTA",
+    "id": "1610612762",
+    "name": "Utah Jazz",
+    "slug": "utahjazz"
+  },
+  {
+    "abbr": "WAS",
+    "id": "1610612764",
+    "name": "Washington Wizards",
+    "slug": "washingtonwizards"
+  }
+]

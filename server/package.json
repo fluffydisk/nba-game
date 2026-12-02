@@ -1,20 +1,9 @@
 {
-  "name": "nba-baglanti-server",
-  "version": "1.0.0",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js",
-    "patch-players": "python scripts/fetch_players.py --full",
-    "patch-players:apply": "python scripts/fetch_players.py --apply-review",
-    "patch-players:dry": "python scripts/fetch_players.py --dry-run",
-    "patch-players:limit": "python scripts/fetch_players.py --limit 50",
-    "patch-players:fuzzy": "python scripts/fetch_players.py --fuzzy"
-  },
-  "dependencies": {
-    "compression": "^1.8.1",
-    "express": "^4.19.2",
-    "firebase-admin": "^14.1.0",
-    "sharp": "^0.35.3",
-    "socket.io": "^4.7.5"
-  }
+  "name": "hoopknowledge-api",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "engines": { "node": ">=22" },
+  "dependencies": { "express": "^5.1.0", "socket.io": "^4.8.1" }
 }

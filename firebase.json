@@ -1,20 +1,13 @@
 {
   "hosting": {
-    "public": "public",
+    "public": "app/dist",
     "cleanUrls": true,
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
+    "ignore": ["**/.*", "**/node_modules/**"],
+    "headers": [
+      { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "source": "/assets/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
     ],
-    "rewrites": [
-      { "source": "/sitemap.xml", "destination": "/sitemap.xml" },
-      { "source": "/robots.txt", "destination": "/robots.txt" },
-      { "source": "/teams", "destination": "/teams.html" },
-      { "source": "**/*.@(css|js|json|xml|txt|png|jpg|jpeg|gif|svg|webp|ico)", "destination": "/$0" }
-    ]
+    "rewrites": [{ "source": "**", "destination": "/index.html" }]
   },
-  "firestore": {
-    "rules": "firestore.rules"
-  }
+  "firestore": { "rules": "firestore.rules" }
 }

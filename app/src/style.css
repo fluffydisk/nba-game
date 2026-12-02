@@ -1,0 +1,45 @@
+:root {
+  font: 16px/1.5 system-ui, sans-serif;
+  color: #17283e;
+  background: #f5f7fb;
+  --line: #cbd6e4;
+  --action: #194dc2;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header, main, footer { max-width: 62rem; margin-inline: auto; padding: 1.15rem; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; border-bottom: 1px solid var(--line); }
+nav, footer, .actions, .metrics { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem; }
+.actions { margin-block: 1rem; }
+.brand { font-weight: 780; }
+a { color: #153f9e; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 1rem; letter-spacing: -.035em; }
+h2, h3 { margin: .85rem 0 .45rem; }
+p { margin: .5rem 0 1rem; }
+.modes, .team-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .8rem; }
+.modes a, .team-list a, .guess { display: block; background: white; border: 1px solid var(--line); border-radius: .65rem; padding: 1rem; }
+.modes a { text-decoration: none; }
+.modes strong, .modes span { display: block; }
+.modes strong { font-size: 1.18rem; }
+.modes span { margin-top: .35rem; color: #364658; }
+.team-list, .search ul { list-style: none; padding: 0; }
+input, select, button { font: inherit; border: 1px solid var(--line); border-radius: .4rem; min-height: 2.7rem; padding: .45rem .7rem; }
+input, select { background: white; color: inherit; max-width: 100%; }
+button { background: var(--action); color: white; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid #ca700b; outline-offset: 3px; }
+.search { max-width: 25rem; margin: .75rem 0; }
+.search label { display: block; font-weight: 650; }
+.search input { width: 100%; }
+.search ul { margin: .3rem 0 0; max-height: 14rem; overflow: auto; }
+.search li button { width: 100%; text-align: left; background: white; color: #14367a; }
+.metrics span { background: #e4ecfc; padding: .4rem .65rem; border-radius: .3rem; }
+.pair { font-size: 1.25rem; font-weight: 700; margin-block: 1rem; }
+.career { padding-left: 1.4rem; }
+.guess { margin-block: .8rem; }
+.guess dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .5rem; }
+.guess dl > div { background: #e9edf3; border-radius: .35rem; padding: .5rem; overflow-wrap: anywhere; }
+.guess dl > div[data-match="match"] { background: #d3efde; }
+.guess dd { margin: 0; font-weight: 650; }
+.guess small { display: block; font-weight: 400; }
+[role="alert"] { color: #9c2a21; }
