@@ -26,7 +26,10 @@ Design system and implementation. Coach’s Board and the current three-mode rel
 
 - [Design system](../../DESIGN.md) defines semantic tokens, typography, spacing, navigation, controls and play-state components.
 - Site shell, balanced mode chooser, and team filtering use the Coach’s Board foundation. Mode routes load their own modules.
-- Gameplay, legal pages and performance validation are in progress.
+- Time Rush, 1v1, Mystery, the legal pages and their state transitions use the shared design system. Court artwork is confined to the homepage example.
+- Stage 1 passed Playwright MCP navigation, keyboard and directory checks at all six widths. Chrome DevTools MCP confirmed clean console output and a lazy-loaded directory.
+- Stage 2 passed Playwright MCP desktop and mobile journeys against the local game API for timed play, keyboard answers, hints and reveal, and two-player matchmaking and scoring. Impeccable's source scan had zero findings before the final pass. Visual review found and fixed low contrast in the quick-match description.
+- The production build and existing server tests pass. Comparable performance measurements and Firebase Hosting emulator checks are in progress.
 
 ## Approvals and deployment
 

@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, errorMessage, request, type Player, type Team } from './api';
 import { PlayerSearch } from './PlayerSearch';
+import { Notice, PageHeading, Rules, TeamMark } from './ui';
 
 type Comparison = { label: string; value: string | number; match: 'match' | 'higher' | 'lower' | 'different' | 'unknown' };
 type State = {
@@ -21,6 +21,10 @@ export function Mystery({ team, teams }: { team: Team; teams: Team[] }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const locking = useRef(false);
+  const result = useRef<HTMLHeadingElement>(null);
+  const [failedPhoto, setFailedPhoto] = useState('');
+  const outcome = game?.state.result;
+  useEffect(() => { if (outcome) result.current?.focus(); }, [outcome]);
 
   async function send(action: 'easy' | 'all' | 'guess' | 'reveal' | 'next', playerId?: string) {
     if (locking.current) return;
@@ -31,8 +35,8 @@ export function Mystery({ team, teams }: { team: Team; teams: Team[] }) {
       if (action === 'easy' || action === 'all') {
         setGame(await request<{ id: string; state: State }>('mystery', { team: team.abbr, difficulty: action }));
       } else if (game) {
-        const state = await request<State>('mystery/' + game.id, { action, playerId, round: game.state.round });
-        setGame({ id: game.id, state });
+        const next = await request<State>('mystery/' + game.id, { action, playerId, round: game.state.round });
+        setGame({ id: game.id, state: next });
       }
     } catch (error) {
       setError(errorMessage(error));
@@ -43,41 +47,67 @@ export function Mystery({ team, teams }: { team: Team; teams: Team[] }) {
   }
 
   const state = game?.state;
+  const photo = state?.photoUnlocked && game ? api + '/v2/mystery/' + game.id + '/photo/' + state.round : '';
   return <section>
-    <Link to="/teams">← All teams</Link>
-    <h1>{team.name}</h1>
-    <h2>Who Am I?</h2>
-    {!state || !game ? <>
-      <p>Use the career path and compare your guesses to identify the mystery player.</p>
-      <div className="actions">
-        <button disabled={pending} onClick={() => void send('easy')}>Easy</button>
-        <button disabled={pending} onClick={() => void send('all')}>All players</button>
+    <PageHeading title={team.name} back={{ to: '/teams', label: 'All teams' }}>
+      <p>Who Am I? Follow the career clues and compare your guesses.</p>
+    </PageHeading>
+    <div className="game-layout">
+      <div className="play-column">
+        {!state ? <section className="panel game-start">
+          <TeamMark abbr={team.abbr} />
+          <div><h2>Choose your player pool</h2><p>Easy picks from a smaller pool. All players can draw from the full team pool.</p></div>
+          <div className="round-actions">
+            <button className="button" disabled={pending} onClick={() => void send('easy')}>Easy</button>
+            <button className="button secondary" disabled={pending} onClick={() => void send('all')}>All players</button>
+          </div>
+          {pending && <Notice>Loading career clues…</Notice>}
+        </section> : <>
+          <section className="panel mystery-panel">
+            <h2>Career path</h2>
+            <ol className="career">{state.career.map((stint, index) => <li key={index}>
+              <TeamMark abbr={stint.team} />
+              <div><strong>{teams.find(item => item.abbr === stint.team)?.name ?? stint.team}</strong>
+                {stint.years && <span>{stint.years}</span>}</div>
+            </li>)}</ol>
+            {state.awards && <dl className="awards">
+              <div><dt>All-Star appearances</dt><dd>{state.awards.allStar ?? '—'}</dd></div>
+              <div><dt>MVP awards</dt><dd>{state.awards.mvp ?? '—'}</dd></div>
+              <div><dt>Titles</dt><dd>{state.awards.titles ?? '—'}</dd></div>
+            </dl>}
+            {photo && (failedPhoto === photo
+              ? <p className="attempts">Photo hint unavailable.</p>
+              : <img className="player-photo" width="130" height="95" src={photo} alt="Mystery player photo hint" onError={() => setFailedPhoto(photo)} />)}
+            <p className="attempts" role="status">{state.wrong} incorrect {state.wrong === 1 ? 'guess' : 'guesses'}</p>
+            {state.result ? <div className="round-result">
+              <h2 tabIndex={-1} ref={result}>{state.result === 'solved' ? 'Correct!' : 'Answer revealed'}</h2>
+              <p>{state.answer?.name}</p>
+              <div className="round-actions">
+                <button className="button" disabled={pending} onClick={() => void send('next')}>{pending ? 'Loading…' : 'Next player'}</button>
+                <button className="button secondary" disabled={pending} onClick={() => setGame(undefined)}>Change difficulty</button>
+              </div>
+            </div> : <>
+              <PlayerSearch key={state.round} pending={pending} onPick={player => void send('guess', player.id)} />
+              {state.wrong >= 6 && <button className="button secondary" disabled={pending} onClick={() => void send('reveal')}>Reveal answer</button>}
+            </>}
+          </section>
+          {state.guesses.length > 0 && <section className="panel comparisons" aria-labelledby="guesses">
+            <h2 id="guesses">Your guesses</h2>
+            {[...state.guesses].reverse().map(guess => <article className="guess" key={guess.id}>
+              <h3>{guess.name}</h3>
+              <dl>{guess.comparison.map(cell => <div data-match={cell.match} key={cell.label}>
+                <dt>{cell.label}</dt><dd>{cell.value} <small>{markers[cell.match]}</small></dd>
+              </div>)}</dl>
+            </article>)}
+          </section>}
+        </>}
+        {error && <Notice tone="error">{error}</Notice>}
       </div>
-    </> : <>
-      <h3>Career path</h3>
-      <ol className="career">{state.career.map((stint, index) => <li key={index}>
-        {teams.find(item => item.abbr === stint.team)?.name ?? stint.team}{stint.years && ' · ' + stint.years}
-      </li>)}</ol>
-      {state.awards && <p>All-Star appearances: {state.awards.allStar ?? '—'} · MVP: {state.awards.mvp ?? '—'} · Titles: {state.awards.titles ?? '—'}</p>}
-      {state.photoUnlocked && <img width="130" height="95" src={api + '/v2/mystery/' + game.id + '/photo/' + state.round} alt="Mystery player photo hint" />}
-      <p>{state.wrong} incorrect guesses</p>
-      {state.result ? <>
-        <p role="status"><strong>{state.answer?.name}</strong> · {state.result === 'solved' ? 'Correct!' : 'Answer revealed'}</p>
-        <div className="actions">
-          <button disabled={pending} onClick={() => void send('next')}>Next player</button>
-          <button disabled={pending} onClick={() => setGame(undefined)}>Change difficulty</button>
-        </div>
-      </> : <>
-        <PlayerSearch key={state.round} disabled={pending} onPick={player => void send('guess', player.id)} />
-        {state.wrong >= 6 && <button disabled={pending} onClick={() => void send('reveal')}>Reveal answer</button>}
-      </>}
-      {[...state.guesses].reverse().map(guess => <article className="guess" key={guess.id}>
-        <h3>{guess.name}</h3>
-        <dl>{guess.comparison.map(cell => <div data-match={cell.match} key={cell.label}>
-          <dt>{cell.label}</dt><dd>{cell.value} <small>{markers[cell.match]}</small></dd>
-        </div>)}</dl>
-      </article>)}
-    </>}
-    {error && <p role="alert">{error}</p>}
+      <Rules title="Career clues" items={[
+        ['Early hints', 'Career years unlock after the first miss. Awards unlock after three.'],
+        ['Photo hint', 'A player photo can unlock after five misses.'],
+        ['Reveal the player', 'After six misses, reveal the answer or keep guessing.']
+      ]} />
+    </div>
   </section>;
 }

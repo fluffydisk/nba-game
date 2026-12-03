@@ -70,7 +70,7 @@
 .panel { padding: clamp(1rem, 3vw, 1.75rem); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .panel h2 + p { margin-top: var(--space-2); color: var(--muted); }
 .notice { padding: .7rem .85rem; background: var(--soft); border-radius: var(--radius); color: var(--ink); }
-.notice:empty { display: none; }
+.notice:empty { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 .notice-error { background: var(--danger-bg); color: var(--danger); }
 .notice-success { background: var(--good-bg); color: var(--good); }
 .state-panel { display: grid; justify-items: start; gap: var(--space-4); }
@@ -133,7 +133,7 @@
 .round-result > p { font-size: 1.125rem; }
 .connection-notice { margin-bottom: var(--space-4); }
 .quick-match { background: var(--brand); border-color: var(--brand-dark); color: var(--white); }
-.quick-match p { color: var(--board-muted); }
+.quick-match h2 + p { color: var(--board-muted); }
 .quick-match :focus-visible { outline-color: var(--accent); }
 .private-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
 .private-options .button { margin-top: .65rem; }
