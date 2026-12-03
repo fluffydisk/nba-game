@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Design system and implementation. Coach’s Board and the current three-mode release were approved on December 3, 2026. Deployment approval remains pending.
+Pre-production approval checkpoint. Coach’s Board and the current three-mode release were approved on December 3, 2026. Build, visual review and local validation are complete. Production deployment approval is pending.
 
 ## Baseline
 
@@ -29,10 +29,12 @@ Design system and implementation. Coach’s Board and the current three-mode rel
 - Time Rush, 1v1, Mystery, the legal pages and their state transitions use the shared design system. Court artwork is confined to the homepage example.
 - Stage 1 passed Playwright MCP navigation, keyboard and directory checks at all six widths. Chrome DevTools MCP confirmed clean console output and a lazy-loaded directory.
 - Stage 2 passed Playwright MCP desktop and mobile journeys against the local game API for timed play, keyboard answers, hints and reveal, and two-player matchmaking and scoring. Impeccable's source scan had zero findings before the final pass. Visual review found and fixed low contrast in the quick-match description.
-- The production build and existing server tests pass. Comparable performance measurements and Firebase Hosting emulator checks are in progress.
+- The production build and existing server tests pass. The Firebase Hosting emulator passed all 48 screen-and-width checks, 30 team entry points, 3 legacy redirects and desktop and mobile journeys.
+- Final Impeccable scans reported zero findings on source and on the desktop and mobile entry screens. [Review evidence](review/final/)
+- Comparable local DevTools MCP traces measured 200 ms desktop and 2,031 ms throttled mobile LCP, with CLS of 0.00 at both widths. Lighthouse homepage Performance and Accessibility scored 100 on desktop and mobile. [Performance evidence](review/performance/)
 
 ## Approvals and deployment
 
 - Coach’s Board approved for the active three-mode release. Use the strongest tactical treatment on the homepage and mode selection. Use restrained, readable play screens with scores and controls first.
 - Deployment approval pending. No push, staging release or production deployment has been triggered.
-- See [audit](AUDIT.md) and [baseline evidence](baseline/). Production verification, rollback rehearsal and release reporting remain pending.
+- See the [pre-production report](PREPRODUCTION.md), [audit](AUDIT.md) and [baseline evidence](baseline/). After approval, use the existing GitHub Actions and Firebase Hosting release path, then verify the public production site with both MCPs.

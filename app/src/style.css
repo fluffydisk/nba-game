@@ -1,3 +1,5 @@
+@import '../public/design.css';
+
 #root { display: flex; flex-direction: column; min-height: 100vh; }
 .app-main { padding-block: clamp(1.75rem, 4vw, 3.75rem) var(--space-7); }
 .home {
@@ -110,7 +112,7 @@
 .rules dl > div { padding-block: .8rem; border-bottom: 1px solid var(--divider); }
 .rules dl > div:last-child { padding-bottom: 0; border-bottom: 0; }
 .rules dt { font-weight: 700; }
-.rules dd { margin: .15rem 0 0; color: var(--muted); font-size: var(--text-small); }
+.rules dd { margin: .15rem 0 0; color: var(--muted); font-size: var(--text-small); text-wrap: pretty; }
 .scoreboard { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--brand-dark); color: var(--white); border-radius: var(--radius); overflow: hidden; font-variant-numeric: tabular-nums; }
 .scoreboard > div { min-width: 0; padding: clamp(.55rem, 2.45vw, 1.05rem); }
 .scoreboard > div + div { border-left: 1px solid var(--board-line); }
