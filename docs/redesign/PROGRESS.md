@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Design checkpoint after phases 1 and 2. The current-release audit and three isolated concepts are ready for review. Goal is active. The design has not been selected and production deployment has not been approved.
+Design checkpoint after phases 1 and 2. The current-release audit and three isolated concepts are ready for review. Automatic goal execution is paused pending explicit design approval and release scope. The production goal is incomplete and deployment approval remains pending.
 
 ## Baseline
 
