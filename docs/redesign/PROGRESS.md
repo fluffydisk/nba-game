@@ -20,6 +20,7 @@ Design checkpoint after phases 1 and 2. The current-release audit and three isol
 - C · Coach’s Board explains the team connection mechanic visually.
 - Playwright MCP checked four prototype screens in all three concepts at six widths and exercised the Time Rush sample. Twelve final screenshots show desktop and mobile home and round states.
 - See [the comparison and screenshots](CONCEPTS.md). The prototypes use isolated sample content.
+- The extracted preview ZIP passed Playwright MCP checks for all three concepts, including local fonts, images, and a sample answer, with external requests blocked. Cloud Chromium policy prevented direct file URL validation, so the extracted files were served over loopback for the check.
 
 ## Approvals and deployment
 
