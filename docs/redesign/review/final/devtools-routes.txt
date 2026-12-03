@@ -1,0 +1,131 @@
+chrome-devtools-mcp exposes content of the browser instance to the MCP clients allowing them to inspect,
+debug, and modify any data in the browser or DevTools.
+Avoid sharing sensitive or personal information that you do not want to share with MCP clients.
+[chrome-devtools-mcp] The connecting client did not negotiate the MCP roots capability. Tools that read or write local files will be restricted to the OS temp directory. To restore the previous unrestricted behavior, start the server with --allow-unrestricted-paths.
+Successfully navigated to http://localhost:5000/time-rush.
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Pages
+1: Time Rush · HoopKnowledge (http://localhost:5000/time-rush) [selected]
+Script ran on page and returned:
+```json
+"Active round rendered"
+```
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Lighthouse audit results
+Mode: snapshot
+Device: mobile
+URL: http://localhost:5000/time-rush
+### Category scores
+- Accessibility: 100 (accessibility)
+- Best Practices: 100 (best-practices)
+- SEO: 100 (seo)
+- Agentic Browsing: 50 (agentic-browsing)
+### Audit summary
+Passed: 36
+Failed: 1
+Total timing: 1746.61ms
+### Failed audits
+- llms-txt [agentic-browsing]: llms.txt does not follow recommendations (score: 0)
+  If your llms.txt file does not follow recommendations, large language models may not be able to understand how you want your website to be crawled or used for training. The [llms.txt](https://llmstxt.org/) file should be a Markdown file containing at least one H1 header. [Learn more about the llms.txt audit](https://developer.chrome.com/docs/lighthouse/agentic-browsing/llms-txt).
+### Reports
+- /tmp/hoop-final-rush-accessibility/report.json
+- /tmp/hoop-final-rush-accessibility/report.html
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Console messages
+<no console messages found>
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Network requests
+Showing 1-11 of 11 (Page 1 of 1).
+reqid=1 GET http://localhost:5000/time-rush [200]
+reqid=2 GET http://localhost:5000/fonts/archivo-bold.woff2 [200]
+reqid=3 GET http://localhost:5000/assets/index-NLNbiF0p.js [200]
+reqid=4 GET http://localhost:5000/assets/index-DI_N4no1.css [200]
+reqid=5 GET http://localhost:3001/v2/teams [200]
+reqid=6 GET http://localhost:5000/favicon.png [200]
+reqid=7 GET http://localhost:5000/fonts/dm-sans.woff2 [200]
+reqid=8 GET http://localhost:5000/assets/Rush-D2rTZWsX.js [200]
+reqid=9 GET http://localhost:5000/assets/PlayerSearch-CEIJDFr0.js [200]
+reqid=10 OPTIONS http://localhost:3001/v2/rush [204]
+reqid=11 POST http://localhost:3001/v2/rush [201]
+Successfully navigated to http://localhost:5000/1v1.
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Pages
+1: 1v1 · HoopKnowledge (http://localhost:5000/1v1) [selected]
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Console messages
+<no console messages found>
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Network requests
+Showing 1-8 of 8 (Page 1 of 1).
+reqid=12 GET http://localhost:5000/1v1 [200]
+reqid=13 GET http://localhost:5000/fonts/archivo-bold.woff2 [200]
+reqid=14 GET http://localhost:5000/assets/index-NLNbiF0p.js [200]
+reqid=15 GET http://localhost:5000/assets/index-DI_N4no1.css [200]
+reqid=16 GET http://localhost:5000/fonts/dm-sans.woff2 [200]
+reqid=17 GET http://localhost:3001/v2/teams [200]
+reqid=18 GET http://localhost:5000/assets/Duel-BvLyiYEz.js [200]
+reqid=19 GET http://localhost:5000/assets/PlayerSearch-CEIJDFr0.js [200]
+Successfully navigated to http://localhost:5000/losangeleslakers.
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Pages
+1: Los Angeles Lakers · HoopKnowledge (http://localhost:5000/losangeleslakers) [selected]
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Console messages
+<no console messages found>
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Network requests
+Showing 1-8 of 8 (Page 1 of 1).
+reqid=20 GET http://localhost:5000/losangeleslakers [200]
+reqid=21 GET http://localhost:5000/fonts/archivo-bold.woff2 [200]
+reqid=22 GET http://localhost:5000/assets/index-NLNbiF0p.js [200]
+reqid=23 GET http://localhost:5000/assets/index-DI_N4no1.css [200]
+reqid=24 GET http://localhost:3001/v2/teams [200]
+reqid=25 GET http://localhost:5000/fonts/dm-sans.woff2 [200]
+reqid=26 GET http://localhost:5000/assets/Mystery-4N8YAurn.js [200]
+reqid=27 GET http://localhost:5000/assets/PlayerSearch-CEIJDFr0.js [200]
+Successfully navigated to http://localhost:5000/impressum.
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Pages
+1: Impressum | hoopknowledge.com (http://localhost:5000/impressum) [selected]
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Console messages
+<no console messages found>
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Network requests
+Showing 1-5 of 5 (Page 1 of 1).
+reqid=28 GET http://localhost:5000/impressum [200]
+reqid=29 GET http://localhost:5000/design.css [200]
+reqid=30 GET http://localhost:5000/legal.css [200]
+reqid=31 GET http://localhost:5000/fonts/dm-sans.woff2 [200]
+reqid=32 GET http://localhost:5000/fonts/archivo-bold.woff2 [200]
+Successfully navigated to http://localhost:5000/datenschutz.
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Pages
+1: Datenschutzerklärung | hoopknowledge.com (http://localhost:5000/datenschutz) [selected]
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Console messages
+<no console messages found>
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating prefers-reduced-motion: reduce
+## Network requests
+Showing 1-5 of 5 (Page 1 of 1).
+reqid=33 GET http://localhost:5000/datenschutz [200]
+reqid=34 GET http://localhost:5000/design.css [200]
+reqid=35 GET http://localhost:5000/legal.css [200]
+reqid=36 GET http://localhost:5000/fonts/dm-sans.woff2 [200]
+reqid=37 GET http://localhost:5000/fonts/archivo-bold.woff2 [200]

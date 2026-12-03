@@ -1,0 +1,6 @@
+desktop Rush start/player search/guess/skip passed
+desktop Mystery start and answer submission passed
+desktop Duel two-browser-tab private room/join/forfeit passed
+mobile Rush start/player search/guess/skip passed
+mobile Mystery start and answer submission passed
+mobile Duel two-browser-tab private room/join/forfeit passed

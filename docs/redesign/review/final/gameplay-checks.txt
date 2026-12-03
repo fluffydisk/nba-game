@@ -1,0 +1,6 @@
+desktop Rush start, keyboard search, correct answer, score feedback, skip, simulated client expiry and play again passed
+desktop Mystery start, six guesses, comparison hints, reveal and next player passed
+desktop Duel invalid code recovery, private room creation/join, scoring, results, quick queue, shared skip, forfeit passed
+mobile Rush start, keyboard search, correct answer, score feedback, skip, simulated client expiry and play again passed
+mobile Mystery start, six guesses, comparison hints, reveal and next player passed
+mobile Duel invalid code recovery, private room creation/join, scoring, results, quick queue, shared skip, forfeit passed

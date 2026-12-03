@@ -1,0 +1,9 @@
+360px: all 8 entry routes passed
+390px: all 8 entry routes passed
+768px: all 8 entry routes passed
+1024px: all 8 entry routes passed
+1440px: all 8 entry routes passed
+1920px: all 8 entry routes passed
+All 30 team entry points and 3 legacy directory redirects passed
+Loading, failed network, retry, team filtering and empty state passed
+Skip link and route focus passed with reduced motion enabled

@@ -1,0 +1,57 @@
+chrome-devtools-mcp exposes content of the browser instance to the MCP clients allowing them to inspect,
+debug, and modify any data in the browser or DevTools.
+Avoid sharing sensitive or personal information that you do not want to share with MCP clients.
+[chrome-devtools-mcp] The connecting client did not negotiate the MCP roots capability. Tools that read or write local files will be restricted to the OS temp directory. To restore the previous unrestricted behavior, start the server with --allow-unrestricted-paths.
+/ ## Network requests
+Showing 1-19 of 19 (Page 1 of 1).
+reqid=1 GET http://localhost:5173/ [200]
+reqid=2 GET http://localhost:5173/@vite/client [200]
+reqid=3 GET http://localhost:5173/design.css [200]
+reqid=4 GET http://localhost:5173/src/main.tsx [200]
+reqid=5 GET http://localhost:5173/node_modules/vite/dist/client/env.mjs [200]
+reqid=6 GET http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=1e2b32f8 [200]
+reqid=7 GET http://localhost:5173/node_modules/.vite/deps/react.js?v=1e2b32f8 [200]
+reqid=8 GET http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=1e2b32f8 [200]
+reqid=9 GET http://localhost:5173/node_modules/.vite/deps/react-router-dom.js?v=1e2b32f8 [200]
+reqid=10 GET http://localhost:5173/src/api.ts [200]
+reqid=11 GET http://localhost:5173/src/Home.tsx [200]
+reqid=12 GET http://localhost:5173/src/ui.tsx [200]
+reqid=13 GET http://localhost:5173/src/style.css [200]
+reqid=14 GET http://localhost:5173/node_modules/.vite/deps/chunk-XG5U26FK.js?v=1e2b32f8 [200]
+reqid=15 GET http://localhost:5173/node_modules/.vite/deps/chunk-G3PMV62Z.js?v=1e2b32f8 [200]
+reqid=16 GET http://localhost:5173/node_modules/.vite/deps/chunk-5DTQ4NGT.js?v=1e2b32f8 [200]
+reqid=17 GET http://localhost:5173/favicon.png [200]
+reqid=18 GET http://localhost:5173/fonts/dm-sans.woff2 [200]
+reqid=19 GET http://localhost:5173/fonts/archivo-bold.woff2 [200]
+/ ## Console messages
+<no console messages found>
+/teams ## Network requests
+Showing 1-20 of 20 (Page 1 of 1).
+reqid=20 GET http://localhost:5173/teams [200]
+reqid=21 GET http://localhost:5173/@vite/client [304]
+reqid=22 GET http://localhost:5173/design.css [304]
+reqid=23 GET http://localhost:5173/src/main.tsx [304]
+reqid=24 GET http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=1e2b32f8 [200]
+reqid=25 GET http://localhost:5173/node_modules/.vite/deps/react.js?v=1e2b32f8 [200]
+reqid=26 GET http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=1e2b32f8 [200]
+reqid=27 GET http://localhost:5173/node_modules/.vite/deps/react-router-dom.js?v=1e2b32f8 [200]
+reqid=28 GET http://localhost:5173/src/api.ts [304]
+reqid=29 GET http://localhost:5173/src/Home.tsx [304]
+reqid=30 GET http://localhost:5173/src/ui.tsx [304]
+reqid=31 GET http://localhost:5173/src/style.css [304]
+reqid=32 GET http://localhost:5173/node_modules/vite/dist/client/env.mjs [304]
+reqid=33 GET http://localhost:5173/node_modules/.vite/deps/chunk-XG5U26FK.js?v=1e2b32f8 [200]
+reqid=34 GET http://localhost:5173/node_modules/.vite/deps/chunk-G3PMV62Z.js?v=1e2b32f8 [200]
+reqid=35 GET http://localhost:5173/node_modules/.vite/deps/chunk-5DTQ4NGT.js?v=1e2b32f8 [200]
+reqid=36 GET http://localhost:5173/fonts/dm-sans.woff2 [304]
+reqid=37 GET http://localhost:5173/fonts/archivo-bold.woff2 [304]
+reqid=38 GET http://localhost:3000/v2/teams [200]
+reqid=39 GET http://localhost:5173/src/Directory.tsx [200]
+/teams ## Console messages
+<no console messages found>
+Playwright 360 home and team filter passed
+Playwright 390 home and team filter passed
+Playwright 768 home and team filter passed
+Playwright 1024 home and team filter passed
+Playwright 1440 home and team filter passed
+Playwright 1920 home and team filter passed
