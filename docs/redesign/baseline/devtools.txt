@@ -1,0 +1,355 @@
+chrome-devtools-mcp exposes content of the browser instance to the MCP clients allowing them to inspect,
+debug, and modify any data in the browser or DevTools.
+Avoid sharing sensitive or personal information that you do not want to share with MCP clients.
+Performance tools may send trace URLs to the Google CrUX API to fetch real-user experience data. To disable, run with --no-performance-crux.
+[chrome-devtools-mcp] The connecting client did not negotiate the MCP roots capability. Tools that read or write local files will be restricted to the OS temp directory. To restore the previous unrestricted behavior, start the server with --allow-unrestricted-paths.
+## Pages
+1: about:blank [selected]
+production Successfully navigated to https://hoopknowledge.com/.
+## Pages
+1: HoopKnowledge · NBA Trivia (https://hoopknowledge.com/) [selected]
+Emulation configured successfully
+Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+## Network requests
+Showing 1-4 of 4 (Page 1 of 1).
+reqid=1 GET https://hoopknowledge.com/ [200]
+reqid=2 GET https://hoopknowledge.com/assets/index-DSkSWCpU.js [200]
+reqid=3 GET https://hoopknowledge.com/assets/index-3Q4qIdr3.css [200]
+reqid=4 GET https://hoopknowledge.com/favicon.ico [200]
+Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+## Console messages
+<no console messages found>
+CrUX fetch unavailable from the environment (connection refused or timeout).
+The raw trace data was saved to /tmp/hoop-production-trace.json.gz.
+The performance trace has been stopped.
+Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+## Summary of Performance trace findings:
+URL: https://hoopknowledge.com/
+Trace bounds: {min: 174108835µs, max: 179338012µs}
+CPU throttling: 1x
+Network throttling: none
+
+# Available insight sets
+
+The following is a list of insight sets. An insight set covers a specific part of the trace, split by navigations. The insights within each insight set are specific to that part of the trace. Be sure to consider the insight set id and bounds when calling functions. If no specific insight set or navigation is mentioned, assume the user is referring to the first one.
+
+## insight set id: NAVIGATION_0
+
+URL: https://hoopknowledge.com/
+Bounds: {min: 174114153µs, max: 179338012µs}
+Metrics (lab / observed):
+  - LCP: 251 ms, event: (eventKey: r-2386, ts: 174365000), nodeId: 13
+  - LCP breakdown:
+    - TTFB: 94 ms, bounds: {min: 174114153µs, max: 174208120µs}
+    - Render delay: 157 ms, bounds: {min: 174208120µs, max: 174365000µs}
+  - CLS: 0.00
+Metrics (field / real users): n/a – no data for this page in CrUX
+Available insights:
+  - insight name: LCPBreakdown
+    description: Each [subpart has specific improvement strategies](https://developer.chrome.com/docs/performance/insights/lcp-breakdown). Ideally, most of the LCP time should be spent on loading the resources, not within delays.
+    relevant trace bounds: {min: 174114153µs, max: 174365000µs}
+    example question: Help me optimize my LCP score
+    example question: Which LCP subpart was most problematic?
+    example question: What can I do to reduce the LCP time for this page load?
+  - insight name: RenderBlocking
+    description: Requests are blocking the page’s initial render, which may delay LCP. [Deferring or inlining](https://developer.chrome.com/docs/performance/insights/render-blocking) can move these network requests out of the critical path.
+    relevant trace bounds: {min: 174217518µs, max: 174286912µs}
+    estimated metric savings: FCP 0 ms, LCP 0 ms
+    example question: Show me the most impactful render-blocking requests that I should focus on
+    example question: How can I reduce the number of render-blocking requests?
+  - insight name: NetworkDependencyTree
+    description: [Avoid chaining critical requests](https://developer.chrome.com/docs/performance/insights/network-dependency-tree) by reducing the length of chains, reducing the download size of resources, or deferring the download of unnecessary resources to improve page load
+    relevant trace bounds: {min: 174115567µs, max: 174292980µs}
+    example question: How do I optimize my network dependency tree?
+
+## Details on call tree & network request formats:
+Information on performance traces may contain main thread activity represented as call frames and network requests.
+
+Each call frame is presented in the following format:
+
+'id;eventKey;name;duration;selfTime;urlIndex;childRange;[line];[column];[S]'
+
+Key definitions:
+
+* id: A unique numerical identifier for the call frame. Never mention this id in the output to the user.
+* eventKey: String that uniquely identifies this event in the flame chart.
+* name: A concise string describing the call frame (e.g., 'Evaluate Script', 'render', 'fetchData').
+* duration: The total execution time of the call frame, including its children.
+* selfTime: The time spent directly within the call frame, excluding its children's execution.
+* urlIndex: Index referencing the "All URLs" list. Empty if no specific script URL is associated.
+* childRange: Specifies the direct children of this node using their IDs. If empty ('' or 'S' at the end), the node has no children. If a single number (e.g., '4'), the node has one child with that ID. If in the format 'firstId-lastId' (e.g., '4-5'), it indicates a consecutive range of child IDs from 'firstId' to 'lastId', inclusive.
+* line: An optional field for a call frame's line number. This is where the function is defined.
+* column: An optional field for a call frame's column number. This is where the function is defined.
+* S: _Optional_. The letter 'S' terminates the line if that call frame was selected by the user.
+
+Example Call Tree:
+
+1;r-123;main;500;100;0;1;;
+2;r-124;update;200;50;;3;0;1;
+3;p-49575-15428179-2834-374;animate;150;20;0;4-5;0;1;S
+4;p-49575-15428179-3505-1162;calculatePosition;80;80;0;1;;
+5;p-49575-15428179-5391-2767;applyStyles;50;50;0;1;;
+
+
+Network requests are formatted like this:
+`urlIndex;eventKey;queuedTime;requestSentTime;downloadCompleteTime;processingCompleteTime;totalDuration;downloadDuration;mainThreadProcessingDuration;statusCode;mimeType;priority;initialPriority;finalPriority;renderBlocking;protocol;fromServiceWorker;initiators;redirects:[[redirectUrlIndex|startTime|duration]];responseHeaders:[header1Value|header2Value|...]`
+
+- `urlIndex`: Numerical index for the request's URL, referencing the "All URLs" list.
+- `eventKey`: String that uniquely identifies this request's trace event.
+Timings (all in milliseconds, relative to navigation start):
+- `queuedTime`: When the request was queued.
+- `requestSentTime`: When the request was sent.
+- `downloadCompleteTime`: When the download completed.
+- `processingCompleteTime`: When main thread processing finished.
+Durations (all in milliseconds):
+- `totalDuration`: Total time from the request being queued until its main thread processing completed.
+- `downloadDuration`: Time spent actively downloading the resource.
+- `mainThreadProcessingDuration`: Time spent on the main thread after the download completed.
+- `statusCode`: The HTTP status code of the response (e.g., 200, 404).
+- `mimeType`: The MIME type of the resource (e.g., "text/html", "application/javascript").
+- `priority`: The final network request priority (e.g., "VeryHigh", "Low").
+- `initialPriority`: The initial network request priority.
+- `finalPriority`: The final network request priority (redundant if `priority` is always final, but kept for clarity if `initialPriority` and `priority` differ).
+- `renderBlocking`: 't' if the request was render-blocking, 'f' otherwise.
+- `protocol`: The network protocol used (e.g., "h2", "http/1.1").
+- `fromServiceWorker`: 't' if the request was served from a service worker, 'f' otherwise.
+- `initiators`: A list (separated by ,) of URL indices for the initiator chain of this request. Listed in order starting from the root request to the request that directly loaded this one. This represents the network dependencies necessary to load this request. If there is no initiator, this is empty.
+- `redirects`: A comma-separated list of redirects, enclosed in square brackets. Each redirect is formatted as
+`[redirectUrlIndex|startTime|duration]`, where: `redirectUrlIndex`: Numerical index for the redirect's URL. `startTime`: The start time of the redirect in milliseconds, relative to navigation start. `duration`: The duration of the redirect in milliseconds.
+- `responseHeaders`: A list (separated by '|') of values for specific, pre-defined response headers, enclosed in square brackets.
+The order of headers corresponds to an internal fixed list. If a header is not present, its value will be empty.
+
+production desktop Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+## Lighthouse audit results
+Mode: navigation
+Device: desktop
+URL: https://hoopknowledge.com/
+### Category scores
+- Accessibility: 100 (accessibility)
+- Best Practices: 100 (best-practices)
+- SEO: 100 (seo)
+- Agentic Browsing: 50 (agentic-browsing)
+### Audit summary
+Passed: 43
+Failed: 2
+Total timing: 4921.08ms
+### Failed audits
+- llms-txt [agentic-browsing]: llms.txt does not follow recommendations (score: 0)
+  If your llms.txt file does not follow recommendations, large language models may not be able to understand how you want your website to be crawled or used for training. The [llms.txt](https://llmstxt.org/) file should be a Markdown file containing at least one H1 header. [Learn more about the llms.txt audit](https://developer.chrome.com/docs/lighthouse/agentic-browsing/llms-txt).
+- ard-schema [agentic-browsing]: ARD manifest is invalid (score: 0)
+  A valid Agentic Resource Discovery (ARD) manifest, served at `/.well-known/ard.json` or linked with `rel="ard"`, lets AI agents and registries discover and verify your resources. [Learn more about the ARD specification](https://agenticresourcediscovery.org/spec/).
+### Reports
+- /tmp/hoop-production-desktop/report.json
+- /tmp/hoop-production-desktop/report.html
+CrUX fetch unavailable from the environment (connection refused or timeout).
+production mobile Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+## Lighthouse audit results
+Mode: navigation
+Device: mobile
+URL: https://hoopknowledge.com/
+### Category scores
+- Accessibility: 100 (accessibility)
+- Best Practices: 100 (best-practices)
+- SEO: 100 (seo)
+- Agentic Browsing: 50 (agentic-browsing)
+### Audit summary
+Passed: 43
+Failed: 2
+Total timing: 4842.28ms
+### Failed audits
+- llms-txt [agentic-browsing]: llms.txt does not follow recommendations (score: 0)
+  If your llms.txt file does not follow recommendations, large language models may not be able to understand how you want your website to be crawled or used for training. The [llms.txt](https://llmstxt.org/) file should be a Markdown file containing at least one H1 header. [Learn more about the llms.txt audit](https://developer.chrome.com/docs/lighthouse/agentic-browsing/llms-txt).
+- ard-schema [agentic-browsing]: ARD manifest is invalid (score: 0)
+  A valid Agentic Resource Discovery (ARD) manifest, served at `/.well-known/ard.json` or linked with `rel="ard"`, lets AI agents and registries discover and verify your resources. [Learn more about the ARD specification](https://agenticresourcediscovery.org/spec/).
+### Reports
+- /tmp/hoop-production-mobile/report.json
+- /tmp/hoop-production-mobile/report.html
+Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+## Pages
+1: HoopKnowledge · NBA Trivia (https://hoopknowledge.com/) [selected]
+development Successfully navigated to http://localhost:5173/.
+Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+## Pages
+1: HoopKnowledge · NBA Trivia (http://localhost:5173/) [selected]
+## Console errors during this call
+msgid=4 [error] Failed to load resource: the server responded with a status of 404 (Not Found) (0 args)
+Emulation configured successfully
+Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+## Network requests
+Showing 1-19 of 19 (Page 1 of 1).
+reqid=17 GET http://localhost:5173/ [200]
+reqid=18 GET http://localhost:5173/@vite/client [200]
+reqid=19 GET http://localhost:5173/src/main.tsx [200]
+reqid=20 GET http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=1e2b32f8 [200]
+reqid=21 GET http://localhost:5173/node_modules/.vite/deps/react.js?v=1e2b32f8 [200]
+reqid=22 GET http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=1e2b32f8 [200]
+reqid=23 GET http://localhost:5173/node_modules/.vite/deps/react-router-dom.js?v=1e2b32f8 [200]
+reqid=24 GET http://localhost:5173/src/api.ts [200]
+reqid=25 GET http://localhost:5173/src/Duel.tsx [200]
+reqid=26 GET http://localhost:5173/src/Mystery.tsx [200]
+reqid=27 GET http://localhost:5173/src/Rush.tsx [200]
+reqid=28 GET http://localhost:5173/src/style.css [200]
+reqid=29 GET http://localhost:5173/node_modules/vite/dist/client/env.mjs [200]
+reqid=30 GET http://localhost:5173/node_modules/.vite/deps/chunk-XG5U26FK.js?v=1e2b32f8 [200]
+reqid=31 GET http://localhost:5173/node_modules/.vite/deps/chunk-G3PMV62Z.js?v=1e2b32f8 [200]
+reqid=32 GET http://localhost:5173/src/PlayerSearch.tsx [200]
+reqid=33 GET http://localhost:5173/node_modules/.vite/deps/socket__io-client.js?v=1e2b32f8 [200]
+reqid=34 GET http://localhost:5173/node_modules/.vite/deps/chunk-5DTQ4NGT.js?v=1e2b32f8 [200]
+reqid=35 GET http://localhost:5173/favicon.ico [404]
+Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+## Console messages
+Showing 1-1 of 1 (Page 1 of 1).
+msgid=4 [error] Failed to load resource: the server responded with a status of 404 (Not Found) (0 args)
+The raw trace data was saved to /tmp/hoop-development-trace.json.gz.
+The performance trace has been stopped.
+Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+## Summary of Performance trace findings:
+URL: http://localhost:5173/
+Trace bounds: {min: 197639385µs, max: 202903986µs}
+CPU throttling: 1x
+Network throttling: none
+
+# Available insight sets
+
+The following is a list of insight sets. An insight set covers a specific part of the trace, split by navigations. The insights within each insight set are specific to that part of the trace. Be sure to consider the insight set id and bounds when calling functions. If no specific insight set or navigation is mentioned, assume the user is referring to the first one.
+
+## insight set id: NAVIGATION_0
+
+URL: http://localhost:5173/
+Bounds: {min: 197643595µs, max: 202903986µs}
+Metrics (lab / observed):
+  - LCP: 269 ms, event: (eventKey: r-4447, ts: 197912298), nodeId: 14
+  - LCP breakdown:
+    - TTFB: 4 ms, bounds: {min: 197643595µs, max: 197647823µs}
+    - Render delay: 264 ms, bounds: {min: 197647823µs, max: 197912298µs}
+  - CLS: 0.00
+Metrics (field / real users): n/a – no data for this page in CrUX
+Available insights:
+  - insight name: LCPBreakdown
+    description: Each [subpart has specific improvement strategies](https://developer.chrome.com/docs/performance/insights/lcp-breakdown). Ideally, most of the LCP time should be spent on loading the resources, not within delays.
+    relevant trace bounds: {min: 197643595µs, max: 197912298µs}
+    example question: Help me optimize my LCP score
+    example question: Which LCP subpart was most problematic?
+    example question: What can I do to reduce the LCP time for this page load?
+  - insight name: NetworkDependencyTree
+    description: [Avoid chaining critical requests](https://developer.chrome.com/docs/performance/insights/network-dependency-tree) by reducing the length of chains, reducing the download size of resources, or deferring the download of unnecessary resources to improve page load
+    relevant trace bounds: {min: 197644618µs, max: 197810398µs}
+    example question: How do I optimize my network dependency tree?
+
+# Custom tracks
+
+The following is a list of custom tracks or track groups from the extensibility API.
+
+## Group: Scheduler ⚛
+
+  - Track: Blocking
+  - Track: Transition
+  - Track: Suspense
+  - Track: Idle
+
+## Track: Components ⚛
+
+
+## Details on call tree & network request formats:
+Information on performance traces may contain main thread activity represented as call frames and network requests.
+
+Each call frame is presented in the following format:
+
+'id;eventKey;name;duration;selfTime;urlIndex;childRange;[line];[column];[S]'
+
+Key definitions:
+
+* id: A unique numerical identifier for the call frame. Never mention this id in the output to the user.
+* eventKey: String that uniquely identifies this event in the flame chart.
+* name: A concise string describing the call frame (e.g., 'Evaluate Script', 'render', 'fetchData').
+* duration: The total execution time of the call frame, including its children.
+* selfTime: The time spent directly within the call frame, excluding its children's execution.
+* urlIndex: Index referencing the "All URLs" list. Empty if no specific script URL is associated.
+* childRange: Specifies the direct children of this node using their IDs. If empty ('' or 'S' at the end), the node has no children. If a single number (e.g., '4'), the node has one child with that ID. If in the format 'firstId-lastId' (e.g., '4-5'), it indicates a consecutive range of child IDs from 'firstId' to 'lastId', inclusive.
+* line: An optional field for a call frame's line number. This is where the function is defined.
+* column: An optional field for a call frame's column number. This is where the function is defined.
+* S: _Optional_. The letter 'S' terminates the line if that call frame was selected by the user.
+
+Example Call Tree:
+
+1;r-123;main;500;100;0;1;;
+2;r-124;update;200;50;;3;0;1;
+3;p-49575-15428179-2834-374;animate;150;20;0;4-5;0;1;S
+4;p-49575-15428179-3505-1162;calculatePosition;80;80;0;1;;
+5;p-49575-15428179-5391-2767;applyStyles;50;50;0;1;;
+
+
+Network requests are formatted like this:
+`urlIndex;eventKey;queuedTime;requestSentTime;downloadCompleteTime;processingCompleteTime;totalDuration;downloadDuration;mainThreadProcessingDuration;statusCode;mimeType;priority;initialPriority;finalPriority;renderBlocking;protocol;fromServiceWorker;initiators;redirects:[[redirectUrlIndex|startTime|duration]];responseHeaders:[header1Value|header2Value|...]`
+
+- `urlIndex`: Numerical index for the request's URL, referencing the "All URLs" list.
+- `eventKey`: String that uniquely identifies this request's trace event.
+Timings (all in milliseconds, relative to navigation start):
+- `queuedTime`: When the request was queued.
+- `requestSentTime`: When the request was sent.
+- `downloadCompleteTime`: When the download completed.
+- `processingCompleteTime`: When main thread processing finished.
+Durations (all in milliseconds):
+- `totalDuration`: Total time from the request being queued until its main thread processing completed.
+- `downloadDuration`: Time spent actively downloading the resource.
+- `mainThreadProcessingDuration`: Time spent on the main thread after the download completed.
+- `statusCode`: The HTTP status code of the response (e.g., 200, 404).
+- `mimeType`: The MIME type of the resource (e.g., "text/html", "application/javascript").
+- `priority`: The final network request priority (e.g., "VeryHigh", "Low").
+- `initialPriority`: The initial network request priority.
+- `finalPriority`: The final network request priority (redundant if `priority` is always final, but kept for clarity if `initialPriority` and `priority` differ).
+- `renderBlocking`: 't' if the request was render-blocking, 'f' otherwise.
+- `protocol`: The network protocol used (e.g., "h2", "http/1.1").
+- `fromServiceWorker`: 't' if the request was served from a service worker, 'f' otherwise.
+- `initiators`: A list (separated by ,) of URL indices for the initiator chain of this request. Listed in order starting from the root request to the request that directly loaded this one. This represents the network dependencies necessary to load this request. If there is no initiator, this is empty.
+- `redirects`: A comma-separated list of redirects, enclosed in square brackets. Each redirect is formatted as
+`[redirectUrlIndex|startTime|duration]`, where: `redirectUrlIndex`: Numerical index for the redirect's URL. `startTime`: The start time of the redirect in milliseconds, relative to navigation start. `duration`: The duration of the redirect in milliseconds.
+- `responseHeaders`: A list (separated by '|') of values for specific, pre-defined response headers, enclosed in square brackets.
+The order of headers corresponds to an internal fixed list. If a header is not present, its value will be empty.
+
+development desktop Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+## Lighthouse audit results
+Mode: navigation
+Device: desktop
+URL: http://localhost:5173/
+### Category scores
+- Accessibility: 100 (accessibility)
+- Best Practices: 100 (best-practices)
+- SEO: 100 (seo)
+- Agentic Browsing: 50 (agentic-browsing)
+### Audit summary
+Passed: 43
+Failed: 2
+Total timing: 4607.33ms
+### Failed audits
+- llms-txt [agentic-browsing]: llms.txt does not follow recommendations (score: 0)
+  If your llms.txt file does not follow recommendations, large language models may not be able to understand how you want your website to be crawled or used for training. The [llms.txt](https://llmstxt.org/) file should be a Markdown file containing at least one H1 header. [Learn more about the llms.txt audit](https://developer.chrome.com/docs/lighthouse/agentic-browsing/llms-txt).
+- ard-schema [agentic-browsing]: ARD manifest is invalid (score: 0)
+  A valid Agentic Resource Discovery (ARD) manifest, served at `/.well-known/ard.json` or linked with `rel="ard"`, lets AI agents and registries discover and verify your resources. [Learn more about the ARD specification](https://agenticresourcediscovery.org/spec/).
+### Reports
+- /tmp/hoop-development-desktop/report.json
+- /tmp/hoop-development-desktop/report.html
+development mobile Emulating viewport: {"deviceScaleFactor":1,"isMobile":false,"hasTouch":false,"isLandscape":false,"width":1440,"height":1000}
+## Lighthouse audit results
+Mode: navigation
+Device: mobile
+URL: http://localhost:5173/
+### Category scores
+- Accessibility: 100 (accessibility)
+- Best Practices: 100 (best-practices)
+- SEO: 100 (seo)
+- Agentic Browsing: 50 (agentic-browsing)
+### Audit summary
+Passed: 43
+Failed: 2
+Total timing: 4284.33ms
+### Failed audits
+- llms-txt [agentic-browsing]: llms.txt does not follow recommendations (score: 0)
+  If your llms.txt file does not follow recommendations, large language models may not be able to understand how you want your website to be crawled or used for training. The [llms.txt](https://llmstxt.org/) file should be a Markdown file containing at least one H1 header. [Learn more about the llms.txt audit](https://developer.chrome.com/docs/lighthouse/agentic-browsing/llms-txt).
+- ard-schema [agentic-browsing]: ARD manifest is invalid (score: 0)
+  A valid Agentic Resource Discovery (ARD) manifest, served at `/.well-known/ard.json` or linked with `rel="ard"`, lets AI agents and registries discover and verify your resources. [Learn more about the ARD specification](https://agenticresourcediscovery.org/spec/).
+### Reports
+- /tmp/hoop-development-mobile/report.json
+- /tmp/hoop-development-mobile/report.html

@@ -1,0 +1,208 @@
+chrome-devtools-mcp exposes content of the browser instance to the MCP clients allowing them to inspect,
+debug, and modify any data in the browser or DevTools.
+Avoid sharing sensitive or personal information that you do not want to share with MCP clients.
+[chrome-devtools-mcp] The connecting client did not negotiate the MCP roots capability. Tools that read or write local files will be restricted to the OS temp directory. To restore the previous unrestricted behavior, start the server with --allow-unrestricted-paths.
+Emulation configured successfully
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+The raw trace data was saved to /tmp/hoop-production-mobile-trace.json.gz.
+The performance trace has been stopped.
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+## Summary of Performance trace findings:
+URL: https://hoopknowledge.com/
+Trace bounds: {min: 566143251µs, max: 573052703µs}
+CPU throttling: 4x
+Network throttling: Slow 4G
+
+# Available insight sets
+
+The following is a list of insight sets. An insight set covers a specific part of the trace, split by navigations. The insights within each insight set are specific to that part of the trace. Be sure to consider the insight set id and bounds when calling functions. If no specific insight set or navigation is mentioned, assume the user is referring to the first one.
+
+## insight set id: NAVIGATION_0
+
+URL: https://hoopknowledge.com/
+Bounds: {min: 566152045µs, max: 573052703µs}
+Metrics (lab / observed):
+  - LCP: 1900 ms, event: (eventKey: r-5001, ts: 568051640), nodeId: 14
+  - LCP breakdown:
+    - TTFB: 98 ms, bounds: {min: 566152045µs, max: 566249823µs}
+    - Render delay: 1,802 ms, bounds: {min: 566249823µs, max: 568051640µs}
+  - CLS: 0.00
+Metrics (field / real users): n/a – no data for this page in CrUX
+Available insights:
+  - insight name: LCPBreakdown
+    description: Each [subpart has specific improvement strategies](https://developer.chrome.com/docs/performance/insights/lcp-breakdown). Ideally, most of the LCP time should be spent on loading the resources, not within delays.
+    relevant trace bounds: {min: 566152045µs, max: 568051640µs}
+    example question: Help me optimize my LCP score
+    example question: Which LCP subpart was most problematic?
+    example question: What can I do to reduce the LCP time for this page load?
+  - insight name: RenderBlocking
+    description: Requests are blocking the page’s initial render, which may delay LCP. [Deferring or inlining](https://developer.chrome.com/docs/performance/insights/render-blocking) can move these network requests out of the critical path.
+    relevant trace bounds: {min: 566802518µs, max: 567384341µs}
+    estimated metric savings: FCP 0 ms, LCP 0 ms
+    example question: Show me the most impactful render-blocking requests that I should focus on
+    example question: How can I reduce the number of render-blocking requests?
+  - insight name: NetworkDependencyTree
+    description: [Avoid chaining critical requests](https://developer.chrome.com/docs/performance/insights/network-dependency-tree) by reducing the length of chains, reducing the download size of resources, or deferring the download of unnecessary resources to improve page load
+    relevant trace bounds: {min: 566153054µs, max: 567861394µs}
+    example question: How do I optimize my network dependency tree?
+
+## Details on call tree & network request formats:
+Information on performance traces may contain main thread activity represented as call frames and network requests.
+
+Each call frame is presented in the following format:
+
+'id;eventKey;name;duration;selfTime;urlIndex;childRange;[line];[column];[S]'
+
+Key definitions:
+
+* id: A unique numerical identifier for the call frame. Never mention this id in the output to the user.
+* eventKey: String that uniquely identifies this event in the flame chart.
+* name: A concise string describing the call frame (e.g., 'Evaluate Script', 'render', 'fetchData').
+* duration: The total execution time of the call frame, including its children.
+* selfTime: The time spent directly within the call frame, excluding its children's execution.
+* urlIndex: Index referencing the "All URLs" list. Empty if no specific script URL is associated.
+* childRange: Specifies the direct children of this node using their IDs. If empty ('' or 'S' at the end), the node has no children. If a single number (e.g., '4'), the node has one child with that ID. If in the format 'firstId-lastId' (e.g., '4-5'), it indicates a consecutive range of child IDs from 'firstId' to 'lastId', inclusive.
+* line: An optional field for a call frame's line number. This is where the function is defined.
+* column: An optional field for a call frame's column number. This is where the function is defined.
+* S: _Optional_. The letter 'S' terminates the line if that call frame was selected by the user.
+
+Example Call Tree:
+
+1;r-123;main;500;100;0;1;;
+2;r-124;update;200;50;;3;0;1;
+3;p-49575-15428179-2834-374;animate;150;20;0;4-5;0;1;S
+4;p-49575-15428179-3505-1162;calculatePosition;80;80;0;1;;
+5;p-49575-15428179-5391-2767;applyStyles;50;50;0;1;;
+
+
+Network requests are formatted like this:
+`urlIndex;eventKey;queuedTime;requestSentTime;downloadCompleteTime;processingCompleteTime;totalDuration;downloadDuration;mainThreadProcessingDuration;statusCode;mimeType;priority;initialPriority;finalPriority;renderBlocking;protocol;fromServiceWorker;initiators;redirects:[[redirectUrlIndex|startTime|duration]];responseHeaders:[header1Value|header2Value|...]`
+
+- `urlIndex`: Numerical index for the request's URL, referencing the "All URLs" list.
+- `eventKey`: String that uniquely identifies this request's trace event.
+Timings (all in milliseconds, relative to navigation start):
+- `queuedTime`: When the request was queued.
+- `requestSentTime`: When the request was sent.
+- `downloadCompleteTime`: When the download completed.
+- `processingCompleteTime`: When main thread processing finished.
+Durations (all in milliseconds):
+- `totalDuration`: Total time from the request being queued until its main thread processing completed.
+- `downloadDuration`: Time spent actively downloading the resource.
+- `mainThreadProcessingDuration`: Time spent on the main thread after the download completed.
+- `statusCode`: The HTTP status code of the response (e.g., 200, 404).
+- `mimeType`: The MIME type of the resource (e.g., "text/html", "application/javascript").
+- `priority`: The final network request priority (e.g., "VeryHigh", "Low").
+- `initialPriority`: The initial network request priority.
+- `finalPriority`: The final network request priority (redundant if `priority` is always final, but kept for clarity if `initialPriority` and `priority` differ).
+- `renderBlocking`: 't' if the request was render-blocking, 'f' otherwise.
+- `protocol`: The network protocol used (e.g., "h2", "http/1.1").
+- `fromServiceWorker`: 't' if the request was served from a service worker, 'f' otherwise.
+- `initiators`: A list (separated by ,) of URL indices for the initiator chain of this request. Listed in order starting from the root request to the request that directly loaded this one. This represents the network dependencies necessary to load this request. If there is no initiator, this is empty.
+- `redirects`: A comma-separated list of redirects, enclosed in square brackets. Each redirect is formatted as
+`[redirectUrlIndex|startTime|duration]`, where: `redirectUrlIndex`: Numerical index for the redirect's URL. `startTime`: The start time of the redirect in milliseconds, relative to navigation start. `duration`: The duration of the redirect in milliseconds.
+- `responseHeaders`: A list (separated by '|') of values for specific, pre-defined response headers, enclosed in square brackets.
+The order of headers corresponds to an internal fixed list. If a header is not present, its value will be empty.
+
+Successfully navigated to https://hoopknowledge.com/time-rush.
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+## Pages
+1: Time Rush · HoopKnowledge (https://hoopknowledge.com/time-rush) [selected]
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+## Network requests
+Showing 1-5 of 5 (Page 1 of 1).
+reqid=12 GET https://hoopknowledge.com/time-rush [200]
+reqid=13 GET https://hoopknowledge.com/assets/index-DSkSWCpU.js [200]
+reqid=14 GET https://hoopknowledge.com/assets/index-3Q4qIdr3.css [200]
+reqid=15 GET https://api.hoopknowledge.com/v2/teams [pending]
+reqid=16 GET https://hoopknowledge.com/favicon.ico [200]
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+## Console messages
+<no console messages found>
+Successfully navigated to https://hoopknowledge.com/1v1.
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+## Pages
+1: 1v1 · HoopKnowledge (https://hoopknowledge.com/1v1) [selected]
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+## Network requests
+Showing 1-5 of 5 (Page 1 of 1).
+reqid=17 GET https://hoopknowledge.com/1v1 [200]
+reqid=18 GET https://hoopknowledge.com/assets/index-DSkSWCpU.js [200]
+reqid=19 GET https://hoopknowledge.com/assets/index-3Q4qIdr3.css [200]
+reqid=20 GET https://api.hoopknowledge.com/v2/teams [pending]
+reqid=21 GET https://hoopknowledge.com/favicon.ico [200]
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+## Console messages
+<no console messages found>
+Successfully navigated to https://hoopknowledge.com/teams.
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+## Pages
+1: Team mode · HoopKnowledge (https://hoopknowledge.com/teams) [selected]
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+## Network requests
+Showing 1-6 of 6 (Page 1 of 1).
+reqid=22 GET https://hoopknowledge.com/teams [200]
+reqid=23 GET https://api.hoopknowledge.com/socket.io/?EIO=4&transport=polling&t=ln4qw73g [pending]
+reqid=24 GET https://hoopknowledge.com/assets/index-DSkSWCpU.js [200]
+reqid=25 GET https://hoopknowledge.com/assets/index-3Q4qIdr3.css [200]
+reqid=26 GET https://api.hoopknowledge.com/v2/teams [pending]
+reqid=27 GET https://hoopknowledge.com/favicon.ico [200]
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+## Console messages
+<no console messages found>
+Successfully navigated to https://hoopknowledge.com/losangeleslakers.
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+## Pages
+1: HoopKnowledge · NBA Trivia (https://hoopknowledge.com/losangeleslakers) [selected]
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+## Network requests
+Showing 1-5 of 5 (Page 1 of 1).
+reqid=28 GET https://hoopknowledge.com/losangeleslakers [200]
+reqid=29 GET https://hoopknowledge.com/assets/index-DSkSWCpU.js [200]
+reqid=30 GET https://hoopknowledge.com/assets/index-3Q4qIdr3.css [200]
+reqid=31 GET https://api.hoopknowledge.com/v2/teams [pending]
+reqid=32 GET https://hoopknowledge.com/favicon.ico [200]
+Emulating network conditions: Slow 4G
+Default navigation timeout set to 100000 ms
+Emulating viewport: {"deviceScaleFactor":2,"isMobile":true,"hasTouch":true,"isLandscape":false,"width":390,"height":844}
+Emulating CPU throttling: 4x slowdown
+## Console messages
+<no console messages found>

@@ -1,0 +1,24 @@
+### Result
+"Review hub, keyboard navigation, skip-to-content and keyboard answer passed"
+### Ran Playwright code
+```js
+await (async page=>{
+  await page.getByRole('heading',{name:'HoopKnowledge concepts'}).waitFor();
+  if(await page.getByRole('link').count() !== 3) throw Error('Expected three concept entries');
+  await page.keyboard.press('Tab');
+  await page.getByRole('link',{name:'A · Arena Ticket'}).press('Enter');
+  await page.getByRole('heading',{name:'The lineup'}).waitFor();
+  await page.keyboard.press('Tab');
+  if(await page.evaluate(()=>document.activeElement.textContent) !== 'Skip to content') throw Error('Skip link not first');
+  await page.keyboard.press('Enter');
+  if(await page.evaluate(()=>document.activeElement.id) !== 'main') throw Error('Skip link did not focus main');
+  await page.getByRole('link',{name:'Play Time Rush'}).click();
+  await page.getByRole('textbox',{name:'Search for a player'}).fill('LeBron James');
+  await page.getByRole('textbox',{name:'Search for a player'}).press('Enter');
+  await page.getByRole('status').getByText('Correct. +1 point, +3 seconds.',{exact:true}).waitFor();
+  return 'Review hub, keyboard navigation, skip-to-content and keyboard answer passed';
+ })(page);
+```
+### Page
+- Page URL: http://localhost:4173/index.html?concept=arena&screen=rush
+- Page Title: Arena Ticket · HoopKnowledge concept
