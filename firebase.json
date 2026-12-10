@@ -33,6 +33,15 @@
             "value": "public, max-age=31536000, immutable"
           }
         ]
+      },
+      {
+        "regex": "^/teams$",
+        "headers": [
+          {
+            "key": "Link",
+            "value": "<https://hoopknowledge.com/teams>; rel=\"canonical\""
+          }
+        ]
       }
     ],
     "rewrites": [
@@ -42,6 +51,11 @@
       }
     ],
     "redirects": [
+      {
+        "regex": "^/teams/$",
+        "destination": "/teams",
+        "type": 301
+      },
       {
         "source": "/teams.html",
         "destination": "/teams",
